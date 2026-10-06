@@ -1,0 +1,180 @@
+package com.festivosespana.app
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var webView: WebView
+    private val CONTACTS_REQ = 2001
+    private val NOTIF_REQ = 1001
+
+    private val voiceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val text = result.data
+            ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            ?.firstOrNull() ?: ""
+        // JSON quoting keeps quotes, backslashes and line breaks of any language safe inside JavaScript
+        webView.evaluateJavascript("window.onVoiceResult(${org.json.JSONObject.quote(text)})", null)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        webView = WebView(this)
+        setContentView(webView)
+
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true // localStorage sigue funcionando igual que en la web
+        webView.webViewClient = WebViewClient()
+        webView.addJavascriptInterface(AndroidBridge(this), "AndroidBridge")
+
+        // Carga el HTML empaquetado dentro del propio APK: sin dominio, sin internet.
+        webView.loadUrl("file:///android_asset/index.html")
+
+        requestStartupPermissions()
+    }
+
+    /**
+     * Asks for notifications and (once, automatically) for contacts in a single dialog sequence,
+     * so birthdays from the phone / synced Google account load without pressing any button.
+     */
+    private fun requestStartupPermissions() {
+        val flags = getSharedPreferences("app_flags", MODE_PRIVATE)
+        val wanted = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) {
+            wanted.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS)
+            != PackageManager.PERMISSION_GRANTED && !flags.getBoolean("contacts_asked", false)) {
+            wanted.add(Manifest.permission.READ_CONTACTS)
+            flags.edit().putBoolean("contacts_asked", true).apply()
+        }
+        if (wanted.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, wanted.toTypedArray(), NOTIF_REQ)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Reload birthdays every time the app comes back (new or edited contacts appear by themselves)
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("if(window.onAppResume) window.onAppResume()", null)
+        }
+    }
+
+    override fun onBackPressed() {
+        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // Contacts may be asked alone (button) or together with notifications (app start)
+        val idx = permissions.indexOf(Manifest.permission.READ_CONTACTS)
+        if (idx >= 0) {
+            val granted = grantResults.getOrNull(idx) == PackageManager.PERMISSION_GRANTED
+            webView.post {
+                webView.evaluateJavascript(
+                    "if(window.onContactsPermissionResult) window.onContactsPermissionResult($granted)", null
+                )
+            }
+        }
+    }
+
+    /**
+     * Opens the system speech dialog in the language chosen inside the app (BCP-47 tag such as "ru-RU"),
+     * not the phone's language. EXTRA_LANGUAGE must be a String tag: a Locale object is ignored by recognizers.
+     */
+    private fun launchVoiceRecognition(
+        languageTag: String = "es-ES",
+        prompt: String = "Di la fecha, hora y el recordatorio…",
+        noService: String = "No hay ningún servicio de reconocimiento de voz instalado"
+    ) {
+        val tag = languageTag.ifBlank { "es-ES" }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, tag)
+            if (prompt.isNotBlank()) putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+        }
+        if (intent.resolveActivity(packageManager) != null) {
+            voiceLauncher.launch(intent)
+        } else {
+            Toast.makeText(this, noService.ifBlank { "No speech recognition service" }, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Puente expuesto a JavaScript: window.AndroidBridge.xxx(...) desde el HTML. */
+    inner class AndroidBridge(private val activity: MainActivity) {
+
+        @JavascriptInterface
+        fun scheduleReminder(holidayId: String, name: String, dateISO: String, daysBefore: Int) {
+            NotificationScheduler.schedule(activity, holidayId, name, dateISO, daysBefore)
+        }
+
+        @JavascriptInterface
+        fun cancelReminder(holidayId: String, daysBefore: Int) {
+            NotificationScheduler.cancel(activity, holidayId, daysBefore)
+        }
+
+        @JavascriptInterface
+        fun hasNativeBridge(): Boolean = true
+
+        @JavascriptInterface
+        fun hasContactsPermission(): Boolean =
+            ContextCompat.checkSelfPermission(activity, Manifest.permission.READ_CONTACTS) ==
+                PackageManager.PERMISSION_GRANTED
+
+        @JavascriptInterface
+        fun requestContactsPermission() {
+            activity.runOnUiThread {
+                ActivityCompat.requestPermissions(
+                    activity, arrayOf(Manifest.permission.READ_CONTACTS), CONTACTS_REQ
+                )
+            }
+        }
+
+        /** Devuelve un JSON con los cumpleaños de los contactos: [{"name":"...","month":M,"day":D}, ...] */
+        @JavascriptInterface
+        fun getFriendsBirthdays(): String = ContactsBirthdays.fetch(activity)
+
+        @JavascriptInterface
+        fun startVoiceInput() {
+            activity.runOnUiThread { activity.launchVoiceRecognition() }
+        }
+
+        /** Voice input in the app's interface language: tag like "fr-FR", prompt and error text already translated. */
+        @JavascriptInterface
+        fun startVoiceInputLang(languageTag: String, prompt: String, noService: String) {
+            activity.runOnUiThread { activity.launchVoiceRecognition(languageTag, prompt, noService) }
+        }
+
+        @JavascriptInterface
+        fun scheduleCustomReminder(id: String, title: String, note: String, dateISO: String, time: String, recurrence: String, advanceDays: Int) {
+            NotificationScheduler.scheduleCustom(activity, id, title, note, dateISO, time, recurrence, advanceDays)
+        }
+
+        @JavascriptInterface
+        fun cancelCustomReminder(id: String) {
+            NotificationScheduler.cancelCustom(activity, id)
+        }
+    }
+}
+

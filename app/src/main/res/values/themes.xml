@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.FestivosEspana" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#c60b1e</item>
+        <item name="colorPrimary">#c60b1e</item>
+    </style>
+</resources>
