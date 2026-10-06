@@ -23,12 +23,19 @@ class ReminderReceiver : BroadcastReceiver() {
             else -> "En $daysBefore días"
         }
 
-        val channelId = "festivos_reminders"
+        // The channel itself is silent: the app plays the sound chosen in its settings (ReminderSound),
+        // so the volume slider and the chosen melody apply. A channel's sound cannot be changed after
+        // creation, hence a new channel id; the old one is removed.
+        val channelId = "festivos_reminders_v2"
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.deleteNotificationChannel("festivos_reminders")
             val channel = NotificationChannel(
-                channelId, "Recordatorios", NotificationManager.IMPORTANCE_DEFAULT
-            )
+                channelId, "Recordatorios", NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                setSound(null, null)
+                enableVibration(true)
+            }
             nm.createNotificationChannel(channel)
         }
 
@@ -37,10 +44,15 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentTitle(name)
             .setContentText(body)
             .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .build()
 
         NotificationManagerCompat.from(context).notify((mode + name + daysBefore).hashCode(), notification)
+
+        // Play the reminder sound; goAsync keeps the receiver alive until playback ends (max 8 s).
+        val pending = goAsync()
+        ReminderSound.play(context.applicationContext) { pending.finish() }
 
         if (mode == "custom") {
             val customId = intent.getStringExtra("customId") ?: return

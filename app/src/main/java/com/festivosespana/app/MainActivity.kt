@@ -3,6 +3,9 @@ package com.festivosespana.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.RingtoneManager
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -29,6 +32,59 @@ class MainActivity : AppCompatActivity() {
             ?.firstOrNull() ?: ""
         // JSON quoting keeps quotes, backslashes and line breaks of any language safe inside JavaScript
         webView.evaluateJavascript("window.onVoiceResult(${org.json.JSONObject.quote(text)})", null)
+    }
+
+    // Phone sounds (ringtone picker): result is the chosen sound's Uri
+    private val ringtoneLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            @Suppress("DEPRECATION")
+            val uri: Uri? = result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            if (uri != null) {
+                val name = try { RingtoneManager.getRingtone(this, uri)?.getTitle(this) } catch (e: Exception) { null }
+                ReminderSound.setSound(this, "system", uri.toString(), name ?: "♪")
+            }
+        }
+        notifySoundChanged()
+    }
+
+    // Any audio file (music, recordings, downloads); read permission is kept across restarts
+    private val soundFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (e: Exception) {}
+            ReminderSound.setSound(this, "file", uri.toString(), displayName(uri))
+        }
+        notifySoundChanged()
+    }
+
+    private fun displayName(uri: Uri): String {
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) return c.getString(0) ?: "♪"
+            }
+        } catch (e: Exception) {}
+        return uri.lastPathSegment ?: "♪"
+    }
+
+    private fun launchRingtonePicker(title: String) {
+        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
+            if (title.isNotBlank()) putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, title)
+        }
+        try { ringtoneLauncher.launch(intent) } catch (e: Exception) {
+            Toast.makeText(this, "♪ ✕", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Tells the page which sound is now selected (it updates the settings block). */
+    private fun notifySoundChanged() {
+        if (!::webView.isInitialized) return
+        webView.evaluateJavascript("if(window.onSoundChanged) window.onSoundChanged(${ReminderSound.settingsJson(this)})", null)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -165,6 +221,28 @@ class MainActivity : AppCompatActivity() {
         fun startVoiceInputLang(languageTag: String, prompt: String, noService: String) {
             activity.runOnUiThread { activity.launchVoiceRecognition(languageTag, prompt, noService) }
         }
+
+        // ---- reminder sound (settings) ----
+        @JavascriptInterface
+        fun getSoundSettings(): String = ReminderSound.settingsJson(activity)
+
+        @JavascriptInterface
+        fun setSoundVolume(volume: Int) { ReminderSound.setVolume(activity, volume) }
+
+        @JavascriptInterface
+        fun useDefaultSound() {
+            ReminderSound.setSound(activity, "default", "", "")
+            activity.runOnUiThread { activity.notifySoundChanged() }
+        }
+
+        @JavascriptInterface
+        fun pickSystemSound(title: String) { activity.runOnUiThread { activity.launchRingtonePicker(title) } }
+
+        @JavascriptInterface
+        fun pickSoundFile() { activity.runOnUiThread { activity.soundFileLauncher.launch(arrayOf("audio/*")) } }
+
+        @JavascriptInterface
+        fun previewSound() { activity.runOnUiThread { ReminderSound.preview(activity) } }
 
         @JavascriptInterface
         fun scheduleCustomReminder(id: String, title: String, note: String, dateISO: String, time: String, recurrence: String, advanceDays: Int) {
