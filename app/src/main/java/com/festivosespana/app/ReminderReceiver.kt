@@ -2,6 +2,7 @@ package com.festivosespana.app
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -39,16 +40,32 @@ class ReminderReceiver : BroadcastReceiver() {
             nm.createNotificationChannel(channel)
         }
 
+        // Tap on the notification opens the app on this reminder (own reminder: edit form; holiday: that day's sheet)
+        val notifId = (mode + name + daysBefore).hashCode()
+        val open = Intent(context, MainActivity::class.java).apply {
+            action = MainActivity.ACTION_OPEN_REMINDER
+            putExtra("openId", intent.getStringExtra("customId") ?: "")
+            putExtra("openDate", intent.getStringExtra("anchorDateISO") ?: "")
+            putExtra("openTitle", name)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val contentPi = PendingIntent.getActivity(
+            context, notifId, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(name)
             .setContentText(body)
+            // expanded notification shows the whole text instead of one cut line
+            .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(name).bigText(body))
+            .setContentIntent(contentPi)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .build()
 
-        NotificationManagerCompat.from(context).notify((mode + name + daysBefore).hashCode(), notification)
+        NotificationManagerCompat.from(context).notify(notifId, notification)
 
         // Play the reminder sound; goAsync keeps the receiver alive until playback ends (max 8 s).
         val pending = goAsync()

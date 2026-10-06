@@ -20,6 +20,14 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        const val ACTION_OPEN_REMINDER = "com.festivosespana.app.OPEN_REMINDER"
+    }
+
+    // A notification tap that arrived before the page finished loading waits here
+    private var pageReady = false
+    private var pendingOpen: String? = null
+
     private lateinit var webView: WebView
     private val CONTACTS_REQ = 2001
     private val NOTIF_REQ = 1001
@@ -95,13 +103,44 @@ class MainActivity : AppCompatActivity() {
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true // localStorage sigue funcionando igual que en la web
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                pageReady = true
+                deliverOpen()
+            }
+        }
         webView.addJavascriptInterface(AndroidBridge(this), "AndroidBridge")
 
         // Carga el HTML empaquetado dentro del propio APK: sin dominio, sin internet.
         webView.loadUrl("file:///android_asset/index.html")
 
         requestStartupPermissions()
+        handleOpenIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenIntent(intent)
+    }
+
+    /** Notification tap: remember what to show and pass it to the page once it is loaded. */
+    private fun handleOpenIntent(i: Intent?) {
+        if (i?.action != ACTION_OPEN_REMINDER) return
+        pendingOpen = org.json.JSONObject()
+            .put("id", i.getStringExtra("openId") ?: "")
+            .put("date", i.getStringExtra("openDate") ?: "")
+            .put("title", i.getStringExtra("openTitle") ?: "")
+            .toString()
+        i.action = null   // do not reopen the same reminder after a screen rotation
+        deliverOpen()
+    }
+
+    private fun deliverOpen() {
+        val json = pendingOpen ?: return
+        if (!pageReady || !::webView.isInitialized) return
+        pendingOpen = null
+        webView.evaluateJavascript("if(window.openFromNotification) window.openFromNotification($json)", null)
     }
 
     /**
