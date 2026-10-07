@@ -172,6 +172,9 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
   padding:10px 18px; border-radius:20px; font-size:.85rem; opacity:0; transition:opacity .3s; z-index:30; pointer-events:none;
 }
 .toast.show{opacity:1;}
+.toast{width:max-content; max-width:calc(100% - 32px); text-align:center; line-height:1.35;}
+@keyframes remFlash{0%,100%{box-shadow:0 0 0 0 rgba(30,158,69,0)}50%{box-shadow:0 0 0 4px rgba(30,158,69,.85)}}
+.rem-card.flash{animation:remFlash .9s ease-in-out 3; border-color:#1e9e45;}
 /* ---------- Section buttons (top menu: Nacional / Regional / Local / Cumpleaños / Tiendas cerradas) ---------- */
 .secbar{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:14px;}
 .secbtn{
@@ -10859,9 +10862,11 @@ function closeSheet(){ document.getElementById('overlay').classList.remove('acti
 document.getElementById('overlay').onclick = (e)=>{ if(e.target.id==='overlay') closeSheet(); };
 
 // ---------- toast ----------
-function showToast(msg){
+let toastTimer = null;
+function showToast(msg, ms){
   const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'), 1800);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), ms || 1800);
 }
 
 // ---------- notifications ----------
@@ -10921,6 +10926,7 @@ const ADVANCE_OPTIONS = [
 ];
 const WEEKDAYS_ES = DFB ? DFB.wd.slice() : Array.from({length:7},(_,i)=> new Intl.DateTimeFormat(LOCALE,{weekday:'long'}).format(new Date(2026,0,4+i))); // Sunday first
 
+let flashRemId = null;
 function renderReminders(){
   const wrap = document.getElementById('remindersWrap');
   wrap.innerHTML = '';
@@ -10934,6 +10940,7 @@ function renderReminders(){
     card.innerHTML = `<div class="rtitle">${typeIcon} ${esc(r.title)}</div>
       <div class="rmeta">${fdate(new Date(r.date+'T00:00:00'),{day:'numeric',month:'long'})}${r.time?' · '+r.time:''} · ${recLabel}</div>`;
     card.onclick = ()=> openReminderForm(r);
+    if(r.id===flashRemId){ card.classList.add('flash'); setTimeout(()=>card.scrollIntoView({block:'nearest', behavior:'smooth'}), 50); }
     wrap.appendChild(card);
   });
 }
@@ -11272,6 +11279,7 @@ function voiceParse(raw, lang, now){
     if(edgeRe) title = title.replace(edgeRe, '');
   }
   title = title.replace(/^[\s,.;:!?¡¿\-–—、。，]+|[\s,;:\-–—、，]+$/gu, '').trim();
+  title = title.replace(/[.!。！]+$/u, '').trim();
   title = ucFirst(title) || raw.trim();
   const pad = n=> String(n).padStart(2,'0');
   return {id:'rem_'+Date.now(), title, note:'', date: date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate()),
@@ -11292,10 +11300,24 @@ document.getElementById('voiceBtn').onclick = ()=>{
 };
 // Llamado desde Kotlin (MainActivity) con el texto reconocido
 window.onVoiceResult = function(text){
-  if(!text){ showToast(t('toast_voice_none')); return; }
-  const parsed = voiceParse(text, LANG_EFF);
-  openReminderForm(null, parsed);
-  showToast(t('toast_voice_check'));
+  if(!text || !String(text).trim()){ showToast(t('toast_voice_none')); return; }
+  let r;
+  try{ r = voiceParse(String(text), LANG_EFF); }catch(e){ r = null; }
+  if(!r || !r.title){ openReminderForm(null, r || undefined); showToast(t('toast_voice_check')); return; }
+  // one click = saved: no form to check. A one-off time that already passed today moves to tomorrow,
+  // so the alarm still rings ("call mum at 9" said at 10:00).
+  const now = new Date();
+  const at = new Date(r.date+'T'+(r.time||'09:00')+':00');
+  if(r.recurrence==='none' && at < now && r.date===isoOf(now)){
+    const d = new Date(now); d.setDate(d.getDate()+1); r.date = isoOf(d);
+  }
+  if(r.recurrence==='weekly') r.days = [new Date(r.date+'T00:00:00').getDay()];
+  r.id = 'rem_'+Date.now();
+  reminders.push(r);
+  saveReminders(); scheduleAllAdvances(r);
+  flashRemId = r.id; renderReminders(); flashRemId = null;
+  const when = fdate(new Date(r.date+'T00:00:00'),{day:'numeric',month:'long'}) + (r.time ? ' · '+r.time : '');
+  showToast('✅ '+t('toast_rem_saved')+': '+r.title+' · '+when, 5000);
 };
 
 
