@@ -292,6 +292,10 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .lcard .info h3{font-size:.95rem;}
 .ltier{display:inline-block; font-size:.62rem; font-weight:800; text-transform:uppercase; padding:1px 6px; border-radius:8px; color:#fff; background:var(--rojo); margin-right:3px;}
 .ltier.regional{background:var(--naranja);} .ltier.local{background:var(--amarillo); color:#1a1a1a;}
+/* Wikipedia link under holiday descriptions */
+.wiki{margin:12px 0 2px; font-size:.88rem; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center;}
+.wiki a{color:var(--azul); font-weight:600; text-decoration:none; padding:6px 0;}
+.wiki a.wes{font-weight:500; font-size:.8rem; color:var(--muted); text-decoration:underline;}
 /* weekly days in the reminder form: white squares, red when chosen */
 .wdays{display:flex; flex-wrap:wrap; gap:6px;}
 .wdays button{flex:1 1 0; min-width:max-content; min-height:44px; padding:8px 6px; border-radius:10px; border:1.5px solid #cfcfcf; background:#fff; color:#1a1a1a;
@@ -916,6 +920,9 @@ const WD_SHORT_ALL = {"es":["lun","mar","mié","jue","vie","sáb","dom"],"ca":["
 // calendar legend strings, merged into the main dictionary
 const LEG_I18N = {"es":{"leg_rem":"Mis recordatorios","leg_bday":"Cumpleaños","leg_closed":"Tiendas posiblemente cerradas"},"ca":{"leg_rem":"Els meus recordatoris","leg_bday":"Aniversari","leg_closed":"Botigues possiblement tancades"},"gl":{"leg_rem":"Os meus recordatorios","leg_bday":"Aniversario","leg_closed":"Tendas posiblemente pechadas"},"eu":{"leg_rem":"Nire oroigarriak","leg_bday":"Urtebetetzea","leg_closed":"Dendak itxita egon daitezke"},"en":{"leg_rem":"My reminders","leg_bday":"Birthday","leg_closed":"Shops may be closed"},"fr":{"leg_rem":"Mes rappels","leg_bday":"Anniversaire","leg_closed":"Magasins peut-être fermés"},"de":{"leg_rem":"Meine Erinnerungen","leg_bday":"Geburtstag","leg_closed":"Geschäfte evtl. geschlossen"},"it":{"leg_rem":"I miei promemoria","leg_bday":"Compleanno","leg_closed":"Negozi forse chiusi"},"pt":{"leg_rem":"Os meus lembretes","leg_bday":"Aniversário","leg_closed":"Lojas possivelmente fechadas"},"ro":{"leg_rem":"Mementourile mele","leg_bday":"Zi de naștere","leg_closed":"Magazine posibil închise"},"ru":{"leg_rem":"Мои напоминания","leg_bday":"День рождения","leg_closed":"Магазины могут быть закрыты"},"uk":{"leg_rem":"Мої нагадування","leg_bday":"День народження","leg_closed":"Магазини можуть бути зачинені"},"pl":{"leg_rem":"Moje przypomnienia","leg_bday":"Urodziny","leg_closed":"Sklepy mogą być zamknięte"},"nl":{"leg_rem":"Mijn herinneringen","leg_bday":"Verjaardag","leg_closed":"Winkels mogelijk gesloten"},"ar":{"leg_rem":"تذكيراتي","leg_bday":"عيد ميلاد","leg_closed":"قد تكون المتاجر مغلقة"},"zh":{"leg_rem":"我的提醒","leg_bday":"生日","leg_closed":"商店可能关门"},"hi":{"leg_rem":"मेरे रिमाइंडर","leg_bday":"जन्मदिन","leg_closed":"दुकानें बंद हो सकती हैं"},"ur":{"leg_rem":"میری یاد دہانیاں","leg_bday":"سالگرہ","leg_closed":"دکانیں بند ہو سکتی ہیں"},"bn":{"leg_rem":"আমার রিমাইন্ডার","leg_bday":"জন্মদিন","leg_closed":"দোকান বন্ধ থাকতে পারে"},"pa":{"leg_rem":"ਮੇਰੀਆਂ ਯਾਦ-ਦਹਾਨੀਆਂ","leg_bday":"ਜਨਮਦਿਨ","leg_closed":"ਦੁਕਾਨਾਂ ਬੰਦ ਹੋ ਸਕਦੀਆਂ ਹਨ"},"tr":{"leg_rem":"Hatırlatıcılarım","leg_bday":"Doğum günü","leg_closed":"Mağazalar kapalı olabilir"},"bg":{"leg_rem":"Моите напомняния","leg_bday":"Рожден ден","leg_closed":"Магазините може да са затворени"},"cs":{"leg_rem":"Moje připomínky","leg_bday":"Narozeniny","leg_closed":"Obchody mohou být zavřené"},"sk":{"leg_rem":"Moje pripomienky","leg_bday":"Narodeniny","leg_closed":"Obchody môžu byť zatvorené"},"hu":{"leg_rem":"Emlékeztetőim","leg_bday":"Születésnap","leg_closed":"Az üzletek zárva lehetnek"},"el":{"leg_rem":"Οι υπενθυμίσεις μου","leg_bday":"Γενέθλια","leg_closed":"Τα καταστήματα ίσως είναι κλειστά"},"sv":{"leg_rem":"Mina påminnelser","leg_bday":"Födelsedag","leg_closed":"Butiker kan vara stängda"},"da":{"leg_rem":"Mine påmindelser","leg_bday":"Fødselsdag","leg_closed":"Butikker kan være lukkede"},"nb":{"leg_rem":"Mine påminnelser","leg_bday":"Bursdag","leg_closed":"Butikker kan være stengt"},"fi":{"leg_rem":"Muistutukseni","leg_bday":"Syntymäpäivä","leg_closed":"Kaupat voivat olla kiinni"},"et":{"leg_rem":"Minu meeldetuletused","leg_bday":"Sünnipäev","leg_closed":"Poed võivad olla suletud"},"lv":{"leg_rem":"Mani atgādinājumi","leg_bday":"Dzimšanas diena","leg_closed":"Veikali var būt slēgti"},"lt":{"leg_rem":"Mano priminimai","leg_bday":"Gimtadienis","leg_closed":"Parduotuvės gali būti uždarytos"},"sl":{"leg_rem":"Moji opomniki","leg_bday":"Rojstni dan","leg_closed":"Trgovine so morda zaprte"},"hr":{"leg_rem":"Moji podsjetnici","leg_bday":"Rođendan","leg_closed":"Trgovine bi mogle biti zatvorene"},"sr":{"leg_rem":"Моји подсетници","leg_bday":"Рођендан","leg_closed":"Продавнице би могле бити затворене"},"sq":{"leg_rem":"Kujtesat e mia","leg_bday":"Ditëlindje","leg_closed":"Dyqanet mund të jenë mbyllur"},"ka":{"leg_rem":"ჩემი შეხსენებები","leg_bday":"დაბადების დღე","leg_closed":"მაღაზიები შეიძლება დაკეტილი იყოს"},"hy":{"leg_rem":"Իմ հիշեցումները","leg_bday":"Ծննդյան օր","leg_closed":"Խանութները կարող են փակ լինել"},"fa":{"leg_rem":"یادآورهای من","leg_bday":"تولد","leg_closed":"ممکن است مغازه‌ها بسته باشند"},"he":{"leg_rem":"התזכורות שלי","leg_bday":"יום הולדת","leg_closed":"ייתכן שהחנויות סגורות"},"ja":{"leg_rem":"自分のリマインダー","leg_bday":"誕生日","leg_closed":"店が閉まっている可能性"},"ko":{"leg_rem":"내 알림","leg_bday":"생일","leg_closed":"상점이 문을 닫을 수 있음"},"vi":{"leg_rem":"Lời nhắc của tôi","leg_bday":"Sinh nhật","leg_closed":"Cửa hàng có thể đóng cửa"},"th":{"leg_rem":"การแจ้งเตือนของฉัน","leg_bday":"วันเกิด","leg_closed":"ร้านค้าอาจปิด"},"id":{"leg_rem":"Pengingat saya","leg_bday":"Ulang tahun","leg_closed":"Toko mungkin tutup"},"ms":{"leg_rem":"Peringatan saya","leg_bday":"Hari jadi","leg_closed":"Kedai mungkin ditutup"},"tl":{"leg_rem":"Aking mga paalala","leg_bday":"Kaarawan","leg_closed":"Maaaring sarado ang mga tindahan"},"sw":{"leg_rem":"Vikumbusho vyangu","leg_bday":"Siku ya kuzaliwa","leg_closed":"Maduka huenda yamefungwa"},"az":{"leg_rem":"Xatırlatmalarım","leg_bday":"Ad günü","leg_closed":"Mağazalar bağlı ola bilər"}};
 Object.keys(LEG_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, LEG_I18N[l]); });
+// "More on Wikipedia" link text, merged into the main dictionary
+const WIKI_I18N = {"es":{"wiki_more":"Más información en Wikipedia"},"ca":{"wiki_more":"Més informació a la Viquipèdia"},"gl":{"wiki_more":"Máis información na Wikipedia"},"eu":{"wiki_more":"Informazio gehiago Wikipedian"},"en":{"wiki_more":"More on Wikipedia"},"fr":{"wiki_more":"En savoir plus sur Wikipédia"},"de":{"wiki_more":"Mehr bei Wikipedia"},"it":{"wiki_more":"Maggiori informazioni su Wikipedia"},"pt":{"wiki_more":"Mais informações na Wikipédia"},"ro":{"wiki_more":"Mai multe pe Wikipedia"},"ru":{"wiki_more":"Подробнее в Википедии"},"uk":{"wiki_more":"Докладніше у Вікіпедії"},"pl":{"wiki_more":"Więcej w Wikipedii"},"nl":{"wiki_more":"Meer op Wikipedia"},"ar":{"wiki_more":"المزيد في ويكيبيديا"},"zh":{"wiki_more":"在维基百科上了解更多"},"hi":{"wiki_more":"विकिपीडिया पर और जानें"},"ur":{"wiki_more":"ویکیپیڈیا پر مزید"},"bn":{"wiki_more":"উইকিপিডিয়ায় আরও জানুন"},"pa":{"wiki_more":"ਵਿਕੀਪੀਡੀਆ 'ਤੇ ਹੋਰ ਜਾਣੋ"},"tr":{"wiki_more":"Vikipedi'de daha fazlası"},"bg":{"wiki_more":"Още в Уикипедия"},"cs":{"wiki_more":"Více na Wikipedii"},"sk":{"wiki_more":"Viac na Wikipédii"},"hu":{"wiki_more":"Bővebben a Wikipédián"},"el":{"wiki_more":"Περισσότερα στη Βικιπαίδεια"},"sv":{"wiki_more":"Mer på Wikipedia"},"da":{"wiki_more":"Mere på Wikipedia"},"nb":{"wiki_more":"Mer på Wikipedia"},"fi":{"wiki_more":"Lisää Wikipediassa"},"et":{"wiki_more":"Rohkem Vikipeedias"},"lv":{"wiki_more":"Vairāk Vikipēdijā"},"lt":{"wiki_more":"Daugiau Vikipedijoje"},"sl":{"wiki_more":"Več na Wikipediji"},"hr":{"wiki_more":"Više na Wikipediji"},"sr":{"wiki_more":"Више на Википедији"},"sq":{"wiki_more":"Më shumë në Wikipedia"},"ka":{"wiki_more":"მეტი ვიკიპედიაში"},"hy":{"wiki_more":"Ավելին Վիքիպեդիայում"},"fa":{"wiki_more":"اطلاعات بیشتر در ویکی‌پدیا"},"he":{"wiki_more":"מידע נוסף בוויקיפדיה"},"ja":{"wiki_more":"ウィキペディアで詳しく"},"ko":{"wiki_more":"위키백과에서 더 보기"},"vi":{"wiki_more":"Xem thêm trên Wikipedia"},"th":{"wiki_more":"อ่านเพิ่มเติมในวิกิพีเดีย"},"id":{"wiki_more":"Selengkapnya di Wikipedia"},"ms":{"wiki_more":"Maklumat lanjut di Wikipedia"},"tl":{"wiki_more":"Higit pa sa Wikipedia"},"sw":{"wiki_more":"Zaidi kwenye Wikipedia"},"az":{"wiki_more":"Vikipediyada ətraflı"}};
+Object.keys(WIKI_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WIKI_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -10392,6 +10399,40 @@ const FEAST_INFO = [
    celebrate:'Misas y procesiones marianas.'},
 ];
 const _feastMemo = new Map();
+// ---------- Wikipedia link ----------
+const WIKI_HOST = {nb:'no'};   // Norwegian Bokmål lives on no.wikipedia.org
+function wikiSearchUrl(lang, q){
+  return 'https://'+(WIKI_HOST[lang]||lang)+'.wikipedia.org/w/index.php?title=Special:Search&go=Go&search='+encodeURIComponent(q);
+}
+function wikiClean(s){
+  return String(s||'').replace(/\s*[(（][^)）]*[)）]/g, '')        // "Epifanía del Señor (Reyes)" -> "Epifanía del Señor" (also full-width brackets)
+    .replace(/\bNtra\.?\s*Sra\.?/gi, 'Nuestra Señora').replace(/\bNtro\.?\s*P(adre)?\.?\s/gi, 'Nuestro Padre ')
+    .replace(/\bSta\.\s/g, 'Santa ').replace(/\bSto\.\s/g, 'Santo ').replace(/\s+/g, ' ').trim();
+}
+// what to look up: the holiday itself (translated name), or the town for a plain "Festivo local"; '' = no link
+function wikiQuery(h, lang){
+  if(!h || String(h.id||'').startsWith('rem_') || h.own) return '';     // own reminders have user-made titles
+  const es = h.nameEs || h.name || '';
+  const town = wikiClean(h.city||'');
+  if(h.tier==='local'){
+    const n = foldName(es);
+    const known = n && n!=='festivo local' && FEAST_INFO.some(x=>x.re.test(n));
+    if(!known){
+      // a town's own feast: Spanish Wikipedia often has "<feast> (<town>)"; other languages get the town article
+      if(lang==='es' && n && n!=='festivo local') return wikiClean(es)+' '+town;
+      return town;
+    }
+  }
+  const tr = lang==='es' ? '' : (LANG_EFF===lang ? trName(es) : '');
+  return wikiClean(tr || es);
+}
+function wikiLinkHtml(h){
+  const q = wikiQuery(h, LANG_EFF);
+  if(!q) return '';
+  let html = `<p class="wiki"><a href="${esc(wikiSearchUrl(LANG_EFF, q))}" target="_blank" rel="noopener">📖 ${esc(t('wiki_more'))}</a>`;
+  if(LANG_EFF!=='es'){ const qe = wikiQuery(h, 'es'); if(qe) html += `<a class="wes" href="${esc(wikiSearchUrl('es', qe))}" target="_blank" rel="noopener" lang="es">Wikipedia · Español</a>`; }
+  return html + '</p>';
+}
 function describeLocal(name, dateISO, city){
   const n = foldName(name);
   const mov = movableInfo(name, dateISO);
@@ -10810,6 +10851,7 @@ function openSheet(h){
     ${(()=>{ const m = h.movable!==undefined ? h.movable : movableInfo(h.nameEs||h.name, h.date); return m ? '<h4>'+t('h_movable')+'</h4><p>'+esc(m)+'</p>' : ''; })()}
     ${h.history ? '<h4>'+t('h_history')+'</h4><p>'+esc(h.history)+'</p>' : ''}
     ${h.celebrate ? '<h4>'+t('h_celebrate')+'</h4><p>'+esc(h.celebrate)+'</p>' : ''}
+    ${wikiLinkHtml(h)}
   `;
   document.getElementById('overlay').classList.add('active');
 }
@@ -11419,7 +11461,7 @@ function sectionItems(sec){
       key:h.id, date:h.date, name:h.name, emoji:h.emoji, short:h.short, history:h.history, celebrate:h.celebrate,
       movable: h.movable!==undefined ? h.movable : movableInfo(h.nameEs||h.name, h.date),
       // own "festivo local" entries already have their own alarms from "Mis recordatorios"
-      schedule: !String(h.id).startsWith('rem_'), recurrence:'none', own:String(h.id).startsWith('rem_'), tier:h.tier
+      schedule: !String(h.id).startsWith('rem_'), recurrence:'none', own:String(h.id).startsWith('rem_'), tier:h.tier, hol:h
     }));
   }
   if(sec==='cumple'){
@@ -11447,7 +11489,7 @@ function sectionItems(sec){
       out.push({key:'s_'+h.date, date:h.date, name:h.name, emoji:'🛒', tier:h.tier,
         short:t('super_short',{tier:cap(TIER_WORD[h.tier])}),
         history:h.history, celebrate:h.celebrate, movable: h.movable!==undefined ? h.movable : movableInfo(h.nameEs||h.name, h.date),
-        schedule:true, recurrence:'none'});
+        schedule:true, recurrence:'none', hol:h});
     });
     return out;
   }
@@ -11639,6 +11681,7 @@ function renderSecList(sec){
         ${it.movable ? `<h5>${t('h_movable')}</h5><p>${esc(it.movable)}</p>` : ''}
         ${it.history ? `<h5>${t('h_history')}</h5><p>${esc(it.history)}</p>` : ''}
         ${it.celebrate ? `<h5>${t('h_celebrate')}</h5><p>${esc(it.celebrate)}</p>` : ''}
+        ${it.hol ? wikiLinkHtml(it.hol) : ''}
       </div></div>`;
   };
   html += `<div class="sec-list-title">${upcoming.length ? t('next_title',{n:upcoming.length}) : t('none_next')}</div>`;
@@ -11720,6 +11763,7 @@ function openDaySheet(iso){
         ${mov ? `<h5>${t('h_movable')}</h5><p>${esc(mov)}</p>` : ''}
         ${h.history ? `<h5>${t('h_history')}</h5><p>${esc(h.history)}</p>` : ''}
         ${h.celebrate ? `<h5>${t('h_celebrate')}</h5><p>${esc(h.celebrate)}</p>` : ''}
+        ${wikiLinkHtml(h)}
       </div>`;
     });
   } else {
