@@ -27,10 +27,11 @@ jobs:
           New-Item -ItemType Directory -Force -Path desktop/app | Out-Null
           Copy-Item app/src/main/assets/index.html desktop/app/index.html
 
-      # Offline speech recognition for the "one-click voice reminder": whisper.cpp program + "base" model (~150 MB).
-      # They go into desktop/whisper and the installer copies them next to the app (package.json -> extraResources).
+      # Offline speech recognition for the "one-click voice reminder": only the whisper.cpp program goes into the
+      # installer (desktop/whisper -> resources/whisper, a few MB). The speech model (~190 MB) is NOT in the installer:
+      # the app downloads it once, on the first press of the voice button (desktop/speech.js).
       # A fixed version: the newest whisper.cpp releases (1.9.4, 1.9.5) were published without the Windows program.
-      - name: Get speech recognition (whisper.cpp)
+      - name: Get speech recognition program (whisper.cpp)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -47,21 +48,34 @@ jobs:
           Expand-Archive wtmp/whisper-bin-x64.zip -DestinationPath wtmp/bin
           $cli = Get-ChildItem wtmp/bin -Recurse -Filter whisper-cli.exe | Select-Object -First 1
           if (-not $cli) { throw 'whisper-cli.exe not in the zip' }
-          # the program and the .dll files next to it
-          Get-ChildItem $cli.DirectoryName -File | Where-Object { $_.Extension -in '.exe', '.dll' } | Copy-Item -Destination desktop/whisper
-          Invoke-WebRequest 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin' -OutFile desktop/whisper/ggml-base.bin
-          if ((Get-Item desktop/whisper/ggml-base.bin).Length -lt 100MB) { throw 'speech model download incomplete' }
+          # only what whisper-cli needs: the program, whisper*.dll and ggml*.dll (not the other example programs, not SDL2)
+          Get-ChildItem $cli.DirectoryName -File |
+            Where-Object { $_.Name -eq 'whisper-cli.exe' -or ($_.Extension -eq '.dll' -and $_.Name -match '^(whisper|ggml)') } |
+            Copy-Item -Destination desktop/whisper
           Get-ChildItem desktop/whisper | Format-Table Name, Length
 
-      - name: Check speech recognition works (English sample)
+      # The same code as the app (desktop/speech.js): downloads the model from the internet, detects the spoken
+      # language by itself (English sample, app set to Russian) and gives the text. Fails the build if anything is wrong.
+      - name: Check speech recognition works (download + language detection)
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
           Invoke-WebRequest 'https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav' -OutFile wtmp/jfk.wav
-          $out = & desktop/whisper/whisper-cli.exe -m desktop/whisper/ggml-base.bin -f wtmp/jfk.wav -l en -nt -np
-          if ($LASTEXITCODE -ne 0) { throw "whisper-cli failed ($LASTEXITCODE)" }
-          Write-Host "Recognized: $out"
-          if ("$out" -notmatch 'country') { throw 'speech recognition gave a wrong text' }
+          @'
+          const sp = require(process.cwd() + '/desktop/speech.js');
+          (async () => {
+            const t0 = Date.now();
+            const model = await sp.ensureModel(process.cwd() + '/wtmp/model', p => {});
+            console.log('model ok:', model, 'in', Math.round((Date.now() - t0) / 1000), 's');
+            const t1 = Date.now();
+            const r = await sp.transcribe({ exe: process.cwd() + '/desktop/whisper/whisper-cli.exe', model, wav: process.cwd() + '/wtmp/jfk.wav', appLang: 'ru' });
+            console.log('recognized in', Math.round((Date.now() - t1) / 1000), 's:', JSON.stringify(r));
+            if (r.lang !== 'en' || !/country/i.test(r.text)) { console.error('speech recognition gave a wrong result'); process.exit(1); }
+          })().catch(e => { console.error(e); process.exit(1); });
+          '@ | Set-Content -Encoding utf8 wtmp/check-speech.js
+          node wtmp/check-speech.js
+          if ($LASTEXITCODE -ne 0) { throw 'speech check failed' }
 
       - name: Install Electron and the installer builder
         working-directory: desktop
