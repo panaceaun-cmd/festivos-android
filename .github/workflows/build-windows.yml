@@ -1,11 +1,15 @@
-name: Build Windows app
+name: "🪟 Windows"
+run-name: "🪟 Windows · ${{ github.event.head_commit.message || 'manual build' }}"
 
-# Builds the Windows installer (Calendario-Espanol-Setup.exe) on a Windows machine of GitHub,
-# from the desktop/ folder and the same app/src/main/assets/index.html as the Android and iPhone apps.
+# Windows installer, built on a Windows machine of GitHub from desktop/ and the same app page.
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths:
+      - 'desktop/**'
+      - 'app/src/main/assets/index.html'
+      - '.github/workflows/build-windows.yml'
 
 jobs:
   windows:
@@ -32,10 +36,12 @@ jobs:
         shell: pwsh
         run: |
           npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           npx electron-builder --win nsis --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Upload installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
-          name: Calendario-Windows
-          path: desktop/dist/Calendario-Espanol-Setup.exe
+          name: Calendario-Windows-Instalador
+          path: desktop/dist/Calendario-Espanol-Windows-Setup.exe
