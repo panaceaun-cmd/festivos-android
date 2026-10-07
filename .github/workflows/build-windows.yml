@@ -27,6 +27,35 @@ jobs:
           New-Item -ItemType Directory -Force -Path desktop/app | Out-Null
           Copy-Item app/src/main/assets/index.html desktop/app/index.html
 
+      # Offline speech recognition for the "one-click voice reminder": whisper.cpp program + "base" model (~150 MB).
+      # They go into desktop/whisper and the installer copies them next to the app (package.json -> extraResources).
+      - name: Get speech recognition (whisper.cpp)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path wtmp, desktop/whisper | Out-Null
+          gh release download --repo ggml-org/whisper.cpp --pattern 'whisper-bin-x64.zip' --dir wtmp
+          if ($LASTEXITCODE -ne 0) { throw 'whisper.cpp release zip not found' }
+          Expand-Archive wtmp/whisper-bin-x64.zip -DestinationPath wtmp/bin
+          $cli = Get-ChildItem wtmp/bin -Recurse -Filter whisper-cli.exe | Select-Object -First 1
+          if (-not $cli) { throw 'whisper-cli.exe not in the zip' }
+          # the program and the .dll files next to it
+          Get-ChildItem $cli.DirectoryName -File | Where-Object { $_.Extension -in '.exe', '.dll' } | Copy-Item -Destination desktop/whisper
+          Invoke-WebRequest 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin' -OutFile desktop/whisper/ggml-base.bin
+          if ((Get-Item desktop/whisper/ggml-base.bin).Length -lt 100MB) { throw 'speech model download incomplete' }
+          Get-ChildItem desktop/whisper | Format-Table Name, Length
+
+      - name: Check speech recognition works (English sample)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav' -OutFile wtmp/jfk.wav
+          $out = & desktop/whisper/whisper-cli.exe -m desktop/whisper/ggml-base.bin -f wtmp/jfk.wav -l en -nt -np
+          if ($LASTEXITCODE -ne 0) { throw "whisper-cli failed ($LASTEXITCODE)" }
+          Write-Host "Recognized: $out"
+          if ("$out" -notmatch 'country') { throw 'speech recognition gave a wrong text' }
+
       - name: Install Electron and the installer builder
         working-directory: desktop
         run: npm install --no-audit --no-fund
