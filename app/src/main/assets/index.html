@@ -11315,10 +11315,12 @@ document.getElementById('voiceBtn').onclick = ()=>{
   }
 };
 // Llamado desde Kotlin (MainActivity) con el texto reconocido
-window.onVoiceResult = function(text){
+window.onVoiceResult = function(text, spokenLang){
   if(!text || !String(text).trim()){ showToast(t('toast_voice_none')); return; }
+  const L = spokenLang && VOICE_TAGS[spokenLang] ? spokenLang : LANG_EFF;
   let r;
-  try{ r = voiceParse(String(text), LANG_EFF); }catch(e){ r = null; }
+  try{ r = voiceParse(String(text), L); }catch(e){ r = null; }
+  if(!r && L!==LANG_EFF){ try{ r = voiceParse(String(text), LANG_EFF); }catch(e){ r = null; } }
   if(!r || !r.title){ openReminderForm(null, r || undefined); showToast(t('toast_voice_check')); return; }
   // one click = saved: no form to check. A one-off time that already passed today moves to tomorrow,
   // so the alarm still rings ("call mum at 9" said at 10:00).
