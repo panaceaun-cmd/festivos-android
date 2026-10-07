@@ -49,7 +49,7 @@
       "shortcutName": "Calendario Español",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Calendario-Espanol-Setup.${ext}",
+      "artifactName": "Calendario-Espanol-Windows-Setup.${ext}",
       "include": "build/installer.nsh"
     }
   }
