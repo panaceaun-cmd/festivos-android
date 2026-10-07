@@ -2,7 +2,17 @@ package com.festivosespana.app
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.view.View
+import android.webkit.WebResourceRequest
+import android.widget.LinearLayout
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -98,17 +108,67 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Android 15+ (targetSdk 35/36) always draws edge-to-edge: the page gets the space between the
+        // status bar (red strip, like the page header) and the navigation bar / keyboard.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.BLACK)
+        }
+        val statusStrip = View(this).apply { setBackgroundColor(Color.parseColor("#c60b1e")) }
         webView = WebView(this)
-        setContentView(webView)
+        root.addView(statusStrip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0))
+        root.addView(webView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            statusStrip.layoutParams = statusStrip.layoutParams.apply { height = bars.top }
+            v.setPadding(bars.left, 0, bars.right, maxOf(bars.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
+        }
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true // localStorage sigue funcionando igual que en la web
+        // Security: the page only needs its own asset file; no file system, no content providers, no location
+        webView.settings.allowFileAccess = false          // file:///android_asset keeps working
+        webView.settings.allowContentAccess = false
+        webView.settings.setGeolocationEnabled(false)
+        WebView.setWebContentsDebuggingEnabled((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 pageReady = true
                 deliverOpen()
             }
+
+            // Only the app's own page may load inside the WebView (it has access to AndroidBridge);
+            // web links open in the phone's browser, anything else is blocked.
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url ?: return true
+                if (url.scheme == "file" && (url.path ?: "").startsWith("/android_asset/")) return false
+                if (url.scheme == "https" || url.scheme == "http" || url.scheme == "mailto") {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, url)) } catch (e: Exception) {}
+                }
+                return true
+            }
         }
+
+        // Back key / back gesture (Android 16 predictive back): the page closes an open sheet or returns
+        // to the calendar first; only when it has nothing to close does the app go to the background.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript("(window.onAndroidBack && window.onAndroidBack()) ? 1 : 0") { r ->
+                    if (r != "1") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+        })
         webView.addJavascriptInterface(AndroidBridge(this), "AndroidBridge")
 
         // Carga el HTML empaquetado dentro del propio APK: sin dominio, sin internet.
@@ -171,10 +231,6 @@ class MainActivity : AppCompatActivity() {
         if (::webView.isInitialized) {
             webView.evaluateJavascript("if(window.onAppResume) window.onAppResume()", null)
         }
-    }
-
-    override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
     override fun onRequestPermissionsResult(
