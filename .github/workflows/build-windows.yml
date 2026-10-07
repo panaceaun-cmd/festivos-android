@@ -1,0 +1,41 @@
+name: Build Windows app
+
+# Builds the Windows installer (Calendario-Espanol-Setup.exe) on a Windows machine of GitHub,
+# from the desktop/ folder and the same app/src/main/assets/index.html as the Android and iPhone apps.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Put the app page into the desktop app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop/app | Out-Null
+          Copy-Item app/src/main/assets/index.html desktop/app/index.html
+
+      - name: Install Electron and the installer builder
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build installer
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          npx electron-builder --win nsis --x64 --publish never
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Calendario-Windows
+          path: desktop/dist/Calendario-Espanol-Setup.exe
