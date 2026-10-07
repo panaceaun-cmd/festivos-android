@@ -1,0 +1,1220 @@
+# Windows app of Calendario Español (Tauri) in one text file, so it can be uploaded to GitHub in one go.
+# The build (.github/workflows/build-windows.yml) unpacks it into desktop/ before building. Do not edit by hand.
+===== FILE: src-tauri/Cargo.toml =====
+[package]
+name = "calendario"
+version = "1.0.0"
+description = "Calendario Español - festivos de España con recordatorios"
+edition = "2021"
+rust-version = "1.77.2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+serde_json = "1"
+
+# small program: optimise for size
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+===== FILE: src-tauri/build.rs =====
+fn main() {
+    tauri_build::build()
+}
+===== FILE: src-tauri/tauri.conf.json =====
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Calendario Español",
+  "version": "1.0.0",
+  "identifier": "com.festivosespana.windows",
+  "build": {
+    "frontendDist": "../app"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/icon.ico", "icons/icon.png"]
+  }
+}
+===== FILE: src-tauri/bridge.js =====
+// Calendario Español for Windows (Tauri + WebView2): gives the app page the same window.AndroidBridge it uses on
+// Android, done with web features plus a few commands of the Windows program (src/main.rs):
+//   reminders  - kept here (localStorage) and checked every 15 s; a due one rings and opens a pop-up at the bottom right
+//   sound      - played here; a chosen file is kept in IndexedDB
+//   birthdays  - from a contacts file (.vcf / .csv) picked by the user
+//   voice      - recorded here, recognized offline by whisper.cpp (command "transcribe")
+// Injected before the page's own scripts (WebviewWindowBuilder::initialization_script).
+(function () {
+  'use strict';
+  if (window.__festivosBridge) return;
+  window.__festivosBridge = true;
+  window.__festivosPlatform = 'windows';
+
+  const invoke = (cmd, args) => {
+    const T = window.__TAURI__;
+    const f = (T && T.core && T.core.invoke) || (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
+    return f ? f(cmd, args || {}) : Promise.reject(new Error('no ipc'));
+  };
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const pageT = (key, fallback, vars) => { try { return typeof t === 'function' ? t(key, vars) : fallback; } catch (e) { return fallback; } };
+  const toast = (msg, ms) => { try { if (typeof showToast === 'function') showToast(msg, ms); } catch (e) {} };
+
+  // ================= dates (same rules as the Android / iPhone apps) =================
+  const C = {};
+  C.parseISO = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  C.isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+  // +1 week / month / year; a missing day (31 April, 29 February) becomes the last day of the month, like Android
+  C.addUnit = (d, rec) => {
+    if (rec === 'weekly') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+    let y = d.getFullYear(), m = d.getMonth();
+    if (rec === 'monthly') { m += 1; if (m > 11) { m = 0; y += 1; } } else { y += 1; }
+    return new Date(y, m, Math.min(d.getDate(), daysInMonth(y, m)));
+  };
+  const fireFor = (anchor, a) => {
+    const [hh, mm] = String(a.time || '09:00').split(':').map(x => parseInt(x, 10) || 0);
+    return new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - (a.advance || 0), hh, mm, 0, 0);
+  };
+  // first moment >= after when the alarm rings, with the event date of that occurrence; null when it is over
+  C.nextFire = (a, after) => {
+    let anchor = C.parseISO(a.anchor);
+    if (!anchor) return null;
+    let f = fireFor(anchor, a), n = 0;
+    while (f < after && a.recurrence && a.recurrence !== 'none' && n < 5000) { anchor = C.addUnit(anchor, a.recurrence); f = fireFor(anchor, a); n++; }
+    return f >= after ? { fire: f, anchor } : null;
+  };
+  C.dueAlarms = (alarms, lastCheck, now, maxLateMs) => {
+    const out = [];
+    for (const [id, a] of Object.entries(alarms)) {
+      const nf = C.nextFire(a, lastCheck);
+      if (nf && nf.fire <= now && now - nf.fire <= maxLateMs) out.push({ id, alarm: a, fire: nf.fire, anchor: nf.anchor });
+    }
+    return out.sort((x, y) => x.fire - y.fire);
+  };
+
+  // ================= birthdays from a contacts file =================
+  const utf8 = new TextDecoder('utf-8');
+  const decodeQP = s => {
+    const bytes = [];
+    const enc = new TextEncoder();
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(s.substr(i + 1, 2))) { bytes.push(parseInt(s.substr(i + 1, 2), 16)); i += 2; }
+      else bytes.push(...enc.encode(s[i]));
+    }
+    return utf8.decode(new Uint8Array(bytes));
+  };
+  const unescapeVC = s => s.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+  C.parseDate = (raw, dayFirst) => {
+    const s = String(raw || '').trim();
+    let m;
+    if ((m = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(s))) return { year: +m[1], month: +m[2], day: +m[3] };
+    if ((m = /^--(\d{2})-?(\d{2})/.exec(s))) return { year: null, month: +m[1], day: +m[2] };
+    if ((m = /^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/.exec(s))) return { year: +m[3] < 100 ? 1900 + +m[3] : +m[3], month: +m[2], day: +m[1] };
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) {
+      const a = +m[1], b = +m[2];
+      const df = a > 12 ? true : b > 12 ? false : !!dayFirst;
+      return df ? { year: +m[3], month: b, day: a } : { year: +m[3], month: a, day: b };
+    }
+    return null;
+  };
+  const valid = d => d && d.month >= 1 && d.month <= 12 && d.day >= 1 && d.day <= 31;
+  const cleanYear = y => (y && y > 1800 && y !== 1604 && y <= new Date().getFullYear() ? y : null);
+  C.parseVCards = text => {
+    const lines = String(text).replace(/=\r?\n/g, '').replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+    const out = [];
+    let cur = null;
+    for (const line of lines) {
+      const i = line.indexOf(':');
+      if (i < 0) continue;
+      const head = line.slice(0, i), value = line.slice(i + 1);
+      const parts = head.split(';');
+      const prop = parts[0].replace(/^item\d+\./i, '').toUpperCase();
+      const qp = parts.some(p => /ENCODING=QUOTED-PRINTABLE/i.test(p));
+      const val = qp ? decodeQP(value) : value;
+      if (prop === 'BEGIN' && /VCARD/i.test(value)) cur = {};
+      else if (prop === 'END' && cur) {
+        const name = cur.fn || cur.n || cur.org || '';
+        const d = C.parseDate(cur.bday);
+        if (name && valid(d)) {
+          const omitYear = /X-APPLE-OMIT-YEAR/i.test(cur.bdayHead || '');
+          out.push({ name, month: d.month, day: d.day, year: omitYear ? null : cleanYear(d.year) });
+        }
+        cur = null;
+      } else if (cur) {
+        if (prop === 'FN') cur.fn = unescapeVC(val);
+        else if (prop === 'N' && !cur.n) {
+          const [last, first, middle] = val.split(';').map(unescapeVC);
+          cur.n = [first, middle, last].filter(Boolean).join(' ');
+        } else if (prop === 'ORG' && !cur.org) cur.org = unescapeVC(val.split(';')[0]);
+        else if (prop === 'BDAY') { cur.bday = val; cur.bdayHead = head; }
+      }
+    }
+    return out;
+  };
+  const parseCSVRows = text => {
+    const s = String(text).replace(/^﻿/, '');
+    const first = s.split(/\r?\n/, 1)[0];
+    const count = ch => first.split(ch).length - 1;
+    const sep = [',', ';', '\t'].sort((a, b) => count(b) - count(a))[0];
+    const rows = [];
+    let row = [], field = '', q = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (q) {
+        if (c === '"') { if (s[i + 1] === '"') { field += '"'; i++; } else q = false; }
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === sep) { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && s[i + 1] === '\n') i++;
+        row.push(field); field = '';
+        if (row.some(x => x !== '')) rows.push(row);
+        row = [];
+      } else field += c;
+    }
+    row.push(field);
+    if (row.some(x => x !== '')) rows.push(row);
+    return rows;
+  };
+  C.parseCSV = text => {
+    const rows = parseCSVRows(text);
+    if (rows.length < 2) return [];
+    const head = rows[0].map(h => h.trim().toLowerCase());
+    const col = names => head.findIndex(h => names.includes(h));
+    const iBday = col(['birthday', 'cumpleaños', 'fecha de nacimiento', 'день рождения', 'geburtstag', 'anniversaire', 'compleanno']);
+    if (iBday < 0) return [];
+    const iName = col(['name', 'display name', 'nombre', 'имя', 'full name']);
+    const iFirst = col(['first name', 'given name', 'nombre de pila']);
+    const iMiddle = col(['middle name', 'additional name']);
+    const iLast = col(['last name', 'family name', 'apellidos']);
+    let dayFirst = /cumplea|nombre|apellido|день|geburt|anniv|compleanno|naissance/.test(head.join(' '));
+    for (const r of rows.slice(1)) {
+      const m = /^(\d{1,2})\/(\d{1,2})\/\d{4}$/.exec(String(r[iBday] || '').trim());
+      if (m && +m[1] > 12) { dayFirst = true; break; }
+      if (m && +m[2] > 12) { dayFirst = false; break; }
+    }
+    const out = [];
+    for (const r of rows.slice(1)) {
+      const d = C.parseDate(r[iBday], dayFirst);
+      if (!valid(d)) continue;
+      let name = iName >= 0 ? (r[iName] || '').trim() : '';
+      if (!name) name = [iFirst, iMiddle, iLast].filter(i => i >= 0).map(i => (r[i] || '').trim()).filter(Boolean).join(' ');
+      else if (iLast >= 0 && iFirst < 0) {
+        const last = (r[iLast] || '').trim();
+        if (last && !name.includes(last)) name += ' ' + last;
+      }
+      if (!name) continue;
+      out.push({ name, month: d.month, day: d.day, year: cleanYear(d.year) });
+    }
+    return out;
+  };
+  C.parseContacts = text => {
+    const list = /BEGIN:VCARD/i.test(text) ? C.parseVCards(text) : C.parseCSV(text);
+    const seen = new Set(), out = [];
+    for (const b of list) {
+      const k = b.name.toLowerCase() + '|' + b.month + '|' + b.day;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const o = { name: b.name, month: b.month, day: b.day };
+      if (b.year) o.year = b.year;
+      out.push(o);
+    }
+    return out;
+  };
+  // bytes of a contacts file -> text: UTF-8, UTF-16, or Windows ANSI (Excel / Outlook in Spain)
+  C.decodeText = bytes => {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b).replace(/^﻿/, '');
+    if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b).replace(/^﻿/, '');
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(b).replace(/^﻿/, ''); }
+    catch (e) { return new TextDecoder('windows-1252').decode(b); }
+  };
+  window.__festivosWinCore = C;   // for tests
+
+  // ================= file picker (contacts, sound) =================
+  function pickFile(accept, cb) {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = accept; input.style.display = 'none';
+    let done = false;
+    const finish = f => { if (done) return; done = true; input.remove(); cb(f); };
+    input.addEventListener('change', () => finish(input.files && input.files[0] || null));
+    input.addEventListener('cancel', () => finish(null));
+    document.body.appendChild(input);
+    input.click();
+  }
+
+  // ================= sound =================
+  const SOUND_MS = 8000;
+  const soundSettings = () => Object.assign({ kind: 'default', name: '', volume: 80 }, LS.get('__win_sound', {}));
+  const idb = () => new Promise((resolve, reject) => {
+    const r = indexedDB.open('festivos-win', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  const idbPut = (key, val) => idb().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('files', 'readwrite'); tx.objectStore('files').put(val, key);
+    tx.oncomplete = () => { db.close(); res(); }; tx.onerror = () => { db.close(); rej(tx.error); };
+  }));
+  const idbGet = key => idb().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('files', 'readonly'); const q = tx.objectStore('files').get(key);
+    q.onsuccess = () => { db.close(); res(q.result || null); }; q.onerror = () => { db.close(); rej(q.error); };
+  }));
+  let player = null, stopTimer = null, playerUrl = null;
+  async function playSound() {
+    const st = soundSettings();
+    if (st.volume <= 0) return;
+    let url = 'reminder_beep.wav';
+    if (st.kind === 'file') {
+      try { const blob = await idbGet('sound'); if (blob) { if (playerUrl) URL.revokeObjectURL(playerUrl); playerUrl = url = URL.createObjectURL(blob); } } catch (e) {}
+    }
+    try {
+      if (player) { player.pause(); player = null; }
+      clearTimeout(stopTimer);
+      player = new Audio(url);
+      player.volume = Math.max(0, Math.min(1, st.volume / 100));
+      player.play().catch(() => {});
+      stopTimer = setTimeout(() => { if (player) { player.pause(); player = null; } }, SOUND_MS);
+    } catch (e) { /* no audio device */ }
+  }
+  const soundChanged = () => { const s = soundSettings(); try { if (window.onSoundChanged) window.onSoundChanged({ kind: s.kind, name: s.name, volume: s.volume }); } catch (e) {} };
+
+  // ================= reminders =================
+  const MAX_LATE_MS = 24 * 3600 * 1000;   // missed while the PC slept: shown up to one day late
+  const alarms = () => LS.get('__win_alarms', {});
+  const setAlarm = (id, a) => { if (!id) return; const all = alarms(); all[id] = a; LS.set('__win_alarms', all); };
+  const removeAlarm = id => { const all = alarms(); if (all[id]) { delete all[id]; LS.set('__win_alarms', all); } };
+
+  function popupTexts(d) {
+    const a = d.alarm, adv = a.advance || 0, time = a.time || '09:00', iso = C.isoDay(d.anchor);
+    const out = { lang: 'es', dir: 'ltr', title: a.title || '⏰', note: a.note || '', payload: { id: a.openId || '', date: iso, title: a.title || '' } };
+    try {
+      const date = ucFirst(fdate(new Date(iso + 'T00:00:00'), { weekday: 'long', day: 'numeric', month: 'long' }));
+      const rel = adv === 0 ? t('rel_today') : adv === 1 ? t('rel_tomorrow') : t('rel_in', { n: adv });
+      out.lang = LANG_EFF; out.dir = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
+      out.when = adv === 0 ? time + ' · ' + rel : ucFirst(rel) + ' · ' + date;
+    } catch (e) {
+      out.when = adv === 0 ? time : (adv === 1 ? 'Mañana' : 'En ' + adv + ' días') + ' · ' + iso;
+    }
+    return out;
+  }
+
+  // pop-ups: bottom right, 1/5 of the screen each, stacked upwards; more than fit wait for a free place
+  const popups = [];      // labels, the first one at the bottom
+  const popupQueue = [];
+  function geometry() {
+    const W = screen.availWidth || 1280, H = screen.availHeight || 720;
+    const L = screen.availLeft || 0, T = screen.availTop || 0;
+    const w = Math.max(340, Math.round(W / 5)), h = Math.max(190, Math.round(H / 5));
+    return { w, h, x: L + W - w, bottom: T + H, max: Math.max(1, Math.floor(H / h)) };
+  }
+  function openPopup(data) {
+    const g = geometry();
+    if (popups.length >= g.max) { popupQueue.push(data); return; }
+    const slot = popups.length;
+    popups.push(null);   // keep the place while the window opens
+    invoke('show_popup', { data: JSON.stringify(data), x: g.x, y: g.bottom - (slot + 1) * g.h, w: g.w, h: g.h })
+      .then(label => { const i = popups.indexOf(null); if (i >= 0) popups[i] = label; })
+      .catch(() => { const i = popups.indexOf(null); if (i >= 0) popups.splice(i, 1); });
+  }
+  // called by the Windows program when a pop-up was closed with ✕
+  window.__popupClosed = label => {
+    const i = popups.indexOf(label);
+    if (i < 0) return;
+    popups.splice(i, 1);
+    const g = geometry();
+    popups.forEach((l, k) => { if (l) invoke('move_popup', { label: l, x: g.x, y: g.bottom - (k + 1) * g.h }).catch(() => {}); });
+    while (popupQueue.length && popups.length < g.max) openPopup(popupQueue.shift());
+  };
+
+  function checkReminders() {
+    const now = Date.now();
+    const last = Math.min(LS.get('__win_lastCheck', now), now);
+    const all = alarms();
+    const due = C.dueAlarms(all, new Date(Math.max(last + 1, now - MAX_LATE_MS)), new Date(now), MAX_LATE_MS);
+    LS.set('__win_lastCheck', now);
+    if (due.length) playSound();
+    for (const d of due) openPopup(popupTexts(d));
+    // one-off reminders that are over are forgotten
+    let changed = false;
+    for (const [id, a] of Object.entries(all)) {
+      if ((a.recurrence || 'none') === 'none' && !C.nextFire(a, new Date(now + 1))) { delete all[id]; changed = true; }
+    }
+    if (changed) LS.set('__win_alarms', all);
+  }
+  window.__festivosCheckReminders = checkReminders;   // for tests
+  // the page must be ready for the texts of the pop-ups (language, dates)
+  window.addEventListener('load', () => { setTimeout(checkReminders, 1500); setInterval(checkReminders, 15000); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
+
+  // ================= voice: record, then the Windows program recognizes it offline =================
+  let voice = null;
+  function voiceOverlay(prompt) {
+    const old = document.getElementById('__winVoice');
+    if (old) old.remove();
+    const box = document.createElement('div');
+    box.id = '__winVoice';
+    box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;';
+    box.innerHTML = '<style>@keyframes vbPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}} @keyframes vbSpin{to{transform:rotate(360deg)}}</style>'
+      + '<div style="background:var(--card,#fff);color:var(--ink,#1a1a1a);border-radius:18px;padding:20px 18px 14px;width:100%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.3);font-family:inherit;text-align:center">'
+      + '<div class="vb-mic" style="font-size:3rem;animation:vbPulse 1s ease-in-out infinite">🎤</div>'
+      + '<div class="vb-prompt" style="font-weight:700;margin:8px 0 12px"></div>'
+      + '<div style="height:10px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden"><div class="vb-level" style="height:100%;width:0;background:#c60b1e;transition:width .08s"></div></div>'
+      + '<div class="vb-busy" style="display:none;margin:6px auto 0;width:34px;height:34px;border-radius:50%;border:4px solid rgba(127,127,127,.3);border-top-color:#c60b1e;animation:vbSpin .8s linear infinite"></div>'
+      + '<div style="display:flex;gap:10px;margin-top:16px">'
+      + '<button class="vb-no" style="flex:1;padding:12px;border-radius:12px;border:1px solid #ccc;background:none;color:inherit;font-size:1.2rem;cursor:pointer">✕</button>'
+      + '<button class="vb-ok" style="flex:1;padding:12px;border-radius:12px;border:none;background:#c60b1e;color:#fff;font-size:1.3rem;font-weight:700;cursor:pointer">✓</button>'
+      + '</div></div>';
+    box.querySelector('.vb-prompt').textContent = prompt || '';
+    document.body.appendChild(box);
+    return box;
+  }
+  const closeVoice = () => { const b = document.getElementById('__winVoice'); if (b) b.remove(); };
+  const voiceFail = why => {
+    closeVoice();
+    toast('🎤 ✕  ' + pageT('toast_voice_none', 'No se ha reconocido nada') + (why ? '  (' + why + ')' : ''), 7000);
+  };
+
+  // 16-bit mono WAV at 16 kHz (what the recognizer wants); OfflineAudioContext resamples with proper filtering
+  async function toWav16k(samples, rate) {
+    let pcmF = samples;
+    if (rate !== 16000) {
+      const outLen = Math.max(1, Math.ceil(samples.length * 16000 / rate));
+      const off = new OfflineAudioContext(1, outLen, 16000);
+      const buf = off.createBuffer(1, samples.length, rate);
+      buf.copyToChannel(samples, 0);
+      const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+      pcmF = (await off.startRendering()).getChannelData(0);
+    }
+    let peak = 0;
+    for (let i = 0; i < pcmF.length; i++) peak = Math.max(peak, Math.abs(pcmF[i]));
+    const gain = peak > 0.01 ? Math.min(8, 0.7 / peak) : 1;      // quiet microphones: peak to about -3 dB
+    const pcm = new Int16Array(pcmF.length);
+    for (let i = 0; i < pcmF.length; i++) pcm[i] = Math.max(-1, Math.min(1, pcmF[i] * gain)) * 32767;
+    const out = new ArrayBuffer(44 + pcm.length * 2), dv = new DataView(out);
+    const w = (p, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(p + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    w(36, 'data'); dv.setUint32(40, pcm.length * 2, true);
+    new Int16Array(out, 44).set(pcm);
+    return new Uint8Array(out);
+  }
+
+  async function recognize(appLang, wav) {
+    let r;
+    try { r = await invoke('transcribe', { wav: Array.from(wav), lang: appLang }); }
+    catch (e) { voiceFail(String(e && e.message || e).slice(0, 120)); return; }
+    closeVoice();
+    const text = r && r.text || '';
+    if (!text) { voiceFail(''); return; }
+    try { window.onVoiceResult(text, r.lang || appLang); } catch (e) { voiceFail('page'); }
+  }
+
+  async function startVoice(tag, prompt) {
+    if (voice) return;
+    let appLang = String(tag || 'es').split('-')[0].toLowerCase();
+    if (appLang === 'fil') appLang = 'tl';
+    // the speech model is put in place by the installer; without it, say so at once
+    try {
+      const ready = await invoke('voice_ready');
+      if (!ready || !ready.program || !ready.model) { voiceFail(!ready || !ready.program ? 'whisper-cli.exe' : 'model'); return; }
+    } catch (e) { voiceFail('ipc'); return; }
+    const box = voiceOverlay(prompt);
+    let stream, ctx;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) { voiceFail('mic: ' + (e && e.name || e)); return; }
+    ctx = new AudioContext();
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(2048, 1, 1);
+    const frameSec = 2048 / ctx.sampleRate;
+    const chunks = [];
+    let noise = 0, loudFrames = 0, started = false, firstLoud = -1, lastLoud = -1, silentSec = 0, totalSec = 0, done = false;
+
+    const finish = async send => {
+      if (done) return;
+      done = true;
+      voice = null;
+      try { proc.disconnect(); src.disconnect(); } catch (e) {}
+      stream.getTracks().forEach(tr => tr.stop());
+      const rate = ctx.sampleRate;
+      ctx.close().catch(() => {});
+      if (!send) { closeVoice(); return; }
+      if (!started) { voiceFail(''); return; }
+      box.querySelector('.vb-mic').style.animation = 'none';
+      box.querySelector('.vb-level').parentElement.style.display = 'none';
+      box.querySelector('.vb-busy').style.display = 'block';
+      box.querySelector('.vb-ok').disabled = true;
+      // from a quarter of a second before the speech to half a second after it
+      const pre = Math.ceil(0.25 / frameSec), post = Math.ceil(0.5 / frameSec);
+      const part = chunks.slice(Math.max(0, firstLoud - pre), Math.min(chunks.length, lastLoud + 1 + post));
+      const all = new Float32Array(part.reduce((n, c) => n + c.length, 0));
+      let o = 0;
+      for (const c of part) { all.set(c, o); o += c.length; }
+      let wav;
+      try { wav = await toWav16k(all, rate); } catch (e) { voiceFail('wav'); return; }
+      recognize(appLang, wav);
+    };
+    voice = { stop: finish };
+    box.querySelector('.vb-ok').onclick = () => finish(true);
+    box.querySelector('.vb-no').onclick = () => finish(false);
+
+    proc.onaudioprocess = e => {
+      if (done) return;
+      const d = e.inputBuffer.getChannelData(0);
+      chunks.push(new Float32Array(d));
+      let sum = 0;
+      for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
+      const rms = Math.sqrt(sum / d.length);
+      totalSec += frameSec;
+      if (totalSec <= 0.3) noise = Math.max(noise, rms);                // first 0.3 s: room noise
+      const threshold = Math.max(0.012, Math.min(noise, 0.03) * 2.5);  // if speech starts at once, the room is not that loud
+      box.querySelector('.vb-level').style.width = Math.min(100, rms / threshold * 40) + '%';
+      if (rms > threshold) {
+        loudFrames++; silentSec = 0; lastLoud = chunks.length - 1;
+        if (loudFrames >= 2 && !started) { started = true; firstLoud = chunks.length - 2; }
+      } else { loudFrames = 0; if (started) silentSec += frameSec; }
+      if (started && silentSec > 1.4) finish(true);                    // pause after speaking: done
+      else if (!started && totalSec > 8) finish(true);                 // nothing said
+      else if (totalSec > 25) finish(true);                            // long dictation: stop
+    };
+    src.connect(proc);
+    proc.connect(ctx.destination);
+  }
+
+  // ================= web links open in the normal browser =================
+  const openUrl = url => invoke('open_url', { url: String(url) }).catch(() => {});
+  document.addEventListener('click', e => {
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (/^(https?:|mailto:)/i.test(href)) { e.preventDefault(); openUrl(a.href); }
+  }, true);
+  window.open = url => { if (/^(https?:|mailto:)/i.test(String(url || ''))) openUrl(url); return null; };
+
+  // ================= the bridge the page uses =================
+  window.AndroidBridge = {
+    hasNativeBridge: () => true,
+    scheduleCustomReminder: (id, title, note, dateISO, time, recurrence, advanceDays) =>
+      setAlarm(String(id || ''), { title: String(title || ''), note: String(note || ''), anchor: String(dateISO || ''), time: String(time || '09:00'),
+        recurrence: String(recurrence || 'none'), advance: Math.max(0, parseInt(advanceDays, 10) || 0), openId: String(id || '') }),
+    cancelCustomReminder: id => removeAlarm(String(id || '')),
+    scheduleReminder: (holidayId, name, dateISO, daysBefore) =>
+      setAlarm('hol|' + holidayId + '|' + (parseInt(daysBefore, 10) || 0), { title: String(name || ''), note: '', anchor: String(dateISO || ''), time: '09:00',
+        recurrence: 'none', advance: parseInt(daysBefore, 10) || 0, openId: '' }),
+    cancelReminder: (holidayId, daysBefore) => removeAlarm('hol|' + holidayId + '|' + (parseInt(daysBefore, 10) || 0)),
+
+    hasContactsPermission: () => LS.get('__win_bdays', []).length > 0,
+    getFriendsBirthdays: () => JSON.stringify(LS.get('__win_bdays', [])),
+    requestContactsPermission: () => pickFile('.vcf,.vcard,.csv,text/vcard,text/csv', file => {
+      const report = ok => { try { if (window.onContactsPermissionResult) window.onContactsPermissionResult(ok); } catch (e) {} };
+      if (!file) { report(LS.get('__win_bdays', []).length > 0); return; }
+      file.arrayBuffer().then(buf => {
+        const list = C.parseContacts(C.decodeText(new Uint8Array(buf)));
+        if (list.length) LS.set('__win_bdays', list);
+        report(list.length > 0 || LS.get('__win_bdays', []).length > 0);
+      }).catch(() => report(false));
+    }),
+
+    startVoiceInput: () => startVoice('es', ''),
+    startVoiceInputLang: (tag, prompt) => { startVoice(tag, prompt); },
+
+    getSoundSettings: () => { const s = soundSettings(); return JSON.stringify({ kind: s.kind, name: s.name, volume: s.volume }); },
+    useDefaultSound: () => { const s = soundSettings(); s.kind = 'default'; s.name = ''; LS.set('__win_sound', s); soundChanged(); },
+    pickSoundFile: () => pickFile('audio/*,.mp3,.wav,.ogg,.m4a', file => {
+      if (!file) { soundChanged(); return; }
+      if (file.size > 20 * 1024 * 1024) { soundChanged(); return; }    // a song of 20 MB is more than enough for 8 seconds
+      idbPut('sound', file).then(() => {
+        const s = soundSettings(); s.kind = 'file'; s.name = file.name; LS.set('__win_sound', s); soundChanged();
+      }).catch(() => soundChanged());
+    }),
+    previewSound: () => { playSound(); },
+    setSoundVolume: v => { const s = soundSettings(); s.volume = Math.max(0, Math.min(100, parseInt(v, 10) || 0)); LS.set('__win_sound', s); }
+  };
+})();
+===== FILE: src-tauri/src/main.rs =====
+// Calendario Español for Windows: the same app page as the Android / iPhone apps (../app/index.html) shown by the
+// WebView2 browser engine that is part of Windows, so the program itself stays small.
+// Most of the work is done by the page and bridge.js; this program adds what a web page cannot do:
+// the icon next to the clock, the reminder pop-ups, offline speech recognition (whisper.cpp) and opening web links.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use serde_json::{json, Value};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, LogicalPosition, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+const BRIDGE_JS: &str = include_str!("../bridge.js");
+const MODEL_FILE: &str = "ggml-small-q5_1.bin";
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+// the same WebView2 settings for every window (windows sharing the browser data must use the same ones):
+// the reminder sound plays without a click; the rest are Tauri's usual WebView2 settings
+const BROWSER_ARGS: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
+static POPUP_COUNT: AtomicU32 = AtomicU32::new(0);
+
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Folder of the installed program (the installer puts whisper\ next to it).
+fn app_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+        .unwrap_or_default()
+}
+
+fn hide_console(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cmd;
+    }
+}
+
+/// Notes of the last recognitions, to find out why voice input fails on a computer:
+/// %LOCALAPPDATA%\CalendarioEspanol\voice.log
+fn log_voice(line: &str) {
+    if let Ok(base) = std::env::var("LOCALAPPDATA") {
+        let dir = Path::new(&base).join("CalendarioEspanol");
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join("voice.log");
+        if std::fs::metadata(&file).map(|m| m.len() > 200_000).unwrap_or(false) {
+            let _ = std::fs::remove_file(&file);
+        }
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&file) {
+            let secs = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let _ = writeln!(f, "[{}] {}", secs, line);
+        }
+    }
+}
+
+// ---------------- reminder pop-ups ----------------
+
+/// Opens a pop-up at the given place (logical pixels, worked out by the page from the screen size).
+/// `data` = texts made by the page: {lang, dir, when, title, note, payload}.
+#[tauri::command]
+async fn show_popup(app: AppHandle, data: String, x: f64, y: f64, w: f64, h: f64) -> Result<String, String> {
+    let v: Value = serde_json::from_str(&data).map_err(|e| e.to_string())?;
+    let label = format!("popup{}", POPUP_COUNT.fetch_add(1, Ordering::SeqCst));
+    // re-serialized by serde_json: a plain JSON value, safe to put into the script
+    let script = format!("window.__ALERT__ = {};", v);
+    WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("alert.html".into()))
+        .title("Calendario Español")
+        .inner_size(w, h)
+        .position(x, y)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .focused(false)
+        .additional_browser_args(BROWSER_ARGS)
+        .initialization_script(script)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(label)
+}
+
+#[tauri::command]
+async fn move_popup(app: AppHandle, label: String, x: f64, y: f64) -> Result<(), String> {
+    if let Some(p) = app.get_webview_window(&label) {
+        p.set_position(LogicalPosition::new(x, y)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// ✕ in a pop-up: close it and tell the page, which moves the others down.
+#[tauri::command]
+async fn close_popup(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    let label = window.label().to_string();
+    let _ = window.destroy();
+    if let Some(m) = app.get_webview_window("main") {
+        let _ = m.eval(format!("window.__popupClosed && window.__popupClosed({})", Value::String(label)));
+    }
+    Ok(())
+}
+
+/// Click on a pop-up: show the app on that reminder (the pop-up stays until ✕).
+#[tauri::command]
+async fn open_main(app: AppHandle, payload: String) -> Result<(), String> {
+    let v: Value = serde_json::from_str(&payload).map_err(|e| e.to_string())?;
+    show_main(&app);
+    if let Some(m) = app.get_webview_window("main") {
+        let _ = m.eval(format!("window.openFromNotification && window.openFromNotification({})", v));
+    }
+    Ok(())
+}
+
+// ---------------- web links ----------------
+
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let ok = (url.starts_with("https://") || url.starts_with("http://") || url.starts_with("mailto:"))
+        && !url.chars().any(|c| c.is_control() || c == '"');
+    if !ok {
+        return Err("not a web link".into());
+    }
+    // the default browser, without a command shell in between
+    let mut cmd = Command::new("rundll32.exe");
+    cmd.arg("url.dll,FileProtocolHandler").arg(&url);
+    hide_console(&mut cmd);
+    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+// ---------------- speech recognition (whisper.cpp, installed in whisper\ next to the program) ----------------
+
+fn whisper_dir() -> PathBuf {
+    app_dir().join("whisper")
+}
+
+#[tauri::command]
+fn voice_ready() -> Value {
+    let dir = whisper_dir();
+    let model_ok = std::fs::metadata(dir.join(MODEL_FILE)).map(|m| m.len() > 100_000_000).unwrap_or(false);
+    json!({ "program": dir.join("whisper-cli.exe").is_file(), "model": model_ok })
+}
+
+/// app language code -> whisper language code
+fn to_whisper(lang: &str) -> String {
+    match lang {
+        "nb" => "no".to_string(),
+        "fil" => "tl".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// whisper language code -> app language code
+fn to_app(lang: &str) -> String {
+    match lang {
+        "no" | "nn" => "nb".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// Text of the recognition: without timestamps, [BLANK_AUDIO], (music)…
+fn clean_transcript(out: &str) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    for line in out.lines() {
+        let mut l = line.trim().to_string();
+        if l.starts_with('[') {
+            if let Some(end) = l.find(']') {
+                l = l[end + 1..].trim().to_string();
+            }
+        }
+        if l.is_empty() {
+            continue;
+        }
+        let first = l.chars().next().unwrap_or(' ');
+        let last = l.chars().last().unwrap_or(' ');
+        if "[(*♪".contains(first) && "])*♪".contains(last) {
+            continue;
+        }
+        parts.push(l);
+    }
+    let joined = parts.join(" ");
+    let squeezed: Vec<&str> = joined.split_whitespace().collect();
+    squeezed.join(" ").trim_start_matches(|c: char| c == '-' || c == '–' || c == '—' || c.is_whitespace()).to_string()
+}
+
+/// "auto-detected language: ru (p = 0.982913)" in the program's log -> ("ru", 0.98)
+fn detected_language(log: &str) -> Option<(String, f64)> {
+    let key = "auto-detected language:";
+    let start = log.find(key)? + key.len();
+    let rest = log[start..].trim_start();
+    let code: String = rest.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    if code.is_empty() {
+        return None;
+    }
+    let p = rest
+        .find("p =")
+        .map(|i| {
+            rest[i + 3..]
+                .trim_start()
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect::<String>()
+        })
+        .and_then(|s| s.parse::<f64>().ok())
+        .unwrap_or(1.0);
+    Some((code.to_lowercase(), p))
+}
+
+fn last_line(s: &str) -> String {
+    s.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().chars().take(160).collect()
+}
+
+/// Runs whisper-cli once: (text, log)
+fn run_whisper(dir: &Path, wav: &Path, lang: &str) -> Result<(String, String), String> {
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(1, 8);
+    let mut cmd = Command::new(dir.join("whisper-cli.exe"));
+    cmd.arg("-m")
+        .arg(dir.join(MODEL_FILE))
+        .arg("-f")
+        .arg(wav)
+        .arg("-l")
+        .arg(lang)
+        .arg("-nt")
+        .arg("-t")
+        .arg(threads.to_string())
+        .current_dir(dir);
+    hide_console(&mut cmd);
+    let out = cmd.output().map_err(|e| format!("whisper-cli: {}", e))?;
+    let stdout = String::from_utf8_lossy(&out.stdout).to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+    if !out.status.success() {
+        return Err(format!("whisper-cli {:?}: {}", out.status.code(), last_line(&stderr)));
+    }
+    Ok((clean_transcript(&stdout), stderr))
+}
+
+fn transcribe_blocking(wav: Vec<u8>, app_lang: String) -> Result<Value, String> {
+    let dir = whisper_dir();
+    if wav.len() < 44 {
+        return Err("no audio".into());
+    }
+    let file = std::env::temp_dir().join(format!("calendario-voice-{}.wav", std::process::id()));
+    std::fs::write(&file, &wav).map_err(|e| format!("temp: {}", e))?;
+    let started = std::time::Instant::now();
+    // the spoken language is found by itself, so any language works whatever the app language is
+    let first = run_whisper(&dir, &file, "auto");
+    let result = match first {
+        Err(e) => Err(e),
+        Ok((text, log)) => {
+            let det = detected_language(&log);
+            let app_w = to_whisper(&app_lang);
+            match det {
+                // unsure between close languages (Russian / Ukrainian, Spanish / Galician…): the app language is more likely
+                Some((code, p)) if code != app_w && p < 0.6 => match run_whisper(&dir, &file, &app_w) {
+                    Ok((t2, _)) if !t2.is_empty() => Ok(json!({ "text": t2, "lang": app_lang })),
+                    _ => Ok(json!({ "text": text, "lang": to_app(&code) })),
+                },
+                Some((code, _)) => Ok(json!({ "text": text, "lang": to_app(&code) })),
+                None => Ok(json!({ "text": text, "lang": app_lang })),
+            }
+        }
+    };
+    let _ = std::fs::remove_file(&file);
+    log_voice(&format!(
+        "{} bytes, app {}, {} ms -> {}",
+        wav.len(),
+        app_lang,
+        started.elapsed().as_millis(),
+        match &result {
+            Ok(v) => v.to_string(),
+            Err(e) => format!("ERROR {}", e),
+        }
+    ));
+    result
+}
+
+/// Recording from the page (16 kHz WAV) -> {text, lang}
+#[tauri::command]
+async fn transcribe(wav: Vec<u8>, lang: String) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || transcribe_blocking(wav, lang))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+// ---------------- start ----------------
+
+fn main() {
+    tauri::Builder::default()
+        // a second start (desktop icon while running) just shows the window
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .invoke_handler(tauri::generate_handler![
+            show_popup,
+            move_popup,
+            close_popup,
+            open_main,
+            open_url,
+            voice_ready,
+            transcribe
+        ])
+        // closing the window keeps the app next to the clock, so reminders still come
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .setup(|app| {
+            // started with Windows: only next to the clock
+            let hidden = std::env::args().any(|a| a == "--hidden");
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                .title("Calendario Español")
+                .inner_size(520.0, 920.0)
+                .min_inner_size(360.0, 560.0)
+                .visible(!hidden)
+                .initialization_script(BRIDGE_JS)
+                .additional_browser_args(BROWSER_ARGS)
+                .build()?;
+
+            let show_item = MenuItem::with_id(app, "show", "📅 Calendario Español", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Salir / Exit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
+            let mut tray = TrayIconBuilder::with_id("main")
+                .tooltip("Calendario Español")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "show" => show_main(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_main(tray.app_handle());
+                    }
+                });
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            tray.build(app)?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running Calendario Español");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transcript_is_cleaned() {
+        assert_eq!(
+            clean_transcript(" Напомни завтра в 9 утра купить хлеб.\n[BLANK_AUDIO]\n(музыка)\n"),
+            "Напомни завтра в 9 утра купить хлеб."
+        );
+        assert_eq!(clean_transcript("[00:00:00.000 --> 00:00:02.000]  Hola\n"), "Hola");
+    }
+
+    #[test]
+    fn language_is_read() {
+        let log = "x\nwhisper_full_with_state: auto-detected language: uk (p = 0.412345)\ny";
+        assert_eq!(detected_language(log), Some(("uk".to_string(), 0.412345)));
+        assert_eq!(detected_language("nothing"), None);
+        assert_eq!(to_whisper("nb"), "no");
+        assert_eq!(to_app("no"), "nb");
+    }
+}
+===== FILE: app/alert.html =====
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Calendario Español</title>
+<style>
+  :root{ --bg:#ffffff; --ink:#1a1a1a; --muted:#6b6b6b; --line:#e7e2da; --rojo:#c60b1e; }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#201f1c; --ink:#f2efe9; --muted:#a8a39a; --line:#3a3833; --rojo:#e5303f; } }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; background:transparent; overflow:hidden;
+    font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; color:var(--ink); user-select:none; }
+  /* the window is transparent: the card with its shadow is drawn inside it */
+  .card{ position:absolute; inset:8px; background:var(--bg); border-radius:14px; border:1px solid var(--line);
+    border-inline-start:6px solid var(--rojo); box-shadow:0 6px 24px rgba(0,0,0,.28); display:flex; flex-direction:column;
+    padding:10px 12px 12px 14px; animation:in .28s ease-out; }
+  @keyframes in{ from{ transform:translateY(24px); opacity:0 } to{ transform:none; opacity:1 } }
+  .head{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .head img{ width:18px; height:18px; border-radius:4px; }
+  .head .app{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .x{ flex:none; width:32px; height:32px; border:none; border-radius:8px; background:transparent; color:var(--ink);
+    font-size:18px; line-height:32px; cursor:pointer; margin:-4px -6px 0 0; }
+  .x:hover{ background:rgba(127,127,127,.18); }
+  .x:focus-visible{ outline:2px solid var(--rojo); }
+  .body{ flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:4px; cursor:pointer; }
+  .when{ font-size:13px; font-weight:600; color:var(--rojo); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .title{ font-size:clamp(16px, 5.2vw, 22px); font-weight:700; line-height:1.2; overflow:hidden; display:-webkit-box;
+    -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow-wrap:anywhere; }
+  .note{ font-size:13px; color:var(--muted); overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical;
+    -webkit-line-clamp:2; overflow-wrap:anywhere; }
+  .note:empty{ display:none; }
+  .ring{ display:inline-block; animation:ring 1s ease-in-out 3; transform-origin:50% 10%; }
+  @keyframes ring{ 0%,100%{ transform:rotate(0) } 20%{ transform:rotate(14deg) } 40%{ transform:rotate(-12deg) } 60%{ transform:rotate(8deg) } 80%{ transform:rotate(-5deg) } }
+</style>
+</head>
+<body>
+  <div class="card" role="alertdialog" aria-labelledby="t">
+    <div class="head">
+      <img src="icon.png" alt="">
+      <span class="app">Calendario Español</span>
+      <button class="x" id="x" title="✕" aria-label="✕">✕</button>
+    </div>
+    <div class="body" id="body">
+      <div class="when"><span class="ring">⏰</span> <span id="w"></span></div>
+      <div class="title" id="t"></div>
+      <div class="note" id="n"></div>
+    </div>
+  </div>
+  <script src="alert.js"></script>
+</body>
+</html>
+===== FILE: app/alert.js =====
+// Reminder pop-up (bottom right of the screen): shows the texts the Windows program put in window.__ALERT__
+// (made by the app page); stays until ✕. A click on it opens the app on that reminder.
+'use strict';
+(function () {
+  const d = window.__ALERT__ || {};
+  const invoke = (cmd, args) => {
+    const T = window.__TAURI__;
+    const f = (T && T.core && T.core.invoke) || (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
+    return f ? f(cmd, args || {}) : Promise.reject(new Error('no ipc'));
+  };
+  document.documentElement.lang = d.lang || 'es';
+  document.documentElement.dir = d.dir === 'rtl' ? 'rtl' : 'ltr';
+  document.getElementById('w').textContent = d.when || '';
+  document.getElementById('t').textContent = d.title || '';
+  document.getElementById('n').textContent = d.note || '';
+  const close = () => invoke('close_popup').catch(() => window.close());
+  document.getElementById('x').addEventListener('click', e => { e.stopPropagation(); close(); });
+  document.getElementById('body').addEventListener('click', () => invoke('open_main', { payload: JSON.stringify(d.payload || {}) }).catch(() => {}));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+})();
+===== FILE: installer.iss =====
+; Installer of Calendario Español for Windows (Inno Setup 6).
+; Small download: the program (Tauri, uses WebView2 that comes with Windows) + the whisper.cpp program.
+; The speech recognition model (~190 MB) is downloaded DURING the installation, with a progress bar,
+; so the voice button works right away and the app never downloads anything later.
+; Built by .github/workflows/build-windows.yml:  ISCC /DAppVersion=1.0.N installer.iss
+
+#ifndef AppVersion
+  #define AppVersion "1.0.0"
+#endif
+#define AppName "Calendario Español"
+#define AppExe "CalendarioEspanol.exe"
+#define ModelFile "ggml-small-q5_1.bin"
+#define ModelUrl "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin"
+#define ModelSha256 "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"
+#define WebView2Url "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+
+[Setup]
+AppId={{5C7E3A51-4B8F-4E0B-9C1D-CA1E5FE57A10}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
+AppPublisher={#AppName}
+VersionInfoVersion={#AppVersion}
+DefaultDirName={localappdata}\Programs\CalendarioEspanol
+DefaultGroupName={#AppName}
+PrivilegesRequired=lowest
+DisableDirPage=yes
+DisableProgramGroupPage=yes
+DisableWelcomePage=yes
+DisableReadyMemo=yes
+WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+OutputDir=dist
+OutputBaseFilename=Calendario-Espanol-Windows-Setup
+SetupIconFile=src-tauri\icons\icon.ico
+UninstallDisplayIcon={app}\{#AppExe}
+UninstallDisplayName={#AppName}
+Compression=lzma2/ultra64
+SolidCompression=yes
+CloseApplications=no
+ShowLanguageDialog=no
+LanguageDetectionMethod=uilanguage
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"
+Name: "ca"; MessagesFile: "compiler:Languages\Catalan.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "pt"; MessagesFile: "compiler:Languages\Portuguese.isl"
+Name: "pl"; MessagesFile: "compiler:Languages\Polish.isl"
+Name: "nl"; MessagesFile: "compiler:Languages\Dutch.isl"
+Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
+
+[CustomMessages]
+VoiceTitle=Speech recognition
+VoiceDesc=Downloading speech recognition for the one-click voice reminder (once, about 190 MB)…
+VoiceRetry=Speech recognition could not be downloaded:%n%1%n%nRetry? (Cancel: install without voice input)
+WebViewTitle=Microsoft Edge WebView2
+es.VoiceTitle=Reconocimiento de voz
+es.VoiceDesc=Descargando el reconocimiento de voz para el recordatorio en un toque (una sola vez, unos 190 MB)…
+es.VoiceRetry=No se ha podido descargar el reconocimiento de voz:%n%1%n%n¿Reintentar? (Cancelar: instalar sin entrada por voz)
+ru.VoiceTitle=Распознавание речи
+ru.VoiceDesc=Загрузка распознавания речи для «Напоминания в один клик» (один раз, около 190 МБ)…
+ru.VoiceRetry=Не удалось загрузить распознавание речи:%n%1%n%nПовторить? (Отмена — установить без голосового ввода)
+uk.VoiceTitle=Розпізнавання мовлення
+uk.VoiceDesc=Завантаження розпізнавання мовлення для «Нагадування в один клік» (один раз, близько 190 МБ)…
+uk.VoiceRetry=Не вдалося завантажити розпізнавання мовлення:%n%1%n%nПовторити? (Скасувати — встановити без голосового введення)
+
+[Files]
+Source: "build-out\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "whisper\*"; DestDir: "{app}\whisper"; Flags: ignoreversion recursesubdirs
+; downloaded by the code below while installing (kept as is when it is already there from an earlier installation)
+Source: "{tmp}\{#ModelFile}"; DestDir: "{app}\whisper"; Flags: external skipifsourcedoesntexist ignoreversion
+
+[Icons]
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"
+
+[Registry]
+; starts with Windows, hidden next to the clock, so reminders come (same name as the earlier version: replaces it)
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "com.festivosespana.app"; ValueData: """{app}\{#AppExe}"" --hidden"; Flags: uninsdeletevalue
+
+[Run]
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {#AppExe}"; Flags: runhidden; RunOnceId: "StopApp"
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\whisper"
+
+[Code]
+var
+  DownloadPage: TDownloadWizardPage;
+
+function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  Result := True;
+end;
+
+procedure InitializeWizard;
+begin
+  DownloadPage := CreateDownloadPage(CustomMessage('VoiceTitle'), CustomMessage('VoiceDesc'), @OnDownloadProgress);
+end;
+
+function WebView2Installed: Boolean;
+var
+  V: String;
+begin
+  Result := False;
+  if RegQueryStringValue(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) then
+    Result := (V <> '') and (V <> '0.0.0.0');
+  if (not Result) and RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) then
+    Result := (V <> '') and (V <> '0.0.0.0');
+end;
+
+function ModelAlreadyInstalled: Boolean;
+var
+  Size: Integer;
+begin
+  Result := FileSize(ExpandConstant('{app}\whisper\{#ModelFile}'), Size) and (Size > 100000000);
+end;
+
+// the voice model (and, very rarely needed, WebView2) are downloaded after "Install" is pressed
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Again: Boolean;
+begin
+  Result := True;
+  if CurPageID <> wpReady then exit;
+  if not WebView2Installed then begin
+    DownloadPage.Clear;
+    DownloadPage.Add('{#WebView2Url}', 'MicrosoftEdgeWebview2Setup.exe', '');
+    DownloadPage.Show;
+    try
+      try
+        DownloadPage.Download;
+      except
+        Log('WebView2 download failed: ' + GetExceptionMessage);
+      end;
+    finally
+      DownloadPage.Hide;
+    end;
+  end;
+  if ModelAlreadyInstalled then exit;
+  repeat
+    Again := False;
+    DownloadPage.Clear;
+    DownloadPage.Add('{#ModelUrl}', '{#ModelFile}', '{#ModelSha256}');
+    DownloadPage.Show;
+    try
+      try
+        DownloadPage.Download;
+      except
+        if DownloadPage.AbortedByUser then
+          Log('Model download cancelled by the user.')
+        else
+          Again := SuppressibleMsgBox(FmtMessage(CustomMessage('VoiceRetry'), [GetExceptionMessage]), mbError, MB_RETRYCANCEL, IDCANCEL) = IDRETRY;
+      end;
+    finally
+      DownloadPage.Hide;
+    end;
+  until not Again;
+end;
+
+// before copying: stop the running app and remove the earlier, bigger Windows version (Electron) if it is there
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code, I, Q: Integer;
+  Keys: TArrayOfString;
+  Base, Name, Quiet, Exe, Params: String;
+begin
+  Result := '';
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#AppExe}', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if FileExists(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe')) then
+    Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Base := 'Software\Microsoft\Windows\CurrentVersion\Uninstall';
+  if RegGetSubkeyNames(HKCU, Base, Keys) then
+    for I := 0 to GetArrayLength(Keys) - 1 do begin
+      if Pos('_is1', Keys[I]) > 0 then continue;
+      if not RegQueryStringValue(HKCU, Base + '\' + Keys[I], 'DisplayName', Name) then continue;
+      if Pos('Calendario Espa', Name) <> 1 then continue;
+      if not RegQueryStringValue(HKCU, Base + '\' + Keys[I], 'QuietUninstallString', Quiet) then continue;
+      // "C:\...\Uninstall Calendario Español.exe" /currentuser /S
+      if Length(Quiet) < 2 then continue;
+      if Quiet[1] = '"' then begin
+        Exe := Copy(Quiet, 2, Length(Quiet));
+        Q := Pos('"', Exe);
+        if Q = 0 then continue;
+        Params := Trim(Copy(Exe, Q + 1, Length(Exe)));
+        Exe := Copy(Exe, 1, Q - 1);
+        if FileExists(Exe) then begin
+          Log('Removing the earlier version: ' + Exe);
+          Exec(Exe, Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
+        end;
+      end;
+    end;
+end;
