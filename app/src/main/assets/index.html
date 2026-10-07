@@ -172,6 +172,18 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
   padding:10px 18px; border-radius:20px; font-size:.85rem; opacity:0; transition:opacity .3s; z-index:30; pointer-events:none;
 }
 .toast.show{opacity:1;}
+/* own reminders in the day window: tap to change in place */
+.dayrem{border:1px solid var(--border); border-radius:12px; margin:8px 0; background:var(--card); overflow:hidden;}
+.dayrem.open{border-color:var(--rojo);}
+.dayrem .dr-row{display:flex; align-items:center; gap:10px; width:100%; text-align:start; background:none; border:none; color:var(--ink);
+  font:inherit; padding:10px 12px; cursor:pointer;}
+.dayrem .dr-txt{flex:1; min-width:0; overflow-wrap:anywhere;}
+.dayrem .dr-note{color:var(--muted); font-size:.85rem;}
+.dayrem .dr-pen{flex:none; font-size:1rem; opacity:.75;}
+.dayrem .dr-ed{padding:4px 12px 12px; border-top:1px solid var(--border);}
+.dayrem .dr-more{display:flex; gap:8px; margin-top:8px;}
+.dayrem .dr-more button{flex:1; padding:10px 8px; border-radius:10px; border:1px solid var(--border); background:none; color:var(--ink); font:inherit; font-size:.85rem; cursor:pointer;}
+.dayrem .dr-more .drD{color:var(--rojo);}
 .toast{width:max-content; max-width:calc(100% - 32px); text-align:center; line-height:1.35;}
 @keyframes remFlash{0%,100%{box-shadow:0 0 0 0 rgba(30,158,69,0)}50%{box-shadow:0 0 0 4px rgba(30,158,69,.85)}}
 .rem-card.flash{animation:remFlash .9s ease-in-out 3; border-color:#1e9e45;}
@@ -10978,7 +10990,9 @@ function cancelAllAdvances(r){
   });
 }
 
-function openReminderForm(existing, prefill){
+let remFormBack = null;
+function openReminderForm(existing, prefill, back){
+  remFormBack = back || null;
   const r = existing || prefill || {id:'rem_'+Date.now(), title:'', note:'', date:todayISO, time:'09:00', recurrence:'none', advances:['d0'], type:'recordatorio'};
   const sheet = document.getElementById('sheet');
   sheet.innerHTML = `
@@ -11093,14 +11107,16 @@ function openReminderForm(existing, prefill){
     const idx = reminders.findIndex(x=>x.id===saved.id);
     if(existing) cancelAllAdvances(existing);
     if(idx>=0) reminders[idx]=saved; else reminders.push(saved);
-    saveReminders(); scheduleAllAdvances(saved); renderReminders(); closeSheet();
+    saveReminders(); scheduleAllAdvances(saved); renderReminders();
+    if(remFormBack){ const b = remFormBack; remFormBack = null; b(); } else closeSheet();
     showToast(t('toast_rem_saved'));
   };
   const delBtn = document.getElementById('delReminderBtn');
   if(delBtn) delBtn.onclick = ()=>{
     cancelAllAdvances(r);
     reminders = reminders.filter(x=>x.id!==r.id);
-    saveReminders(); renderReminders(); closeSheet();
+    saveReminders(); renderReminders();
+    if(remFormBack){ const b = remFormBack; remFormBack = null; b(); } else closeSheet();
     showToast(t('toast_rem_deleted'));
   };
   document.getElementById('overlay').classList.add('active');
@@ -11793,15 +11809,71 @@ function openDaySheet(iso){
   }
   if(own.length){
     const icon = r=> r.type==='cumpleanos' ? '🎂' : r.type==='nota' ? '🗒️' : '⏰';
-    html += `<h4>${t('h_my_rem')}</h4>` + own.map(r=>`<p>${icon(r)} <b>${esc(r.title)}</b>${r.time?' · '+esc(r.time):''}${r.note?'<br><span style="color:var(--muted);font-size:.85rem;">'+esc(r.note)+'</span>':''}</p>`).join('');
+    html += `<h4>${t('h_my_rem')}</h4>` + own.map(r=>`<div class="dayrem" data-id="${esc(r.id)}">
+      <button type="button" class="dr-row" aria-expanded="false" title="${esc(t('f_edit'))}"><span class="dr-txt">${icon(r)} <b>${esc(r.title)}</b>${r.time?' · '+esc(r.time):''}${r.note?'<br><span class="dr-note">'+esc(r.note)+'</span>':''}</span><span class="dr-pen" aria-hidden="true">✏️</span></button>
+      <div class="dr-ed" hidden></div></div>`).join('');
   }
   html += `<button class="del-btn" id="dayAddRem" style="border-color:var(--border);color:var(--ink);">${t('btn_add_rem_day')}</button>`;
 
   const sheet = document.getElementById('sheet');
   sheet.innerHTML = html; sheet.scrollTop = 0;
   document.getElementById('dayAddRem').onclick = ()=> openReminderForm(null, {
-    id:'rem_'+Date.now(), title:'', note:'', date:iso, time:'09:00', recurrence:'none', advances:['d0'], type:'recordatorio'});
+    id:'rem_'+Date.now(), title:'', note:'', date:iso, time:'09:00', recurrence:'none', advances:['d0'], type:'recordatorio'}, ()=>openDaySheet(iso));
+  sheet.querySelectorAll('.dayrem').forEach(box=> box.querySelector('.dr-row').onclick = ()=> toggleDayRemEditor(box, iso));
   document.getElementById('overlay').classList.add('active');
+}
+
+// editor of one reminder inside the day window (only one open at a time)
+function toggleDayRemEditor(box, iso){
+  const ed = box.querySelector('.dr-ed'), row = box.querySelector('.dr-row');
+  const open = ed.hidden;
+  document.querySelectorAll('#sheet .dayrem').forEach(b=>{ const e = b.querySelector('.dr-ed'); e.hidden = true; e.innerHTML = ''; b.classList.remove('open'); b.querySelector('.dr-row').setAttribute('aria-expanded','false'); });
+  if(!open) return;
+  const r = reminders.find(x=>x.id===box.dataset.id); if(!r) return;
+  box.classList.add('open'); row.setAttribute('aria-expanded','true');
+  ed.innerHTML = `
+    <div class="field"><label>${t('f_title')}</label><input type="text" class="drT" placeholder="${esc(t('f_title_ph'))}"></div>
+    <div class="field"><label>${t('f_note')}</label><textarea class="drN" placeholder="${esc(t('f_note_ph'))}"></textarea></div>
+    <div class="field"><label>${t('f_time')}</label>
+      <div class="alarm rem-alarm" style="--c:var(--rojo)"><div class="wheels">
+        <div class="wheel-col"><div class="wl">${t('w_hour')}</div><div class="wheel-frame"><div class="wheel drH"></div></div></div>
+        <div class="colon">:</div>
+        <div class="wheel-col"><div class="wl">${t('w_min')}</div><div class="wheel-frame"><div class="wheel drM"></div></div></div>
+      </div></div></div>
+    <button type="button" class="save-btn drS">${t('save_rem')}</button>
+    <div class="dr-more"><button type="button" class="drF">✏️ ${t('f_edit')}</button><button type="button" class="drD">🗑 ${t('del_rem')}</button></div>`;
+  ed.hidden = false;
+  ed.querySelector('.drT').value = r.title;
+  ed.querySelector('.drN').value = r.note || '';
+  let time = r.time || '09:00';
+  const hours = Array.from({length:24},(_,i)=>String(i).padStart(2,'0'));
+  const mins = Array.from({length:60},(_,i)=>String(i).padStart(2,'0'));
+  const [h0, m0] = time.split(':').map(Number);
+  buildWheel(ed.querySelector('.drH'), hours, h0||0, i=>{ time = hours[i]+':'+time.slice(3); });
+  buildWheel(ed.querySelector('.drM'), mins, m0||0, i=>{ time = time.slice(0,3)+mins[i]; });
+  ed.querySelector('.drS').onclick = ()=>{
+    const title = ed.querySelector('.drT').value.trim();
+    if(!title){ showToast(t('toast_need_title')); ed.querySelector('.drT').focus(); return; }
+    // the wheels report a change 250 ms after scrolling stops: take what is shown now
+    const sh = ed.querySelector('.drH .it.sel'), sm = ed.querySelector('.drM .it.sel');
+    if(sh && sm) time = sh.textContent+':'+sm.textContent;
+    const idx = reminders.findIndex(x=>x.id===r.id); if(idx<0) return;
+    const saved = Object.assign({}, r, {title, note: ed.querySelector('.drN').value.trim(), time});
+    cancelAllAdvances(r);
+    reminders[idx] = saved;
+    saveReminders(); scheduleAllAdvances(saved); renderReminders();
+    openDaySheet(iso);
+    showToast(t('toast_rem_saved'));
+  };
+  ed.querySelector('.drF').onclick = ()=> openReminderForm(r, null, ()=>openDaySheet(iso));
+  ed.querySelector('.drD').onclick = ()=>{
+    cancelAllAdvances(r);
+    reminders = reminders.filter(x=>x.id!==r.id);
+    saveReminders(); renderReminders();
+    openDaySheet(iso);
+    showToast(t('toast_rem_deleted'));
+  };
+  setTimeout(()=> box.scrollIntoView({block:'nearest', behavior:'smooth'}), 30);
 }
 
 { const vn = document.getElementById('voiceNote'); if(vn) vn.remove(); }
