@@ -51,6 +51,15 @@
       "deleteAppDataOnUninstall": false,
       "artifactName": "Calendario-Espanol-Windows-Setup.${ext}",
       "include": "build/installer.nsh"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "whisper",
+        "to": "whisper",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
   }
 }

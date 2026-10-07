@@ -6,6 +6,8 @@ const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, dialog, shell, na
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const os = require('os');
+const { execFile } = require('child_process');
 const core = require('./core');
 
 const APP_ID = 'com.festivosespana.app';
@@ -77,6 +79,15 @@ function createWindow(show) {
     }
   });
   win.removeMenu();
+  // the page may use the microphone (one-click voice reminder) and notifications; nothing else (camera, location…)
+  win.webContents.session.setPermissionRequestHandler((wc, permission, callback, details) => {
+    if (permission === 'media') {
+      const types = (details && details.mediaTypes) || [];
+      callback(!types.includes('video'));
+      return;
+    }
+    callback(permission === 'notifications');
+  });
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
   // closing the window keeps the app next to the clock, so reminders still come
   win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
@@ -152,7 +163,10 @@ ipcMain.on('bridge', async (event, method, args) => {
       break;
     case 'cancelReminder': removeAlarm('hol|' + s(0) + '|' + n(1)); break;
     case 'requestContactsPermission': importContacts(); break;
-    case 'voiceResult': page('window.onVoiceResult(' + JSON.stringify(s(0)) + ')'); break;
+    case 'voiceResult': voiceDone(s(0)); break;
+    case 'voiceAudio': recognize(s(0), a[1]); break;
+    case 'voiceError': voiceDone('', true); break;
+    case 'voiceCancel': break;
     case 'useDefaultSound': sound.kind = 'default'; sound.name = ''; saveSound(); break;
     case 'pickSoundFile': pickSoundFile(); break;
     case 'previewSound': playSound(); break;
@@ -246,6 +260,44 @@ async function pickSoundFile() {
     } catch (e) { /* could not copy: keep the previous sound */ }
   }
   saveSound();
+}
+
+// ---------- offline speech recognition (whisper.cpp, bundled by the build: resources/whisper) ----------
+function whisperDir() {
+  const packed = path.join(process.resourcesPath || '', 'whisper');
+  return fs.existsSync(packed) ? packed : path.join(__dirname, 'whisper');
+}
+// app language tag -> whisper language code
+const WHISPER_LANG = { fil: 'tl', nb: 'no' };
+
+function voiceDone(text, micError) {
+  if (win && !win.isDestroyed()) win.webContents.send('voice-done');
+  if (micError) { page("showToast('🎤 ✕  ' + t('toast_voice_none'))"); return; }
+  page('window.onVoiceResult(' + JSON.stringify(text || '') + ')');
+}
+
+function cleanTranscript(out) {
+  return String(out || '').split(/\r?\n/)
+    .map(l => l.replace(/^\s*\[[^\]]*\]\s*/, '').trim())               // timestamps / [BLANK_AUDIO]
+    .filter(l => l && !/^[\[(*♪].*[\])*♪]$/.test(l))                    // (music), *noise*, [Music]
+    .join(' ').replace(/\s+/g, ' ').replace(/^[-–—\s]+/, '').trim();
+}
+
+function recognize(tag, bytes) {
+  const dir = whisperDir();
+  const exe = path.join(dir, 'whisper-cli.exe');
+  const model = path.join(dir, 'ggml-base.bin');
+  if (!bytes || !fs.existsSync(exe) || !fs.existsSync(model)) { voiceDone(''); return; }
+  const wav = path.join(os.tmpdir(), 'calendario-voice-' + Date.now() + '.wav');
+  try { fs.writeFileSync(wav, Buffer.from(bytes)); } catch (e) { voiceDone(''); return; }
+  const lang = WHISPER_LANG[tag] || tag || 'auto';
+  const threads = String(Math.max(1, Math.min(8, os.cpus().length)));
+  execFile(exe, ['-m', model, '-f', wav, '-l', lang, '-nt', '-np', '-t', threads],
+    { windowsHide: true, timeout: 120000, maxBuffer: 1024 * 1024, cwd: dir },
+    (err, stdout) => {
+      try { fs.unlinkSync(wav); } catch (e) {}
+      voiceDone(err ? '' : cleanTranscript(stdout));
+    });
 }
 
 // ---------- birthdays from a contacts file (the PC has no phone contacts) ----------
