@@ -172,6 +172,14 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
   padding:10px 18px; border-radius:20px; font-size:.85rem; opacity:0; transition:opacity .3s; z-index:30; pointer-events:none;
 }
 .toast.show{opacity:1;}
+/* 🎤 inside the Title / Note fields of the reminder form */
+.vin{position:relative;}
+.vin input, .vin textarea{padding-inline-end:46px !important;}
+.vin .vmic{position:absolute; inset-inline-end:5px; top:5px; width:32px; height:32px; border-radius:50%; border:none;
+  background:var(--rojo); color:#fff; font-size:1rem; line-height:32px; padding:0; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,.18);}
+.vin input + .vmic{top:50%; transform:translateY(-50%);}
+.vin .vmic:active{opacity:.8;}
+.vin .vmic.done{background:#1e9e45;}
 /* own reminders in the day window: tap to change in place */
 .dayrem{border:1px solid var(--border); border-radius:12px; margin:8px 0; background:var(--card); overflow:hidden;}
 .dayrem.open{border-color:var(--rojo);}
@@ -10993,6 +11001,7 @@ function cancelAllAdvances(r){
 let remFormBack = null;
 function openReminderForm(existing, prefill, back){
   remFormBack = back || null;
+  voiceTarget = null;
   const r = existing || prefill || {id:'rem_'+Date.now(), title:'', note:'', date:todayISO, time:'09:00', recurrence:'none', advances:['d0'], type:'recordatorio'};
   const sheet = document.getElementById('sheet');
   sheet.innerHTML = `
@@ -11006,8 +11015,8 @@ function openReminderForm(existing, prefill, back){
         <button data-t="festivo-local">${t('t_local')}</button>
       </div>
     </div>
-    <div class="field"><label>${t('f_title')}</label><input type="text" id="fTitle" placeholder="${t('f_title_ph')}"></div>
-    <div class="field"><label>${t('f_note')}</label><textarea id="fNote" placeholder="${t('f_note_ph')}"></textarea></div>
+    <div class="field"><label for="fTitle">${t('f_title')}</label><div class="vin"><input type="text" id="fTitle" placeholder="${t('f_title_ph')}"><button type="button" class="vmic" data-for="fTitle" aria-label="🎤 ${esc(t('f_title'))}" title="🎤">🎤</button></div></div>
+    <div class="field"><label for="fNote">${t('f_note')}</label><div class="vin"><textarea id="fNote" placeholder="${t('f_note_ph')}"></textarea><button type="button" class="vmic" data-for="fNote" aria-label="🎤 ${esc(t('f_note'))}" title="🎤">🎤</button></div></div>
     <div class="field"><label>${t('f_date')}</label><input type="date" id="fDate"></div>
     <div class="field"><label>${t('f_time')}</label>
       <div class="alarm rem-alarm" style="--c:var(--rojo)">
@@ -11111,6 +11120,34 @@ function openReminderForm(existing, prefill, back){
     if(remFormBack){ const b = remFormBack; remFormBack = null; b(); } else closeSheet();
     showToast(t('toast_rem_saved'));
   };
+  // 🎤 in Title / Note: the words go into that field; a date, time or repeat said in the phrase is set in the form
+  sheet.querySelectorAll('.vmic').forEach(btn=> btn.onclick = ()=>{
+    const field = document.getElementById(btn.dataset.for);
+    startVoice((p, raw)=>{
+      const text = (p && p.title) ? p.title : raw.trim();
+      if(field.id==='fTitle') field.value = text;
+      else field.value = field.value.trim() ? field.value.trim()+' '+text : text;
+      field.dispatchEvent(new Event('input', {bubbles:true}));
+      const said = [];
+      if(p && p._dateSet){
+        document.getElementById('fDate').value = p.date; said.push(fdate(new Date(p.date+'T00:00:00'),{day:'numeric',month:'long'}));
+      }
+      if(p && p._timeSet){
+        const [hh, mm] = p.time.split(':').map(Number);
+        document.getElementById('fTime').value = p.time;
+        document.getElementById('fwH').scrollTo({top: hh*40}); document.getElementById('fwM').scrollTo({top: mm*40});
+        said.push(p.time);
+      }
+      if(p && p.recurrence && p.recurrence!=='none'){
+        const rs = document.getElementById('fRecurrence'); rs.value = p.recurrence; rs.dispatchEvent(new Event('change'));
+      }
+      if(p && p.advances && !(p.advances.length===1 && p.advances[0]==='d0')){
+        sheet.querySelectorAll('#advanceGroup input').forEach(cb=>{ cb.checked = p.advances.includes(cb.value); });
+      }
+      btn.classList.add('done'); setTimeout(()=>btn.classList.remove('done'), 1500);
+      showToast('🎤 ✓ '+text+(said.length ? ' · '+said.join(' · ') : ''), 4000);
+    });
+  });
   const delBtn = document.getElementById('delReminderBtn');
   if(delBtn) delBtn.onclick = ()=>{
     cancelAllAdvances(r);
@@ -11299,11 +11336,14 @@ function voiceParse(raw, lang, now){
   title = ucFirst(title) || raw.trim();
   const pad = n=> String(n).padStart(2,'0');
   return {id:'rem_'+Date.now(), title, note:'', date: date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate()),
-    time, recurrence, advances, type:'recordatorio'};
+    time, recurrence, advances, type:'recordatorio', _dateSet: dateSet, _timeSet: timeSet};
 }
 
 // ---------- reconocimiento de voz (puente nativo Android) ----------
-document.getElementById('voiceBtn').onclick = ()=>{
+// where the next recognized phrase goes: null = new reminder saved at once; a function = a field of the open form
+var voiceTarget = null;
+function startVoice(target){
+  voiceTarget = target || null;
   const vu = VOICE_UI[LANG_EFF] || VOICE_UI.en || {};
   if(window.AndroidBridge && AndroidBridge.startVoiceInputLang){
     // speech recognition in the language chosen in the app, not the phone's language
@@ -11311,16 +11351,22 @@ document.getElementById('voiceBtn').onclick = ()=>{
   } else if(window.AndroidBridge && AndroidBridge.startVoiceInput){
     AndroidBridge.startVoiceInput();
   } else {
+    voiceTarget = null;
     showToast(t('toast_voice_only'));
   }
-};
+}
+document.getElementById('voiceBtn').onclick = ()=> startVoice(null);
 // Llamado desde Kotlin (MainActivity) con el texto reconocido
 window.onVoiceResult = function(text, spokenLang){
+  const target = voiceTarget; voiceTarget = null;
   if(!text || !String(text).trim()){ showToast(t('toast_voice_none')); return; }
   const L = spokenLang && VOICE_TAGS[spokenLang] ? spokenLang : LANG_EFF;
   let r;
   try{ r = voiceParse(String(text), L); }catch(e){ r = null; }
   if(!r && L!==LANG_EFF){ try{ r = voiceParse(String(text), LANG_EFF); }catch(e){ r = null; } }
+  // dictation into the open form
+  if(target && document.getElementById('saveReminderBtn')){ target(r, String(text)); return; }
+  if(r){ delete r._dateSet; delete r._timeSet; }
   if(!r || !r.title){ openReminderForm(null, r || undefined); showToast(t('toast_voice_check')); return; }
   // one click = saved: no form to check. A one-off time that already passed today moves to tomorrow,
   // so the alarm still rings ("call mum at 9" said at 10:00).
@@ -11812,8 +11858,8 @@ function openDaySheet(iso){
   if(own.length){
     const icon = r=> r.type==='cumpleanos' ? '🎂' : r.type==='nota' ? '🗒️' : '⏰';
     html += `<h4>${t('h_my_rem')}</h4>` + own.map(r=>`<div class="dayrem" data-id="${esc(r.id)}">
-      <button type="button" class="dr-row" aria-expanded="false" title="${esc(t('f_edit'))}"><span class="dr-txt">${icon(r)} <b>${esc(r.title)}</b>${r.time?' · '+esc(r.time):''}${r.note?'<br><span class="dr-note">'+esc(r.note)+'</span>':''}</span><span class="dr-pen" aria-hidden="true">✏️</span></button>
-      <div class="dr-ed" hidden></div></div>`).join('');
+      <button type="button" class="dr-row" title="${esc(t('f_edit'))}"><span class="dr-txt">${icon(r)} <b>${esc(r.title)}</b>${r.time?' · '+esc(r.time):''}${r.note?'<br><span class="dr-note">'+esc(r.note)+'</span>':''}</span><span class="dr-pen" aria-hidden="true">✏️</span></button>
+      </div>`).join('');
   }
   html += `<button class="del-btn" id="dayAddRem" style="border-color:var(--border);color:var(--ink);">${t('btn_add_rem_day')}</button>`;
 
@@ -11821,61 +11867,11 @@ function openDaySheet(iso){
   sheet.innerHTML = html; sheet.scrollTop = 0;
   document.getElementById('dayAddRem').onclick = ()=> openReminderForm(null, {
     id:'rem_'+Date.now(), title:'', note:'', date:iso, time:'09:00', recurrence:'none', advances:['d0'], type:'recordatorio'}, ()=>openDaySheet(iso));
-  sheet.querySelectorAll('.dayrem').forEach(box=> box.querySelector('.dr-row').onclick = ()=> toggleDayRemEditor(box, iso));
+  sheet.querySelectorAll('.dayrem').forEach(box=> box.querySelector('.dr-row').onclick = ()=>{
+    const r = reminders.find(x=>x.id===box.dataset.id);
+    if(r) openReminderForm(r, null, ()=>openDaySheet(iso));
+  });
   document.getElementById('overlay').classList.add('active');
-}
-
-// editor of one reminder inside the day window (only one open at a time)
-function toggleDayRemEditor(box, iso){
-  const ed = box.querySelector('.dr-ed'), row = box.querySelector('.dr-row');
-  const open = ed.hidden;
-  document.querySelectorAll('#sheet .dayrem').forEach(b=>{ const e = b.querySelector('.dr-ed'); e.hidden = true; e.innerHTML = ''; b.classList.remove('open'); b.querySelector('.dr-row').setAttribute('aria-expanded','false'); });
-  if(!open) return;
-  const r = reminders.find(x=>x.id===box.dataset.id); if(!r) return;
-  box.classList.add('open'); row.setAttribute('aria-expanded','true');
-  ed.innerHTML = `
-    <div class="field"><label>${t('f_title')}</label><input type="text" class="drT" placeholder="${esc(t('f_title_ph'))}"></div>
-    <div class="field"><label>${t('f_note')}</label><textarea class="drN" placeholder="${esc(t('f_note_ph'))}"></textarea></div>
-    <div class="field"><label>${t('f_time')}</label>
-      <div class="alarm rem-alarm" style="--c:var(--rojo)"><div class="wheels">
-        <div class="wheel-col"><div class="wl">${t('w_hour')}</div><div class="wheel-frame"><div class="wheel drH"></div></div></div>
-        <div class="colon">:</div>
-        <div class="wheel-col"><div class="wl">${t('w_min')}</div><div class="wheel-frame"><div class="wheel drM"></div></div></div>
-      </div></div></div>
-    <button type="button" class="save-btn drS">${t('save_rem')}</button>
-    <div class="dr-more"><button type="button" class="drF">✏️ ${t('f_edit')}</button><button type="button" class="drD">🗑 ${t('del_rem')}</button></div>`;
-  ed.hidden = false;
-  ed.querySelector('.drT').value = r.title;
-  ed.querySelector('.drN').value = r.note || '';
-  let time = r.time || '09:00';
-  const hours = Array.from({length:24},(_,i)=>String(i).padStart(2,'0'));
-  const mins = Array.from({length:60},(_,i)=>String(i).padStart(2,'0'));
-  const [h0, m0] = time.split(':').map(Number);
-  buildWheel(ed.querySelector('.drH'), hours, h0||0, i=>{ time = hours[i]+':'+time.slice(3); });
-  buildWheel(ed.querySelector('.drM'), mins, m0||0, i=>{ time = time.slice(0,3)+mins[i]; });
-  ed.querySelector('.drS').onclick = ()=>{
-    const title = ed.querySelector('.drT').value.trim();
-    if(!title){ showToast(t('toast_need_title')); ed.querySelector('.drT').focus(); return; }
-    // the wheels report a change 250 ms after scrolling stops: take what is shown now
-    const sh = ed.querySelector('.drH .it.sel'), sm = ed.querySelector('.drM .it.sel');
-    if(sh && sm) time = sh.textContent+':'+sm.textContent;
-    const idx = reminders.findIndex(x=>x.id===r.id); if(idx<0) return;
-    const saved = Object.assign({}, r, {title, note: ed.querySelector('.drN').value.trim(), time});
-    cancelAllAdvances(r);
-    reminders[idx] = saved;
-    saveReminders(); scheduleAllAdvances(saved); renderReminders();
-    openDaySheet(iso);
-    showToast(t('toast_rem_saved'));
-  };
-  ed.querySelector('.drF').onclick = ()=> openReminderForm(r, null, ()=>openDaySheet(iso));
-  ed.querySelector('.drD').onclick = ()=>{
-    cancelAllAdvances(r);
-    reminders = reminders.filter(x=>x.id!==r.id);
-    saveReminders(); renderReminders();
-    openDaySheet(iso);
-    showToast(t('toast_rem_deleted'));
-  };
-  setTimeout(()=> box.scrollIntoView({block:'nearest', behavior:'smooth'}), 30);
 }
 
 { const vn = document.getElementById('voiceNote'); if(vn) vn.remove(); }
