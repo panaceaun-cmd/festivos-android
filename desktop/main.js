@@ -7,8 +7,8 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const os = require('os');
-const { execFile } = require('child_process');
 const core = require('./core');
+const speech = require('./speech');
 
 const APP_ID = 'com.festivosespana.app';
 const MAX_LATE_MS = 24 * 3600 * 1000;   // reminders missed while the PC slept are shown up to one day late
@@ -165,9 +165,10 @@ ipcMain.on('bridge', async (event, method, args) => {
       break;
     case 'cancelReminder': removeAlarm('hol|' + s(0) + '|' + n(1)); break;
     case 'requestContactsPermission': importContacts(); break;
+    case 'voiceStart': prepareModel(); break;
     case 'voiceResult': voiceDone(s(0)); break;
     case 'voiceAudio': recognize(s(0), a[1]); break;
-    case 'voiceError': voiceDone('', true); break;
+    case 'voiceError': voiceDone('', '', 'mic'); break;
     case 'voiceCancel': break;
     case 'useDefaultSound': sound.kind = 'default'; sound.name = ''; saveSound(); break;
     case 'pickSoundFile': pickSoundFile(); break;
@@ -358,42 +359,45 @@ async function pickSoundFile() {
   saveSound();
 }
 
-// ---------- offline speech recognition (whisper.cpp, bundled by the build: resources/whisper) ----------
+// ---------- offline speech recognition (whisper.cpp program bundled in resources/whisper, see speech.js) ----------
 function whisperDir() {
   const packed = path.join(process.resourcesPath || '', 'whisper');
   return fs.existsSync(packed) ? packed : path.join(__dirname, 'whisper');
 }
-// app language tag -> whisper language code
-const WHISPER_LANG = { fil: 'tl', nb: 'no' };
+const modelDir = () => path.join(dataDir(), 'speech');
+// app language of the voice button ('ru-RU' -> 'ru'; Filipino is 'tl' in the app)
+const appLangOf = tag => { const l = String(tag || 'es').split('-')[0].toLowerCase(); return l === 'fil' ? 'tl' : l; };
 
-function voiceDone(text, micError) {
+function voiceProgress(p) { if (win && !win.isDestroyed()) win.webContents.send('voice-progress', p); }
+
+// first press of the voice button: the speech model (about 190 MB) is downloaded while the user speaks
+function prepareModel() {
+  speech.ensureModel(modelDir(), voiceProgress).catch(() => {});
+}
+
+function voiceDone(text, lang, error) {
   if (win && !win.isDestroyed()) win.webContents.send('voice-done');
-  if (micError) { page("showToast('🎤 ✕  ' + t('toast_voice_none'))"); return; }
-  page('window.onVoiceResult(' + JSON.stringify(text || '') + ')');
+  if (error === 'mic') { page("showToast('🎤 ✕  ' + t('toast_voice_none'), 4000)"); return; }
+  if (error === 'model') { page("showToast('🎤 ⬇️ ✕  ' + ((VOICE_UI[LANG_EFF] || VOICE_UI.en || {}).no_service || ''), 6000)"); return; }
+  page('window.onVoiceResult(' + JSON.stringify(text || '') + ', ' + JSON.stringify(lang || '') + ')');
 }
 
-function cleanTranscript(out) {
-  return String(out || '').split(/\r?\n/)
-    .map(l => l.replace(/^\s*\[[^\]]*\]\s*/, '').trim())               // timestamps / [BLANK_AUDIO]
-    .filter(l => l && !/^[\[(*♪].*[\])*♪]$/.test(l))                    // (music), *noise*, [Music]
-    .join(' ').replace(/\s+/g, ' ').replace(/^[-–—\s]+/, '').trim();
-}
-
-function recognize(tag, bytes) {
-  const dir = whisperDir();
-  const exe = path.join(dir, 'whisper-cli.exe');
-  const model = path.join(dir, 'ggml-base.bin');
-  if (!bytes || !fs.existsSync(exe) || !fs.existsSync(model)) { voiceDone(''); return; }
+async function recognize(tag, bytes) {
+  const exe = path.join(whisperDir(), 'whisper-cli.exe');
+  if (!bytes || !fs.existsSync(exe)) { voiceDone(''); return; }
+  let model;
+  try { model = await speech.ensureModel(modelDir(), voiceProgress); }
+  catch (e) { voiceDone('', '', 'model'); return; }
   const wav = path.join(os.tmpdir(), 'calendario-voice-' + Date.now() + '.wav');
   try { fs.writeFileSync(wav, Buffer.from(bytes)); } catch (e) { voiceDone(''); return; }
-  const lang = WHISPER_LANG[tag] || tag || 'auto';
-  const threads = String(Math.max(1, Math.min(8, os.cpus().length)));
-  execFile(exe, ['-m', model, '-f', wav, '-l', lang, '-nt', '-np', '-t', threads],
-    { windowsHide: true, timeout: 120000, maxBuffer: 1024 * 1024, cwd: dir },
-    (err, stdout) => {
-      try { fs.unlinkSync(wav); } catch (e) {}
-      voiceDone(err ? '' : cleanTranscript(stdout));
-    });
+  try {
+    const r = await speech.transcribe({ exe, model, wav, appLang: appLangOf(tag) });
+    voiceDone(r.text, r.lang);
+  } catch (e) {
+    voiceDone('');
+  } finally {
+    try { fs.unlinkSync(wav); } catch (e) {}
+  }
 }
 
 // ---------- birthdays from a contacts file (the PC has no phone contacts) ----------

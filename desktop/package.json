@@ -27,6 +27,7 @@
       "main.js",
       "preload.js",
       "core.js",
+      "speech.js",
       "alert.html",
       "alert.js",
       "alert-preload.js",
@@ -63,6 +64,7 @@
           "**/*"
         ]
       }
-    ]
+    ],
+    "compression": "maximum"
   }
 }
