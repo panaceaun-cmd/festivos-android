@@ -295,7 +295,8 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 /* Wikipedia link under holiday descriptions */
 .wiki{margin:12px 0 2px; font-size:.88rem; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center;}
 .wiki a{color:var(--azul); font-weight:600; text-decoration:none; padding:6px 0;}
-.wiki a.wes{font-weight:500; font-size:.8rem; color:var(--muted); text-decoration:underline;}
+.wiki .wl{color:var(--muted); font-weight:600;}
+.wiki a{text-decoration:underline;}
 /* weekly days in the reminder form: white squares, red when chosen */
 .wdays{display:flex; flex-wrap:wrap; gap:6px;}
 .wdays button{flex:1 1 0; min-width:max-content; min-height:44px; padding:8px 6px; border-radius:10px; border:1.5px solid #cfcfcf; background:#fff; color:#1a1a1a;
@@ -10400,38 +10401,25 @@ const FEAST_INFO = [
 ];
 const _feastMemo = new Map();
 // ---------- Wikipedia link ----------
-const WIKI_HOST = {nb:'no'};   // Norwegian Bokmål lives on no.wikipedia.org
-function wikiSearchUrl(lang, q){
-  return 'https://'+(WIKI_HOST[lang]||lang)+'.wikipedia.org/w/index.php?title=Special:Search&go=Go&search='+encodeURIComponent(q);
-}
-function wikiClean(s){
-  return String(s||'').replace(/\s*[(（][^)）]*[)）]/g, '')        // "Epifanía del Señor (Reyes)" -> "Epifanía del Señor" (also full-width brackets)
-    .replace(/\bNtra\.?\s*Sra\.?/gi, 'Nuestra Señora').replace(/\bNtro\.?\s*P(adre)?\.?\s/gi, 'Nuestro Padre ')
-    .replace(/\bSta\.\s/g, 'Santa ').replace(/\bSto\.\s/g, 'Santo ').replace(/\s+/g, ' ').trim();
-}
-// what to look up: the holiday itself (translated name), or the town for a plain "Festivo local"; '' = no link
-function wikiQuery(h, lang){
-  if(!h || String(h.id||'').startsWith('rem_') || h.own) return '';     // own reminders have user-made titles
+// Verified Spanish Wikipedia articles (path after /wiki/) of the national/regional holidays and of the town feasts
+const WIKI_ES_NAME = {"Año Nuevo": "D%C3%ADa_de_A%C3%B1o_Nuevo", "Día de Castilla-La Mancha": "D%C3%ADa_de_Castilla-La_Mancha", "Día de las Letras Gallegas": "D%C3%ADa_de_las_Letras_Gallegas", "Fiesta Nacional de España": "Fiesta_Nacional_de_Espa%C3%B1a", "Fiesta de la Comunidad de Madrid (Dos de Mayo)": "D%C3%ADa_de_la_Comunidad_de_Madrid", "Aniversario del primer Gobierno Vasco": "Gobierno_Provisional_del_Pa%C3%ADs_Vasco", "Día de Andalucía": "D%C3%ADa_de_Andaluc%C3%ADa", "Día de la Comunitat Valenciana": "D%C3%ADa_de_la_Comunidad_Valenciana", "Fiesta del Trabajo": "D%C3%ADa_Internacional_de_los_Trabajadores", "Día de Extremadura": "D%C3%ADa_de_Extremadura", "San Juan": "Fiesta_de_San_Juan", "Asunción de la Virgen": "Asunci%C3%B3n_de_Mar%C3%ADa", "Día Nacional de Galicia (Santiago Apóstol)": "D%C3%ADa_del_Ap%C3%B3stol_Santiago", "La Bien Aparecida": "Virgen_de_la_Bien_Aparecida", "Navidad": "Navidad", "Día de La Rioja": "D%C3%ADa_de_La_Rioja", "Día de Canarias": "D%C3%ADa_de_Canarias", "Jueves Santo": "Jueves_Santo", "Día de la Constitución": "D%C3%ADa_de_la_Constituci%C3%B3n_(Espa%C3%B1a)", "Día de Navarra (San Francisco Javier)": "D%C3%ADa_de_Navarra", "Inmaculada Concepción": "Fiesta_de_la_Inmaculada_Concepci%C3%B3n", "Jueves Santo (festivo propio)": "Jueves_Santo", "Día de les Illes Balears": "D%C3%ADa_de_las_Islas_Baleares", "San José": "Jos%C3%A9_de_Nazaret", "Viernes Santo": "Viernes_Santo", "Diada Nacional de Catalunya": "D%C3%ADa_de_Catalu%C3%B1a", "Corpus Christi": "Fiesta_del_Corpus_Christi", "Día de Aragón (San Jorge)": "D%C3%ADa_de_Arag%C3%B3n", "San Esteban": "D%C3%ADa_de_San_Esteban", "Día de Asturias": "D%C3%ADa_de_Asturias", "Fiesta del fin del Ramadán (Eid al-Fitr)": "A%C3%ADd_al-Fitr", "Epifanía del Señor (Reyes)": "Epifan%C3%ADa", "Día de Castilla y León": "D%C3%ADa_de_Castilla_y_Le%C3%B3n", "Fiesta del Sacrificio (Eid al-Adha)": "A%C3%ADd_al-Adha", "Todos los Santos": "D%C3%ADa_de_Todos_los_Santos", "Día de la Región de Murcia": "D%C3%ADa_de_la_Regi%C3%B3n_de_Murcia", "Día de las Instituciones de Cantabria": "D%C3%ADa_de_las_Instituciones_de_Cantabria", "Lunes de Pascua": "Lunes_de_Pascua"};
+const WIKI_ES_FEAST = {"10": "D%C3%ADa_de_la_Ascensi%C3%B3n", "26": "Blas_de_Sebaste", "42": "Saturnino_de_Tolosa", "15": "Roque", "31": "San_Jorge", "47": "Andr%C3%A9s_el_Ap%C3%B3stol", "4": "Pentecost%C3%A9s", "20": "Arc%C3%A1ngel_Miguel", "36": "Froil%C3%A1n_de_Le%C3%B3n", "13": "San_Pedro_y_San_Pablo", "29": "B%C3%A1rbara_de_Nicomedia", "45": "Fiesta_de_la_Candelaria", "14": "Santiago_el_Mayor", "30": "Exaltaci%C3%B3n_de_la_Santa_Cruz", "46": "Crist%C3%B3bal_de_Licia", "3": "Nuestra_Se%C3%B1ora_de_los_Dolores", "19": "Bartolom%C3%A9_el_Ap%C3%B3stol", "35": "Mar%C3%ADa_Magdalena", "51": "Fiesta_de_la_Inmaculada_Concepci%C3%B3n", "24": "Antonio_Abad", "40": "Prudencio_(santo)", "1": "Mi%C3%A9rcoles_de_Ceniza", "17": "Virgen_del_Carmen", "33": "Ana_(madre_de_Mar%C3%ADa)", "49": "Fiestas_de_Moros_y_Cristianos", "2": "Jueves_Santo", "18": "Asunci%C3%B3n_de_Mar%C3%ADa", "34": "Fiestas_de_la_Magdalena_(Castell%C3%B3n_de_la_Plana)", "7": "Lunes_de_Pascua", "23": "Sebasti%C3%A1n_de_Mil%C3%A1n", "39": "Luc%C3%ADa_de_Siracusa", "12": "Natividad_de_San_Juan_Bautista", "28": "Mart%C3%ADn_de_Tours", "44": "Sanfermines", "21": "Virgen_del_Rosario", "37": "Mateo_el_Evangelista", "6": "Vicente_Ferrer_(santo)", "22": "Virgen_del_Pilar", "38": "Teresa_de_Jes%C3%BAs", "11": "Fiesta_del_Corpus_Christi", "27": "Fallas_de_Valencia", "43": "Virgen_de_la_Merced", "0": "Martes_de_Carnaval", "16": "Isidro_Labrador", "32": "Lorenzo_de_Roma", "48": "Virgen_de_las_Nieves", "9": "Vicente_de_Huesca", "25": "Antonio_de_Padua", "41": "Ignacio_de_Loyola"};   // index in FEAST_INFO -> article
+// article path of a holiday, or '' when there is no verified article (no link then)
+function wikiPath(h){
+  if(!h || String(h.id||'').startsWith('rem_') || h.own) return '';
   const es = h.nameEs || h.name || '';
-  const town = wikiClean(h.city||'');
-  if(h.tier==='local'){
-    const n = foldName(es);
-    const known = n && n!=='festivo local' && FEAST_INFO.some(x=>x.re.test(n));
-    if(!known){
-      // a town's own feast: Spanish Wikipedia often has "<feast> (<town>)"; other languages get the town article
-      if(lang==='es' && n && n!=='festivo local') return wikiClean(es)+' '+town;
-      return town;
-    }
-  }
-  const tr = lang==='es' ? '' : (LANG_EFF===lang ? trName(es) : '');
-  return wikiClean(tr || es);
+  if(h.tier!=='local' && WIKI_ES_NAME[es]) return WIKI_ES_NAME[es];
+  const n = foldName(es);
+  if(!n || n==='festivo local') return '';
+  const fi = FEAST_INFO.findIndex(x=>x.re.test(n));
+  return (fi>=0 && WIKI_ES_FEAST[fi]) || '';
 }
 function wikiLinkHtml(h){
-  const q = wikiQuery(h, LANG_EFF);
-  if(!q) return '';
-  let html = `<p class="wiki"><a href="${esc(wikiSearchUrl(LANG_EFF, q))}" target="_blank" rel="noopener">📖 ${esc(t('wiki_more'))}</a>`;
-  if(LANG_EFF!=='es'){ const qe = wikiQuery(h, 'es'); if(qe) html += `<a class="wes" href="${esc(wikiSearchUrl('es', qe))}" target="_blank" rel="noopener" lang="es">Wikipedia · Español</a>`; }
-  return html + '</p>';
+  const p = wikiPath(h);
+  if(!p) return '';
+  const url = 'https://es.wikipedia.org/wiki/' + p;
+  return `<p class="wiki"><span class="wl">📖 ${esc(t('wiki_more'))}:</span>`
+    + `<a href="${esc(url)}" target="_blank" rel="noopener" lang="es">Wikipedia · Español</a></p>`;
 }
 function describeLocal(name, dateISO, city){
   const n = foldName(name);
