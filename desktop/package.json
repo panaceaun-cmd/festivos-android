@@ -27,6 +27,9 @@
       "main.js",
       "preload.js",
       "core.js",
+      "alert.html",
+      "alert.js",
+      "alert-preload.js",
       "assets/**",
       "app/**"
     ],

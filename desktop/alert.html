@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Calendario Español</title>
+<style>
+  :root{ --bg:#ffffff; --ink:#1a1a1a; --muted:#6b6b6b; --line:#e7e2da; --rojo:#c60b1e; }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#201f1c; --ink:#f2efe9; --muted:#a8a39a; --line:#3a3833; --rojo:#e5303f; } }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; background:transparent; overflow:hidden;
+    font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; color:var(--ink); user-select:none; }
+  /* the window is transparent: the card with its shadow is drawn inside it */
+  .card{ position:absolute; inset:8px; background:var(--bg); border-radius:14px; border:1px solid var(--line);
+    border-inline-start:6px solid var(--rojo); box-shadow:0 6px 24px rgba(0,0,0,.28); display:flex; flex-direction:column;
+    padding:10px 12px 12px 14px; animation:in .28s ease-out; }
+  @keyframes in{ from{ transform:translateY(24px); opacity:0 } to{ transform:none; opacity:1 } }
+  .head{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .head img{ width:18px; height:18px; border-radius:4px; }
+  .head .app{ flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .x{ flex:none; width:32px; height:32px; border:none; border-radius:8px; background:transparent; color:var(--ink);
+    font-size:18px; line-height:32px; cursor:pointer; margin:-4px -6px 0 0; }
+  .x:hover{ background:rgba(127,127,127,.18); }
+  .x:focus-visible{ outline:2px solid var(--rojo); }
+  .body{ flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:4px; cursor:pointer; }
+  .when{ font-size:13px; font-weight:600; color:var(--rojo); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .title{ font-size:clamp(16px, 5.2vw, 22px); font-weight:700; line-height:1.2; overflow:hidden; display:-webkit-box;
+    -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow-wrap:anywhere; }
+  .note{ font-size:13px; color:var(--muted); overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical;
+    -webkit-line-clamp:2; overflow-wrap:anywhere; }
+  .note:empty{ display:none; }
+  .ring{ display:inline-block; animation:ring 1s ease-in-out 3; transform-origin:50% 10%; }
+  @keyframes ring{ 0%,100%{ transform:rotate(0) } 20%{ transform:rotate(14deg) } 40%{ transform:rotate(-12deg) } 60%{ transform:rotate(8deg) } 80%{ transform:rotate(-5deg) } }
+</style>
+</head>
+<body>
+  <div class="card" role="alertdialog" aria-labelledby="t">
+    <div class="head">
+      <img src="assets/icon.png" alt="">
+      <span class="app">Calendario Español</span>
+      <button class="x" id="x" title="✕" aria-label="✕">✕</button>
+    </div>
+    <div class="body" id="body">
+      <div class="when"><span class="ring">⏰</span> <span id="w"></span></div>
+      <div class="title" id="t"></div>
+      <div class="note" id="n"></div>
+    </div>
+  </div>
+  <script src="alert.js"></script>
+</body>
+</html>

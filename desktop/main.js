@@ -2,7 +2,7 @@
 // with the phone functions done by Windows: reminder notifications (the app keeps running next to the clock
 // and starts with Windows), birthdays from a contacts file, dictation, reminder sound. No server, no internet.
 'use strict';
-const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, dialog, shell, nativeImage, powerMonitor } = require('electron');
+const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, dialog, shell, nativeImage, powerMonitor, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -62,6 +62,8 @@ function start() {
 
   createWindow(!process.argv.includes('--hidden'));
   createTray();
+  screen.on('display-metrics-changed', layoutPopups);
+  screen.on('display-removed', layoutPopups);
   checkReminders();
   setInterval(checkReminders, 20 * 1000);
   powerMonitor.on('resume', () => setTimeout(checkReminders, 3000));
@@ -209,6 +211,9 @@ function checkReminders() {
 function notify(d) {
   const a = d.alarm;
   const payload = { id: a.openId || '', date: core.isoDay(d.anchor), title: a.title };
+  playSound();
+  // a pop-up at the bottom right that stays until ✕; the Windows notification only if the pop-up cannot open
+  try { showPopup(d, payload); return; } catch (e) { /* fall back to the Windows notification */ }
   if (Notification.isSupported()) {
     // no icon option: Windows takes the app icon from the Start menu shortcut (files inside app.asar are not readable by it)
     const nt = new Notification({ title: a.title, body: core.bodyFor(a), silent: true });
@@ -217,8 +222,99 @@ function notify(d) {
     if (shownNotifications.size > 50) shownNotifications.delete(shownNotifications.values().next().value);
     nt.show();
   }
-  playSound();
 }
+
+// ---------- reminder pop-up: bottom right, 1/5 of the screen, stays until ✕ ----------
+const popups = [];        // open pop-ups, the first one at the bottom
+const popupQueue = [];    // more than fit on the screen: shown when one is closed
+const POPUP_GAP = 0;      // the card inside alert.html has its own 8 px margin
+
+function popupGeometry() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  const w = Math.max(340, Math.round(wa.width / 5));
+  const h = Math.max(190, Math.round(wa.height / 5));
+  return { wa, w, h, max: Math.max(1, Math.floor(wa.height / (h + POPUP_GAP))) };
+}
+
+function layoutPopups() {
+  for (let i = popups.length - 1; i >= 0; i--) if (popups[i].isDestroyed()) popups.splice(i, 1);
+  const g = popupGeometry();
+  while (popups.length < g.max && popupQueue.length) openPopup(popupQueue.shift(), g);
+  popups.forEach((p, i) => {
+    p.setBounds({ x: g.wa.x + g.wa.width - g.w, y: g.wa.y + g.wa.height - Math.min(i + 1, g.max) * (g.h + POPUP_GAP), width: g.w, height: g.h });
+    // the screen became smaller: the ones that do not fit wait hidden until others are closed
+    if (i >= g.max) { if (p.isVisible()) p.hide(); }
+    else if (p.filled && !p.isVisible()) p.showInactive();
+  });
+}
+
+// texts in the app language, made by the page itself (dates, "today", "in 3 days"); Spanish if the page is not ready
+const PAGE_TEXTS = `(p => {
+  const d = new Date(p.iso + 'T00:00:00');
+  const date = ucFirst(fdate(d, { weekday: 'long', day: 'numeric', month: 'long' }));
+  const rel = p.adv === 0 ? t('rel_today') : p.adv === 1 ? t('rel_tomorrow') : t('rel_in', { n: p.adv });
+  return { lang: LANG_EFF, dir: document.documentElement.dir || 'ltr',
+           when: p.adv === 0 ? p.time + ' · ' + rel : ucFirst(rel) + ' · ' + date };
+})`;
+// right after Windows starts the page may still be loading: wait for it a little
+function waitPage(ms) {
+  return new Promise(resolve => {
+    const t0 = Date.now();
+    const tick = () => (pageReady || Date.now() - t0 > ms) ? resolve() : setTimeout(tick, 100);
+    tick();
+  });
+}
+async function popupTexts(d) {
+  const a = d.alarm, adv = a.advance || 0, time = a.time || '09:00';
+  await waitPage(8000);
+  const out = { lang: 'es', dir: 'ltr', when: adv === 0 ? time : core.bodyFor(a) + ' · ' + core.isoDay(d.anchor), title: a.title || '⏰', note: a.note || '' };
+  if (!pageReady || !win || win.isDestroyed()) return out;
+  try {
+    const r = await win.webContents.executeJavaScript(PAGE_TEXTS + '(' + JSON.stringify({ iso: core.isoDay(d.anchor), time, adv }) + ')');
+    if (r && typeof r === 'object') { out.lang = String(r.lang || 'es'); out.dir = r.dir === 'rtl' ? 'rtl' : 'ltr'; out.when = String(r.when || out.when); }
+  } catch (e) { /* keep the Spanish texts */ }
+  return out;
+}
+
+function showPopup(d, payload) {
+  const item = { d, payload };
+  const g = popupGeometry();
+  for (let i = popups.length - 1; i >= 0; i--) if (popups[i].isDestroyed()) popups.splice(i, 1);
+  if (popups.length >= g.max) { popupQueue.push(item); return; }
+  openPopup(item, g);
+  layoutPopups();
+}
+
+function openPopup(item, g) {
+  const p = new BrowserWindow({
+    width: g.w, height: g.h, x: g.wa.x + g.wa.width - g.w, y: g.wa.y + g.wa.height - g.h,
+    show: false, frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
+    resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
+    skipTaskbar: true, alwaysOnTop: true, title: 'Calendario Español',
+    webPreferences: { preload: path.join(__dirname, 'alert-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
+  });
+  p.payload = item.payload;
+  p.setAlwaysOnTop(true, 'screen-saver');        // above full-screen windows too
+  p.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  p.webContents.on('will-navigate', e => e.preventDefault());
+  p.on('closed', () => setImmediate(layoutPopups));
+  popups.push(p);
+  p.loadFile(path.join(__dirname, 'alert.html'));
+  p.webContents.once('did-finish-load', async () => {
+    const texts = await popupTexts(item.d);
+    if (p.isDestroyed()) return;
+    p.webContents.send('alert-data', texts);
+    p.filled = true;
+    layoutPopups();                               // shows it (inactive: does not take the keyboard from what the user types)
+  });
+}
+
+ipcMain.on('alert-action', (event, action) => {
+  const p = BrowserWindow.fromWebContents(event.sender);
+  if (!p || !popups.includes(p)) return;
+  if (action === 'close') p.close();
+  else if (action === 'open') { showWindow(); pendingOpen = p.payload; deliverOpen(); }
+});
 
 function deliverOpen() {
   if (!pageReady || !pendingOpen) return;
