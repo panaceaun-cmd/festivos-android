@@ -54,6 +54,34 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .cal-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px;}
 .cal-head button{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:0 16px 6px; min-width:58px; height:58px; font-size:2.8rem; line-height:1; font-weight:300; color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center;}
 #calGrid{touch-action:pan-y;}
+/* the month (arrows + weekdays + up to 6 weeks) always fits in the window height */
+#monthView{max-width:max(300px, calc((100vh - 180px) * 7 / 6 + 24px)); max-width:max(300px, calc((100dvh - 180px) * 7 / 6 + 24px)); margin:0 auto;}
+.cal-tools{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+#yearBtn{margin-inline-start:auto; padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--ink); cursor:pointer; font-size:.8rem; font-weight:600; white-space:nowrap;}
+#yearBtn:hover, #contactsBtn:hover{border-color:var(--rojo);}
+/* year: 12 small months, sized by script (--yc = one day) so all fit on the screen */
+#yearView{position:relative; left:50%; transform:translateX(-50%); max-width:none;}
+[dir=rtl] #yearView{left:auto; right:50%; transform:translateX(50%);}
+#yearView .cal-head{max-width:560px; margin-inline:auto;}
+.ygrid{display:grid; justify-content:center; gap:8px 12px; --yc:20px;}
+.ym{width:calc(var(--yc) * 7);}
+.ym-t{display:block; width:100%; height:22px; line-height:22px; padding:0; border:none; border-radius:6px; background:none; color:var(--ink); font:inherit;
+  font-weight:700; font-size:max(11px, min(.95rem, calc(var(--yc) * .55))); cursor:pointer; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ym-t:hover{background:var(--card);}
+.ym-t.cur{color:var(--rojo);}
+.ym-g{display:grid; grid-template-columns:repeat(7, var(--yc));}
+.ym-g .yw{height:calc(var(--yc) * .7); line-height:calc(var(--yc) * .7); font-size:max(8px, calc(var(--yc) * .38)); color:var(--muted); text-align:center; overflow:hidden;}
+.yd{position:relative; height:var(--yc); line-height:var(--yc); text-align:center; font-size:max(8px, calc(var(--yc) * .45)); border-radius:calc(var(--yc) * .28);
+  cursor:pointer; color:var(--ink); font-variant-numeric:tabular-nums;}
+.yd:hover{background:var(--card); box-shadow:inset 0 0 0 1px var(--border);}
+.yd.h{color:#fff; font-weight:700;}
+.yd.cr::before{content:''; position:absolute; inset:1px; border-radius:50%; border:max(1px, calc(var(--yc) * .07)) solid #000; pointer-events:none;}
+:root[data-theme="dark"] .yd.cr::before{box-shadow:0 0 0 1px rgba(255,255,255,.55);}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .yd.cr::before{box-shadow:0 0 0 1px rgba(255,255,255,.55);} }
+.yd.today{outline:2px solid var(--ink); outline-offset:-1px;}
+.yd i{position:absolute; width:max(4px, calc(var(--yc) * .24)); height:max(4px, calc(var(--yc) * .24)); border-radius:50%; z-index:2;}
+.yd i.m{background:#1e9e45; top:0; right:0;}
+.yd i.b{background:var(--azul); bottom:0; left:0;}
 #calGrid.slide-next{animation:calNext .22s ease-out;} #calGrid.slide-prev{animation:calPrev .22s ease-out;}
 @keyframes calNext{from{transform:translateX(40px); opacity:.3;} to{transform:none; opacity:1;}}
 @keyframes calPrev{from{transform:translateX(-40px); opacity:.3;} to{transform:none; opacity:1;}}
@@ -413,7 +441,11 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
 <main>
   <section id="calendario" class="view active">
     <div class="secbar" id="secBar" ></div>
-    <button id="contactsBtn" style="display:none; margin-bottom:10px; padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;font-size:.8rem;" data-i18n="contacts_import"></button>
+    <div class="cal-tools">
+    <button id="contactsBtn" style="display:none; padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;font-size:.8rem;" data-i18n="contacts_import"></button>
+    <button id="yearBtn" type="button"></button>
+    </div>
+    <div id="monthView">
     <div class="cal-head">
       <button id="prevMonth" aria-label="‹">‹</button>
       <h2 id="monthLabel"></h2>
@@ -421,6 +453,16 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
     </div>
     <div class="grid7" id="calGrid"></div>
     <p class="xhint" id="calNote" style="text-align:center;margin-top:10px;"></p>
+    </div>
+    <div id="yearView" hidden>
+      <div class="cal-head">
+        <button id="prevYear" aria-label="‹">‹</button>
+        <h2 id="yearLabel"></h2>
+        <button id="nextYear" aria-label="›">›</button>
+      </div>
+      <div class="ygrid" id="yearGrid"></div>
+      <p class="xhint" id="yearNote" style="text-align:center;margin-top:8px;"></p>
+    </div>
     <div class="cal-legend" id="calLegend"></div>
   </section>
 
@@ -953,6 +995,9 @@ Object.keys(IOS_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, IOS_I18N
 // Windows app strings, merged into the main dictionary
 const WIN_I18N = {"es":{"notif_intro_win":"✅ App para Windows: los recordatorios llegan mientras la app está junto al reloj (se inicia con Windows), sin internet.","win_vcf_title":"Elige un archivo de contactos (.vcf o .csv) exportado del teléfono o de Google Contactos"},"ca":{"notif_intro_win":"✅ App per a Windows: els recordatoris arriben mentre l'app és al costat del rellotge (s'inicia amb Windows), sense internet.","win_vcf_title":"Tria un fitxer de contactes (.vcf o .csv) exportat del telèfon o de Google Contactes"},"gl":{"notif_intro_win":"✅ App para Windows: os recordatorios chegan mentres a app está xunto ao reloxo (iníciase con Windows), sen internet.","win_vcf_title":"Escolle un ficheiro de contactos (.vcf ou .csv) exportado do teléfono ou de Google Contactos"},"eu":{"notif_intro_win":"✅ Windowserako aplikazioa: oroigarriak iristen dira aplikazioa erlojuaren ondoan dagoen bitartean (Windowsekin abiarazten da), internetik gabe.","win_vcf_title":"Aukeratu telefonotik edo Google Kontaktuetatik esportatutako kontaktu-fitxategi bat (.vcf edo .csv)"},"en":{"notif_intro_win":"✅ Windows app: reminders arrive while the app sits next to the clock (it starts with Windows), without internet.","win_vcf_title":"Choose a contacts file (.vcf or .csv) exported from your phone or Google Contacts"},"fr":{"notif_intro_win":"✅ App Windows : les rappels arrivent tant que l'app est près de l'horloge (elle démarre avec Windows), sans internet.","win_vcf_title":"Choisissez un fichier de contacts (.vcf ou .csv) exporté du téléphone ou de Google Contacts"},"de":{"notif_intro_win":"✅ Windows-App: Erinnerungen kommen, solange die App neben der Uhr läuft (sie startet mit Windows), ohne Internet.","win_vcf_title":"Wählen Sie eine Kontaktdatei (.vcf oder .csv), exportiert vom Handy oder aus Google Kontakte"},"it":{"notif_intro_win":"✅ App per Windows: i promemoria arrivano mentre l'app è accanto all'orologio (si avvia con Windows), senza internet.","win_vcf_title":"Scegli un file di contatti (.vcf o .csv) esportato dal telefono o da Google Contatti"},"pt":{"notif_intro_win":"✅ App para Windows: os lembretes chegam enquanto a app está junto ao relógio (inicia com o Windows), sem internet.","win_vcf_title":"Escolha um ficheiro de contactos (.vcf ou .csv) exportado do telemóvel ou do Google Contactos"},"ro":{"notif_intro_win":"✅ Aplicație pentru Windows: mementourile sosesc cât timp aplicația e lângă ceas (pornește cu Windows), fără internet.","win_vcf_title":"Alegeți un fișier de contacte (.vcf sau .csv) exportat din telefon sau din Google Contacte"},"ru":{"notif_intro_win":"✅ Приложение для Windows: напоминания приходят, пока приложение работает значком у часов (запускается вместе с Windows), без интернета.","win_vcf_title":"Выберите файл контактов (.vcf или .csv), выгруженный из телефона или Google Контактов"},"uk":{"notif_intro_win":"✅ Застосунок для Windows: нагадування приходять, поки застосунок працює значком біля годинника (запускається з Windows), без інтернету.","win_vcf_title":"Виберіть файл контактів (.vcf або .csv), експортований з телефона або Google Контактів"},"pl":{"notif_intro_win":"✅ Aplikacja na Windows: przypomnienia przychodzą, gdy aplikacja działa przy zegarze (startuje z Windows), bez internetu.","win_vcf_title":"Wybierz plik kontaktów (.vcf lub .csv) wyeksportowany z telefonu lub Kontaktów Google"},"nl":{"notif_intro_win":"✅ Windows-app: herinneringen komen zolang de app naast de klok draait (start met Windows), zonder internet.","win_vcf_title":"Kies een contactenbestand (.vcf of .csv), geëxporteerd van je telefoon of Google Contacten"},"ar":{"notif_intro_win":"✅ تطبيق Windows: تصلك التذكيرات ما دام التطبيق يعمل بجانب الساعة (يبدأ مع Windows) ودون إنترنت.","win_vcf_title":"اختر ملف جهات اتصال (‎.vcf أو ‎.csv) مُصدَّرًا من الهاتف أو من جهات اتصال Google"},"zh":{"notif_intro_win":"✅ Windows 应用：应用在时钟旁运行时（随 Windows 启动）即可收到提醒，无需网络。","win_vcf_title":"选择从手机或 Google 通讯录导出的联系人文件（.vcf 或 .csv）"},"hi":{"notif_intro_win":"✅ Windows ऐप: जब तक ऐप घड़ी के पास चल रहा है (Windows के साथ शुरू होता है), बिना इंटरनेट के रिमाइंडर आते हैं।","win_vcf_title":"फ़ोन या Google संपर्क से निर्यात की गई संपर्क फ़ाइल (.vcf या .csv) चुनें"},"ur":{"notif_intro_win":"✅ Windows ایپ: جب تک ایپ گھڑی کے پاس چل رہی ہو (Windows کے ساتھ شروع ہوتی ہے)، انٹرنیٹ کے بغیر یاد دہانیاں آتی ہیں۔","win_vcf_title":"فون یا Google رابطوں سے برآمد کی گئی رابطوں کی فائل (‎.vcf یا ‎.csv) منتخب کریں"},"bn":{"notif_intro_win":"✅ Windows অ্যাপ: অ্যাপটি ঘড়ির পাশে চলতে থাকলে (Windows-এর সাথে চালু হয়) ইন্টারনেট ছাড়াই রিমাইন্ডার আসে।","win_vcf_title":"ফোন বা Google পরিচিতি থেকে রপ্তানি করা পরিচিতির ফাইল (.vcf বা .csv) বেছে নিন"},"pa":{"notif_intro_win":"✅ Windows ਐਪ: ਜਦ ਤੱਕ ਐਪ ਘੜੀ ਕੋਲ ਚੱਲਦੀ ਹੈ (Windows ਨਾਲ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ), ਇੰਟਰਨੈੱਟ ਤੋਂ ਬਿਨਾਂ ਯਾਦ-ਦਹਾਨੀਆਂ ਆਉਂਦੀਆਂ ਹਨ।","win_vcf_title":"ਫ਼ੋਨ ਜਾਂ Google ਸੰਪਰਕਾਂ ਤੋਂ ਨਿਰਯਾਤ ਕੀਤੀ ਸੰਪਰਕ ਫ਼ਾਈਲ (.vcf ਜਾਂ .csv) ਚੁਣੋ"},"tr":{"notif_intro_win":"✅ Windows uygulaması: uygulama saatin yanında çalıştığı sürece (Windows ile başlar) hatırlatıcılar internetsiz gelir.","win_vcf_title":"Telefondan veya Google Kişiler'den dışa aktarılmış bir kişi dosyası (.vcf veya .csv) seçin"},"bg":{"notif_intro_win":"✅ Приложение за Windows: напомнянията идват, докато приложението работи до часовника (стартира с Windows), без интернет.","win_vcf_title":"Изберете файл с контакти (.vcf или .csv), експортиран от телефона или от Google Контакти"},"cs":{"notif_intro_win":"✅ Aplikace pro Windows: připomínky přicházejí, dokud aplikace běží u hodin (spouští se s Windows), bez internetu.","win_vcf_title":"Vyberte soubor kontaktů (.vcf nebo .csv) exportovaný z telefonu nebo z Kontaktů Google"},"sk":{"notif_intro_win":"✅ Aplikácia pre Windows: pripomienky prichádzajú, kým aplikácia beží pri hodinách (spúšťa sa s Windows), bez internetu.","win_vcf_title":"Vyberte súbor kontaktov (.vcf alebo .csv) exportovaný z telefónu alebo z Kontaktov Google"},"hu":{"notif_intro_win":"✅ Windows-alkalmazás: az emlékeztetők megérkeznek, amíg az alkalmazás az óra mellett fut (Windowszal indul), internet nélkül.","win_vcf_title":"Válasszon a telefonból vagy a Google Névjegyekből exportált névjegyfájlt (.vcf vagy .csv)"},"el":{"notif_intro_win":"✅ Εφαρμογή Windows: οι υπενθυμίσεις έρχονται όσο η εφαρμογή τρέχει δίπλα στο ρολόι (ξεκινά με τα Windows), χωρίς ίντερνετ.","win_vcf_title":"Επιλέξτε αρχείο επαφών (.vcf ή .csv) που εξήχθη από το τηλέφωνο ή τις Επαφές Google"},"sv":{"notif_intro_win":"✅ Windows-app: påminnelser kommer medan appen körs vid klockan (startar med Windows), utan internet.","win_vcf_title":"Välj en kontaktfil (.vcf eller .csv) exporterad från telefonen eller Google Kontakter"},"da":{"notif_intro_win":"✅ Windows-app: påmindelser kommer, mens appen kører ved uret (starter med Windows), uden internet.","win_vcf_title":"Vælg en kontaktfil (.vcf eller .csv) eksporteret fra telefonen eller Google Kontakter"},"nb":{"notif_intro_win":"✅ Windows-app: påminnelser kommer mens appen kjører ved klokken (starter med Windows), uten internett.","win_vcf_title":"Velg en kontaktfil (.vcf eller .csv) eksportert fra telefonen eller Google Kontakter"},"fi":{"notif_intro_win":"✅ Windows-sovellus: muistutukset tulevat, kun sovellus on käynnissä kellon vieressä (käynnistyy Windowsin kanssa), ilman internetiä.","win_vcf_title":"Valitse puhelimesta tai Google-yhteystiedoista viety yhteystietotiedosto (.vcf tai .csv)"},"et":{"notif_intro_win":"✅ Windowsi rakendus: meeldetuletused tulevad, kuni rakendus töötab kella kõrval (käivitub koos Windowsiga), ilma internetita.","win_vcf_title":"Valige telefonist või Google'i kontaktidest eksporditud kontaktifail (.vcf või .csv)"},"lv":{"notif_intro_win":"✅ Windows lietotne: atgādinājumi pienāk, kamēr lietotne darbojas pie pulksteņa (startējas kopā ar Windows), bez interneta.","win_vcf_title":"Izvēlieties kontaktu failu (.vcf vai .csv), kas eksportēts no tālruņa vai Google kontaktpersonām"},"lt":{"notif_intro_win":"✅ Windows programa: priminimai ateina, kol programa veikia prie laikrodžio (pasileidžia su Windows), be interneto.","win_vcf_title":"Pasirinkite kontaktų failą (.vcf arba .csv), eksportuotą iš telefono ar „Google“ kontaktų"},"sl":{"notif_intro_win":"✅ Aplikacija za Windows: opomniki pridejo, dokler aplikacija teče ob uri (zažene se z Windows), brez interneta.","win_vcf_title":"Izberite datoteko stikov (.vcf ali .csv), izvoženo iz telefona ali Google Stikov"},"hr":{"notif_intro_win":"✅ Aplikacija za Windows: podsjetnici stižu dok aplikacija radi pokraj sata (pokreće se s Windowsima), bez interneta.","win_vcf_title":"Odaberite datoteku kontakata (.vcf ili .csv) izvezenu s telefona ili iz Google kontakata"},"sr":{"notif_intro_win":"✅ Апликација за Windows: подсетници стижу док апликација ради поред сата (покреће се са Windows-ом), без интернета.","win_vcf_title":"Изаберите датотеку контаката (.vcf или .csv) извезену са телефона или из Google контаката"},"sq":{"notif_intro_win":"✅ Aplikacion për Windows: kujtesat vijnë sa kohë aplikacioni punon pranë orës (niset me Windows), pa internet.","win_vcf_title":"Zgjidhni një skedar kontaktesh (.vcf ose .csv) të eksportuar nga telefoni ose Google Contacts"},"ka":{"notif_intro_win":"✅ Windows-ის აპი: შეხსენებები მოდის, სანამ აპი საათთან მუშაობს (Windows-თან ერთად ირთვება), ინტერნეტის გარეშე.","win_vcf_title":"აირჩიეთ ტელეფონიდან ან Google კონტაქტებიდან ექსპორტირებული კონტაქტების ფაილი (.vcf ან .csv)"},"hy":{"notif_intro_win":"✅ Windows-ի հավելված. հիշեցումները գալիս են, քանի դեռ հավելվածն աշխատում է ժամացույցի մոտ (միանում է Windows-ի հետ), առանց ինտերնետի։","win_vcf_title":"Ընտրեք հեռախոսից կամ Google Կոնտակտներից արտահանված կոնտակտների ֆայլ (.vcf կամ .csv)"},"fa":{"notif_intro_win":"✅ برنامهٔ Windows: تا وقتی برنامه کنار ساعت اجرا می‌شود (با Windows روشن می‌شود)، یادآورها بدون اینترنت می‌رسند.","win_vcf_title":"یک فایل مخاطبان (‎.vcf یا ‎.csv) را که از تلفن یا Google Contacts خروجی گرفته شده انتخاب کنید"},"he":{"notif_intro_win":"✅ אפליקציה ל-Windows: התזכורות מגיעות כל עוד האפליקציה פועלת ליד השעון (נפתחת עם Windows), ללא אינטרנט.","win_vcf_title":"בחרו קובץ אנשי קשר (‎.vcf או ‎.csv) שיוצא מהטלפון או מ-Google Contacts"},"ja":{"notif_intro_win":"✅ Windows アプリ：アプリが時計の横で動いている間（Windows と一緒に起動）、インターネットなしでリマインダーが届きます。","win_vcf_title":"スマホまたは Google コンタクトから書き出した連絡先ファイル（.vcf または .csv）を選んでください"},"ko":{"notif_intro_win":"✅ Windows 앱: 앱이 시계 옆에서 실행 중이면(Windows와 함께 시작) 인터넷 없이 알림이 옵니다.","win_vcf_title":"휴대폰이나 Google 주소록에서 내보낸 연락처 파일(.vcf 또는 .csv)을 선택하세요"},"vi":{"notif_intro_win":"✅ Ứng dụng Windows: lời nhắc đến khi ứng dụng chạy cạnh đồng hồ (khởi động cùng Windows), không cần internet.","win_vcf_title":"Chọn tệp danh bạ (.vcf hoặc .csv) xuất từ điện thoại hoặc Danh bạ Google"},"th":{"notif_intro_win":"✅ แอป Windows: การแจ้งเตือนจะมาถึงขณะที่แอปทำงานอยู่ข้างนาฬิกา (เปิดพร้อม Windows) โดยไม่ต้องใช้อินเทอร์เน็ต","win_vcf_title":"เลือกไฟล์รายชื่อติดต่อ (.vcf หรือ .csv) ที่ส่งออกจากโทรศัพท์หรือ Google Contacts"},"id":{"notif_intro_win":"✅ Aplikasi Windows: pengingat datang selama aplikasi berjalan di samping jam (mulai bersama Windows), tanpa internet.","win_vcf_title":"Pilih file kontak (.vcf atau .csv) yang diekspor dari ponsel atau Google Kontak"},"ms":{"notif_intro_win":"✅ Aplikasi Windows: peringatan tiba selagi aplikasi berjalan di sebelah jam (bermula bersama Windows), tanpa internet.","win_vcf_title":"Pilih fail kenalan (.vcf atau .csv) yang dieksport daripada telefon atau Kenalan Google"},"tl":{"notif_intro_win":"✅ App para sa Windows: dumarating ang mga paalala habang tumatakbo ang app sa tabi ng orasan (nagsisimula kasabay ng Windows), walang internet.","win_vcf_title":"Pumili ng contacts file (.vcf o .csv) na na-export mula sa telepono o Google Contacts"},"sw":{"notif_intro_win":"✅ Programu ya Windows: vikumbusho vinafika programu ikiendelea kando ya saa (huanza pamoja na Windows), bila intaneti.","win_vcf_title":"Chagua faili ya anwani (.vcf au .csv) iliyohamishwa kutoka simu au Google Contacts"},"az":{"notif_intro_win":"✅ Windows tətbiqi: tətbiq saatın yanında işlədikcə (Windows ilə başlayır) xatırlatmalar internetsiz gəlir.","win_vcf_title":"Telefondan və ya Google Kontaktlarından ixrac edilmiş kontakt faylını (.vcf və ya .csv) seçin"}};
 Object.keys(WIN_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WIN_I18N[l]); });
+// calendar view switch strings, merged into the main dictionary
+const YEAR_I18N = {"ar":{"cal_year":"🗓️ السنة","cal_month":"📅 الشهر"},"az":{"cal_year":"🗓️ İl","cal_month":"📅 Ay"},"bg":{"cal_year":"🗓️ Година","cal_month":"📅 Месец"},"bn":{"cal_year":"🗓️ বছর","cal_month":"📅 মাস"},"ca":{"cal_year":"🗓️ Any","cal_month":"📅 Mes"},"cs":{"cal_year":"🗓️ Rok","cal_month":"📅 Měsíc"},"da":{"cal_year":"🗓️ År","cal_month":"📅 Måned"},"de":{"cal_year":"🗓️ Jahr","cal_month":"📅 Monat"},"el":{"cal_year":"🗓️ Έτος","cal_month":"📅 Μήνας"},"en":{"cal_year":"🗓️ Year","cal_month":"📅 Month"},"es":{"cal_year":"🗓️ Año","cal_month":"📅 Mes"},"et":{"cal_year":"🗓️ Aasta","cal_month":"📅 Kuu"},"eu":{"cal_year":"🗓️ Urtea","cal_month":"📅 Hilabetea"},"fa":{"cal_year":"🗓️ سال","cal_month":"📅 ماه"},"fi":{"cal_year":"🗓️ Vuosi","cal_month":"📅 Kuukausi"},"fr":{"cal_year":"🗓️ Année","cal_month":"📅 Mois"},"gl":{"cal_year":"🗓️ Ano","cal_month":"📅 Mes"},"he":{"cal_year":"🗓️ שנה","cal_month":"📅 חודש"},"hi":{"cal_year":"🗓️ वर्ष","cal_month":"📅 महीना"},"hr":{"cal_year":"🗓️ Godina","cal_month":"📅 Mjesec"},"hu":{"cal_year":"🗓️ Év","cal_month":"📅 Hónap"},"hy":{"cal_year":"🗓️ Տարի","cal_month":"📅 Ամիս"},"id":{"cal_year":"🗓️ Tahun","cal_month":"📅 Bulan"},"it":{"cal_year":"🗓️ Anno","cal_month":"📅 Mese"},"ja":{"cal_year":"🗓️ 年","cal_month":"📅 月"},"ka":{"cal_year":"🗓️ წელი","cal_month":"📅 თვე"},"ko":{"cal_year":"🗓️ 연도","cal_month":"📅 월"},"lt":{"cal_year":"🗓️ Metai","cal_month":"📅 Mėnuo"},"lv":{"cal_year":"🗓️ Gads","cal_month":"📅 Mēnesis"},"ms":{"cal_year":"🗓️ Tahun","cal_month":"📅 Bulan"},"nb":{"cal_year":"🗓️ År","cal_month":"📅 Måned"},"nl":{"cal_year":"🗓️ Jaar","cal_month":"📅 Maand"},"pa":{"cal_year":"🗓️ ਸਾਲ","cal_month":"📅 ਮਹੀਨਾ"},"pl":{"cal_year":"🗓️ Rok","cal_month":"📅 Miesiąc"},"pt":{"cal_year":"🗓️ Ano","cal_month":"📅 Mês"},"ro":{"cal_year":"🗓️ An","cal_month":"📅 Lună"},"ru":{"cal_year":"🗓️ Год","cal_month":"📅 Месяц"},"sk":{"cal_year":"🗓️ Rok","cal_month":"📅 Mesiac"},"sl":{"cal_year":"🗓️ Leto","cal_month":"📅 Mesec"},"sq":{"cal_year":"🗓️ Viti","cal_month":"📅 Muaji"},"sr":{"cal_year":"🗓️ Година","cal_month":"📅 Месец"},"sv":{"cal_year":"🗓️ År","cal_month":"📅 Månad"},"sw":{"cal_year":"🗓️ Mwaka","cal_month":"📅 Mwezi"},"th":{"cal_year":"🗓️ ปี","cal_month":"📅 เดือน"},"tl":{"cal_year":"🗓️ Taon","cal_month":"📅 Buwan"},"tr":{"cal_year":"🗓️ Yıl","cal_month":"📅 Ay"},"uk":{"cal_year":"🗓️ Рік","cal_month":"📅 Місяць"},"ur":{"cal_year":"🗓️ سال","cal_month":"📅 مہینہ"},"vi":{"cal_year":"🗓️ Năm","cal_month":"📅 Tháng"},"zh":{"cal_year":"🗓️ 年","cal_month":"📅 月"}};
+Object.keys(YEAR_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, YEAR_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -10669,6 +10714,7 @@ function renderCalendar(){
     const c = prefs.__city, e = c && CITY_HOLIDAYS[c];
     note.textContent = (e && !e.h.some(x=> x.date.startsWith(y+'-'))) ? t('local_pending',{y}) : '';
   }
+  if(calView==='year') renderYear();
 }
 (function renderLegend(){
   const el = document.getElementById('calLegend'); if(!el) return;
@@ -10714,6 +10760,84 @@ document.getElementById('nextMonth').onclick = ()=> shiftMonth(1);
   // a swipe that ends on a day must not open that day
   g.addEventListener('click', e=>{ if(swallowClick){ e.stopPropagation(); e.preventDefault(); } }, true);
 })();
+
+// ---------- year view: 12 months on one screen ----------
+var calView = 'month', yearShown = new Date().getFullYear();
+// size of one day so that the 12 months fit in the window (2, 3, 4 or 6 months per row, whichever gives bigger days)
+function yearLayout(){
+  const yv = document.getElementById('yearView'), g = document.getElementById('yearGrid');
+  const W = Math.max(260, Math.min(document.documentElement.clientWidth - 24, 1500));
+  yv.style.width = W + 'px';
+  const tabs = document.querySelector('nav.tabs'), head = yv.querySelector('.cal-head');
+  const headH = head.offsetHeight ? head.offsetHeight + 16 : 80;
+  const H = Math.max(160, window.innerHeight - (tabs ? tabs.offsetHeight : 0) - headH - 24);
+  const gx = 12, gy = 8, titleH = 22;
+  let best = null;
+  [2, 3, 4, 6].forEach(cols=>{
+    const rows = 12 / cols;
+    const byW = ((W - (cols - 1) * gx) / cols) / 7;
+    const byH = ((H - (rows - 1) * gy) / rows - titleH) / 6.7;
+    const cell = Math.floor(Math.min(byW, byH, 46) * 10) / 10;
+    if(!best || cell > best.cell) best = {cols, cell};
+  });
+  g.style.setProperty('--yc', best.cell + 'px');
+  g.style.gridTemplateColumns = 'repeat(' + best.cols + ', max-content)';
+}
+function renderYear(){
+  const yv = document.getElementById('yearView'); if(!yv) return;
+  yearLayout();
+  const y = yearShown;
+  document.getElementById('yearLabel').textContent = String(y);
+  const byDate = new Map();
+  activeHolidays().forEach(x=>{ if(x.date && x.date.startsWith(y+'-') && !byDate.has(x.date)) byDate.set(x.date, x); });
+  const bdays = new Set((friendBirthdays||[]).map(b=> b.month+'-'+b.day));
+  const now = new Date(); const p2 = n=> String(n).padStart(2,'0');
+  let html = '';
+  for(let m=0; m<12; m++){
+    const first = new Date(y, m, 1), off = (first.getDay()+6)%7, dim = new Date(y, m+1, 0).getDate();
+    const cur = y===now.getFullYear() && m===now.getMonth();
+    html += '<div class="ym"><button type="button" class="ym-t'+(cur?' cur':'')+'" data-m="'+m+'">'+esc(ucFirst(fdate(first,{month:'long'})))+'</button><div class="ym-g">';
+    html += DOWS.map(d=> '<div class="yw">'+esc(d)+'</div>').join('');
+    for(let i=0; i<off; i++) html += '<div></div>';
+    for(let d=1; d<=dim; d++){
+      const iso = y+'-'+p2(m+1)+'-'+p2(d), hol = byDate.get(iso), sun = new Date(y, m, d).getDay()===0;
+      let cls = 'yd' + (hol?' h':'') + ((hol||sun)?' cr':'') + (iso===todayISO?' today':'');
+      let dots = '';
+      if(remindersOnDay(iso, true).length) dots += '<i class="m"></i>';
+      if(bdays.has((m+1)+'-'+d)) dots += '<i class="b"></i>';
+      html += '<div class="'+cls+'" data-iso="'+iso+'"'+(hol?' style="background:'+tierColor(hol.tier)+'"':'')+' title="'+esc(hol ? hol.name : '')+'">'+d+dots+'</div>';
+    }
+    html += '</div></div>';
+  }
+  document.getElementById('yearGrid').innerHTML = html;
+  const c = prefs.__city, e = c && CITY_HOLIDAYS[c];
+  document.getElementById('yearNote').textContent = (e && !e.h.some(x=> x.date.startsWith(y+'-'))) ? t('local_pending',{y}) : '';
+}
+function setCalView(v, save){
+  calView = v==='year' ? 'year' : 'month';
+  document.getElementById('monthView').hidden = calView==='year';
+  document.getElementById('yearView').hidden = calView!=='year';
+  document.getElementById('yearBtn').textContent = t(calView==='year' ? 'cal_month' : 'cal_year');
+  if(save){ prefs.__calView = calView; savePrefs(); }
+  if(calView==='year'){ yearShown = calDate.getFullYear(); renderYear(); }
+}
+document.getElementById('yearBtn').onclick = ()=> setCalView(calView==='year' ? 'month' : 'year', true);
+document.getElementById('prevYear').onclick = ()=>{ yearShown--; renderYear(); };
+document.getElementById('nextYear').onclick = ()=>{ yearShown++; renderYear(); };
+document.getElementById('yearGrid').addEventListener('click', e=>{
+  const d = e.target.closest('.yd');
+  if(d){ openDaySheet(d.dataset.iso); return; }
+  const mt = e.target.closest('.ym-t');
+  if(mt){
+    calDate = new Date(yearShown, +mt.dataset.m, 1);
+    setCalView('month', true); renderCalendar();
+    const tabsH = (document.querySelector('nav.tabs')||{}).offsetHeight || 0;
+    window.scrollTo({top: document.getElementById('monthView').getBoundingClientRect().top + window.scrollY - tabsH - 8, behavior:'smooth'});
+  }
+});
+{ let rt = null; window.addEventListener('resize', ()=>{ if(calView!=='year') return; clearTimeout(rt); rt = setTimeout(renderYear, 120); }); }
+{ const ct = document.querySelector('nav.tabs button[data-tab="calendario"]'); if(ct) ct.addEventListener('click', ()=>{ if(calView==='year') setTimeout(renderYear, 0); }); }
+setCalView(prefs.__calView==='year' ? 'year' : 'month', false);
 
 // ---------- tap on a reminder notification (called by MainActivity) ----------
 // {id, date, title}: own reminder -> its edit form; holiday / birthday / shops -> that day's sheet with the full text
