@@ -68,9 +68,18 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .day.empty{background:none; border:none;}
 .day.holiday{color:#fff; font-weight:700; cursor:pointer;}
 .day.today{outline:2px solid var(--ink);}
-.dot{width:5px;height:5px;border-radius:50%;position:absolute;bottom:4px;}
-.dot.birthday{background:var(--azul); left:6px;}
-.dot.holiday-dot{background:#fff; right:6px;}
+.dot{width:15px; height:15px; border-radius:50%; position:absolute; z-index:3; box-shadow:0 0 0 1.5px var(--card);}
+.dot.birthday{background:var(--azul); left:-2px; bottom:-2px;}
+.dot.mine{background:#1e9e45; right:-2px; top:-2px;}
+/* legend under the calendar */
+.cal-legend{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; margin:12px 0 4px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--card); font-size:.8rem; color:var(--ink);}
+.cal-legend span{display:flex; align-items:center; gap:8px; min-width:0; overflow-wrap:anywhere;}
+.cal-legend i{flex:0 0 auto; display:inline-block;}
+.cal-legend .ld{width:15px; height:15px; border-radius:50%;}
+.cal-legend .lr{width:16px; height:16px; border-radius:50%; border:3px solid #000; box-sizing:border-box; background:var(--card);}
+:root[data-theme="dark"] .cal-legend .lr{box-shadow:0 0 0 1px rgba(255,255,255,.55);}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cal-legend .lr{box-shadow:0 0 0 1px rgba(255,255,255,.55);} }
+.cal-legend .ls{width:16px; height:16px; border-radius:4px;}
 .day.closed-risk::before{
   content:''; position:absolute; inset:2px; border-radius:50%;
   border:3px solid #000; pointer-events:none; z-index:1;
@@ -283,6 +292,44 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .lcard .info h3{font-size:.95rem;}
 .ltier{display:inline-block; font-size:.62rem; font-weight:800; text-transform:uppercase; padding:1px 6px; border-radius:8px; color:#fff; background:var(--rojo); margin-right:3px;}
 .ltier.regional{background:var(--naranja);} .ltier.local{background:var(--amarillo); color:#1a1a1a;}
+/* weekly days in the reminder form: white squares, red when chosen */
+.wdays{display:flex; flex-wrap:wrap; gap:6px;}
+.wdays button{flex:1 1 0; min-width:max-content; min-height:44px; padding:8px 6px; border-radius:10px; border:1.5px solid #cfcfcf; background:#fff; color:#1a1a1a;
+  font:inherit; font-weight:700; font-size:.85rem; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+.wdays button.on{background:var(--rojo); border-color:var(--rojo); color:#fff;}
+.wdays.grid4{display:grid; grid-template-columns:repeat(4,minmax(0,1fr));}
+.wdays.grid4 button{min-width:0; padding:8px 3px; font-size:.74rem; overflow-wrap:normal;}
+.wdays-sum{margin:8px 0 0; font-size:.8rem; color:var(--muted);}
+.wdays-sum.on{color:var(--ink); font-weight:600;}
+/* town / region search (first launch and Ajustes) */
+.psearch{position:relative; margin-bottom:0;}
+.psearch input{width:100%; padding:13px 44px 13px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--ink); font-size:1rem; font-family:inherit;}
+.psearch input:focus{outline:none; border:2px solid var(--rojo); padding:12px 43px 12px 13px;}
+.psearch input::-webkit-search-cancel-button{display:none;}
+.pclr{position:absolute; top:50%; inset-inline-end:6px; transform:translateY(-50%); width:34px; height:34px; border-radius:50%; border:0; background:var(--border); color:var(--ink); font-size:.9rem; cursor:pointer;}
+.psug{margin-top:6px; border-radius:12px; overflow:hidden; border:1px solid var(--border); background:var(--card);}
+.psug:empty{display:none;}
+.psug button{display:flex; align-items:center; gap:10px; width:100%; padding:12px 14px; border:0; border-bottom:1px solid var(--border); background:none; color:var(--ink); text-align:start; cursor:pointer; font:inherit;}
+.psug button:last-child{border-bottom:0;}
+.psug button:active, .psug button.hl{background:var(--bg);}
+.psug .pn{flex:1; min-width:0; font-weight:700; overflow-wrap:anywhere;}
+.psug .pr{flex:0 1 auto; font-size:.75rem; color:var(--muted); text-align:end;}
+.psug .pi{font-size:1.1rem;}
+.psug p{margin:0; padding:12px 14px; color:var(--muted); font-size:.85rem;}
+/* first-launch place picker */
+.placepick{position:fixed; inset:0; z-index:49; background:var(--bg); overflow-y:auto; padding:calc(20px + env(safe-area-inset-top,0px)) 16px 30px;}
+.pp-inner{max-width:560px; margin:0 auto;}
+.pp-icon{font-size:2.6rem; text-align:center;}
+.placepick h2{text-align:center; font-size:1.3rem; margin:4px 0 6px; color:var(--ink);}
+.pp-sub{text-align:center; font-size:.88rem; color:var(--muted); line-height:1.45; margin:0 0 16px;}
+.pp-or{font-size:.75rem; font-weight:700; text-transform:uppercase; color:var(--muted); margin:18px 0 8px;}
+.pp-regions{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+.pp-regions button{padding:11px 12px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--ink); font:inherit; font-weight:600; font-size:.88rem; text-align:start; cursor:pointer; overflow-wrap:anywhere;}
+.pp-actions{display:flex; flex-direction:column; gap:8px; margin-top:18px;}
+.pp-actions button{padding:12px; border-radius:12px; border:1px solid var(--border); background:none; color:var(--ink); font:inherit; font-weight:600; cursor:pointer;}
+.pp-actions .pp-main{background:var(--rojo); border-color:var(--rojo); color:#fff;}
+.pp-skip{color:var(--muted) !important;}
+[dir=rtl] .pp-arr{display:inline-block; transform:scaleX(-1);}
 /* language picker */
 .langpick{position:fixed; inset:0; z-index:50; background:var(--bg); overflow-y:auto; padding:calc(20px + env(safe-area-inset-top,0px)) 16px 30px;}
 .lp-inner{max-width:720px; margin:0 auto; position:relative;}
@@ -346,6 +393,7 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
     </div>
     <div class="grid7" id="calGrid"></div>
     <p class="xhint" id="calNote" style="text-align:center;margin-top:10px;"></p>
+    <div class="cal-legend" id="calLegend"></div>
   </section>
 
   <section id="lista" class="view">
@@ -403,7 +451,9 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
     <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;" data-i18n="h_region"></h4>
     <div class="field"><select id="regionSel"><option value="" data-i18n="region_ph"></option></select></div>
     <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;" data-i18n="h_city"></h4>
-    <div class="field"><select id="citySel"><option value="" data-i18n="city_ph"></option></select></div>
+    <div class="field psearch"><input type="search" id="cityQ" data-i18n-ph="extra_search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="cityClr" class="pclr">✕</button></div>
+    <div id="citySug" class="psug"></div>
+    <div hidden><select id="citySel"><option value="" data-i18n="city_ph"></option></select></div>
     <p style="font-size:.82rem;color:var(--muted);" data-i18n="city_hint"></p>
     <button id="addOwnCityBtn" style="padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;font-size:.82rem;margin-top:6px;" data-i18n="own_city_btn"></button>
     <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;" data-i18n="h_extra"></h4>
@@ -856,6 +906,16 @@ Object.keys(Y27TR).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, Y27TR[l].ui
 // Escape text before it goes into innerHTML: contact names, reminder titles/notes and holiday texts
 // are data, never markup (a contact named '<img onerror=…>' must not run code next to AndroidBridge).
 function esc(s){ return String(s==null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// strings of the place picker and the town search, merged into the main dictionary
+const PLACE_I18N = {"es":{"place_title":"¿Dónde vives?","place_sub":"Elige tu localidad y verás enseguida en el calendario sus festivos locales y los de tu comunidad.","place_or":"o elige tu comunidad autónoma:","place_skip":"Omitir","place_city_in":"{r}: ¿cuál es tu localidad?","place_region_only":"Solo festivos de la comunidad, sin localidad","place_back":"Atrás","place_region_tag":"comunidad autónoma","place_clear":"Quitar"},"ca":{"place_title":"On vius?","place_sub":"Tria la teva localitat i veuràs de seguida al calendari els seus festius locals i els de la teva comunitat.","place_or":"o tria la teva comunitat autònoma:","place_skip":"Omet","place_city_in":"{r}: quina és la teva localitat?","place_region_only":"Només festius de la comunitat, sense localitat","place_back":"Enrere","place_region_tag":"comunitat autònoma","place_clear":"Treu"},"gl":{"place_title":"Onde vives?","place_sub":"Escolle a túa localidade e verás axiña no calendario os seus festivos locais e os da túa comunidade.","place_or":"ou escolle a túa comunidade autónoma:","place_skip":"Omitir","place_city_in":"{r}: cal é a túa localidade?","place_region_only":"Só festivos da comunidade, sen localidade","place_back":"Atrás","place_region_tag":"comunidade autónoma","place_clear":"Quitar"},"eu":{"place_title":"Non bizi zara?","place_sub":"Aukeratu zure herria, eta egutegian berehala agertuko dira bertako jaiegunak eta zure erkidegokoak.","place_or":"edo aukeratu zure autonomia-erkidegoa:","place_skip":"Saltatu","place_city_in":"{r}: zein da zure herria?","place_region_only":"Erkidegoko jaiegunak soilik, herririk gabe","place_back":"Atzera","place_region_tag":"autonomia-erkidegoa","place_clear":"Kendu"},"en":{"place_title":"Where do you live?","place_sub":"Choose your town and its local holidays, plus those of your region, will appear in the calendar right away.","place_or":"or choose your autonomous community:","place_skip":"Skip","place_city_in":"{r}: which is your town?","place_region_only":"Only regional holidays, no town","place_back":"Back","place_region_tag":"autonomous community","place_clear":"Remove"},"fr":{"place_title":"Où habitez-vous ?","place_sub":"Choisissez votre localité : ses jours fériés locaux et ceux de votre communauté apparaîtront aussitôt dans le calendrier.","place_or":"ou choisissez votre communauté autonome :","place_skip":"Passer","place_city_in":"{r} : quelle est votre localité ?","place_region_only":"Seulement les fériés de la communauté, sans localité","place_back":"Retour","place_region_tag":"communauté autonome","place_clear":"Retirer"},"de":{"place_title":"Wo wohnen Sie?","place_sub":"Wählen Sie Ihren Ort – seine lokalen Feiertage und die Ihrer Region erscheinen sofort im Kalender.","place_or":"oder wählen Sie Ihre autonome Gemeinschaft:","place_skip":"Überspringen","place_city_in":"{r}: Welcher Ort?","place_region_only":"Nur regionale Feiertage, ohne Ort","place_back":"Zurück","place_region_tag":"autonome Gemeinschaft","place_clear":"Entfernen"},"it":{"place_title":"Dove vivi?","place_sub":"Scegli la tua località: i suoi festivi locali e quelli della tua comunità appariranno subito nel calendario.","place_or":"oppure scegli la tua comunità autonoma:","place_skip":"Salta","place_city_in":"{r}: qual è la tua località?","place_region_only":"Solo festivi della comunità, senza località","place_back":"Indietro","place_region_tag":"comunità autonoma","place_clear":"Rimuovi"},"pt":{"place_title":"Onde vive?","place_sub":"Escolha a sua localidade: os feriados locais e os da sua comunidade aparecem logo no calendário.","place_or":"ou escolha a sua comunidade autónoma:","place_skip":"Saltar","place_city_in":"{r}: qual é a sua localidade?","place_region_only":"Só feriados da comunidade, sem localidade","place_back":"Voltar","place_region_tag":"comunidade autónoma","place_clear":"Remover"},"ro":{"place_title":"Unde locuiți?","place_sub":"Alegeți localitatea: sărbătorile ei locale și cele ale comunității apar imediat în calendar.","place_or":"sau alegeți comunitatea autonomă:","place_skip":"Omiteți","place_city_in":"{r}: care este localitatea dvs.?","place_region_only":"Doar sărbătorile comunității, fără localitate","place_back":"Înapoi","place_region_tag":"comunitate autonomă","place_clear":"Eliminați"},"ru":{"place_title":"Где вы живёте?","place_sub":"Выберите свой город — в календаре сразу появятся его местные праздники и праздники вашего сообщества.","place_or":"или выберите автономное сообщество:","place_skip":"Пропустить","place_city_in":"{r}: какой у вас город?","place_region_only":"Только праздники сообщества, без города","place_back":"Назад","place_region_tag":"автономное сообщество","place_clear":"Убрать"},"uk":{"place_title":"Де ви живете?","place_sub":"Оберіть своє місто — у календарі одразу з'являться його місцеві свята та свята вашої спільноти.","place_or":"або оберіть автономну спільноту:","place_skip":"Пропустити","place_city_in":"{r}: яке ваше місто?","place_region_only":"Лише свята спільноти, без міста","place_back":"Назад","place_region_tag":"автономна спільнота","place_clear":"Прибрати"},"pl":{"place_title":"Gdzie mieszkasz?","place_sub":"Wybierz swoją miejscowość — jej święta lokalne i święta Twojej wspólnoty od razu pojawią się w kalendarzu.","place_or":"lub wybierz wspólnotę autonomiczną:","place_skip":"Pomiń","place_city_in":"{r}: jaka jest Twoja miejscowość?","place_region_only":"Tylko święta wspólnoty, bez miejscowości","place_back":"Wstecz","place_region_tag":"wspólnota autonomiczna","place_clear":"Usuń"},"nl":{"place_title":"Waar woont u?","place_sub":"Kies uw woonplaats: de lokale feestdagen en die van uw regio verschijnen meteen in de kalender.","place_or":"of kies uw autonome gemeenschap:","place_skip":"Overslaan","place_city_in":"{r}: wat is uw woonplaats?","place_region_only":"Alleen regionale feestdagen, zonder plaats","place_back":"Terug","place_region_tag":"autonome gemeenschap","place_clear":"Verwijderen"},"ar":{"place_title":"أين تسكن؟","place_sub":"اختر بلدتك لتظهر فورًا في التقويم عطلها المحلية وعطل منطقتك.","place_or":"أو اختر منطقتك ذاتية الحكم:","place_skip":"تخطي","place_city_in":"{r}: ما هي بلدتك؟","place_region_only":"عطل المنطقة فقط، بدون بلدة","place_back":"رجوع","place_region_tag":"منطقة ذاتية الحكم","place_clear":"إزالة"},"zh":{"place_title":"您住在哪里？","place_sub":"选择您所在的城镇，日历中会立即显示当地节假日及所在自治区的节假日。","place_or":"或选择您的自治区：","place_skip":"跳过","place_city_in":"{r}：您住在哪个城镇？","place_region_only":"只显示自治区节假日，不选城镇","place_back":"返回","place_region_tag":"自治区","place_clear":"移除"},"hi":{"place_title":"आप कहाँ रहते हैं?","place_sub":"अपना शहर चुनें — कैलेंडर में तुरंत उसकी स्थानीय छुट्टियाँ और आपके समुदाय की छुट्टियाँ दिखेंगी।","place_or":"या अपना स्वायत्त समुदाय चुनें:","place_skip":"छोड़ें","place_city_in":"{r}: आपका शहर कौन-सा है?","place_region_only":"केवल समुदाय की छुट्टियाँ, बिना शहर","place_back":"वापस","place_region_tag":"स्वायत्त समुदाय","place_clear":"हटाएँ"},"ur":{"place_title":"آپ کہاں رہتے ہیں؟","place_sub":"اپنا شہر منتخب کریں — کیلنڈر میں فوراً اس کی مقامی چھٹیاں اور آپ کی کمیونٹی کی چھٹیاں نظر آئیں گی۔","place_or":"یا اپنی خود مختار کمیونٹی منتخب کریں:","place_skip":"چھوڑیں","place_city_in":"{r}: آپ کا شہر کون سا ہے؟","place_region_only":"صرف کمیونٹی کی چھٹیاں، شہر کے بغیر","place_back":"واپس","place_region_tag":"خود مختار کمیونٹی","place_clear":"ہٹائیں"},"bn":{"place_title":"আপনি কোথায় থাকেন?","place_sub":"আপনার শহর বেছে নিন — ক্যালেন্ডারে সঙ্গে সঙ্গে তার স্থানীয় ছুটি ও আপনার সম্প্রদায়ের ছুটি দেখা যাবে।","place_or":"অথবা আপনার স্বায়ত্তশাসিত সম্প্রদায় বেছে নিন:","place_skip":"এড়িয়ে যান","place_city_in":"{r}: আপনার শহর কোনটি?","place_region_only":"শুধু সম্প্রদায়ের ছুটি, শহর ছাড়া","place_back":"ফিরে যান","place_region_tag":"স্বায়ত্তশাসিত সম্প্রদায়","place_clear":"সরান"},"pa":{"place_title":"ਤੁਸੀਂ ਕਿੱਥੇ ਰਹਿੰਦੇ ਹੋ?","place_sub":"ਆਪਣਾ ਸ਼ਹਿਰ ਚੁਣੋ — ਕੈਲੰਡਰ ਵਿੱਚ ਤੁਰੰਤ ਉਸ ਦੀਆਂ ਸਥਾਨਕ ਛੁੱਟੀਆਂ ਅਤੇ ਤੁਹਾਡੇ ਖੇਤਰ ਦੀਆਂ ਛੁੱਟੀਆਂ ਦਿਖਾਈ ਦੇਣਗੀਆਂ।","place_or":"ਜਾਂ ਆਪਣਾ ਖ਼ੁਦਮੁਖ਼ਤਾਰ ਖੇਤਰ ਚੁਣੋ:","place_skip":"ਛੱਡੋ","place_city_in":"{r}: ਤੁਹਾਡਾ ਸ਼ਹਿਰ ਕਿਹੜਾ ਹੈ?","place_region_only":"ਸਿਰਫ਼ ਖੇਤਰ ਦੀਆਂ ਛੁੱਟੀਆਂ, ਸ਼ਹਿਰ ਤੋਂ ਬਿਨਾਂ","place_back":"ਵਾਪਸ","place_region_tag":"ਖ਼ੁਦਮੁਖ਼ਤਾਰ ਖੇਤਰ","place_clear":"ਹਟਾਓ"},"tr":{"place_title":"Nerede yaşıyorsunuz?","place_sub":"Yerleşim yerinizi seçin; yerel tatilleri ve topluluğunuzun tatilleri hemen takvimde görünür.","place_or":"ya da özerk topluluğunuzu seçin:","place_skip":"Atla","place_city_in":"{r}: yerleşim yeriniz hangisi?","place_region_only":"Yalnızca topluluk tatilleri, yerleşim yeri olmadan","place_back":"Geri","place_region_tag":"özerk topluluk","place_clear":"Kaldır"},"bg":{"place_title":"Къде живеете?","place_sub":"Изберете своето населено място — в календара веднага ще се появят местните му празници и тези на вашата общност.","place_or":"или изберете автономна общност:","place_skip":"Пропусни","place_city_in":"{r}: кое е вашето населено място?","place_region_only":"Само празници на общността, без населено място","place_back":"Назад","place_region_tag":"автономна общност","place_clear":"Премахни"},"cs":{"place_title":"Kde bydlíte?","place_sub":"Vyberte svou obec – v kalendáři se hned objeví její místní svátky i svátky vašeho společenství.","place_or":"nebo vyberte autonomní společenství:","place_skip":"Přeskočit","place_city_in":"{r}: která je vaše obec?","place_region_only":"Jen svátky společenství, bez obce","place_back":"Zpět","place_region_tag":"autonomní společenství","place_clear":"Odebrat"},"sk":{"place_title":"Kde bývate?","place_sub":"Vyberte svoju obec – v kalendári sa hneď zobrazia jej miestne sviatky aj sviatky vášho spoločenstva.","place_or":"alebo vyberte autonómne spoločenstvo:","place_skip":"Preskočiť","place_city_in":"{r}: ktorá je vaša obec?","place_region_only":"Len sviatky spoločenstva, bez obce","place_back":"Späť","place_region_tag":"autonómne spoločenstvo","place_clear":"Odstrániť"},"hu":{"place_title":"Hol lakik?","place_sub":"Válassza ki a települését – a naptárban azonnal megjelennek a helyi ünnepek és a közössége ünnepei.","place_or":"vagy válassza ki az autonóm közösséget:","place_skip":"Kihagyás","place_city_in":"{r}: melyik a települése?","place_region_only":"Csak a közösség ünnepei, település nélkül","place_back":"Vissza","place_region_tag":"autonóm közösség","place_clear":"Eltávolítás"},"el":{"place_title":"Πού μένετε;","place_sub":"Επιλέξτε τον δήμο σας — οι τοπικές αργίες του και της κοινότητάς σας θα εμφανιστούν αμέσως στο ημερολόγιο.","place_or":"ή επιλέξτε την αυτόνομη κοινότητά σας:","place_skip":"Παράλειψη","place_city_in":"{r}: ποιος είναι ο δήμος σας;","place_region_only":"Μόνο αργίες της κοινότητας, χωρίς δήμο","place_back":"Πίσω","place_region_tag":"αυτόνομη κοινότητα","place_clear":"Αφαίρεση"},"sv":{"place_title":"Var bor du?","place_sub":"Välj din ort – dess lokala helgdagar och din regions helgdagar visas direkt i kalendern.","place_or":"eller välj din autonoma region:","place_skip":"Hoppa över","place_city_in":"{r}: vilken är din ort?","place_region_only":"Bara regionens helgdagar, ingen ort","place_back":"Tillbaka","place_region_tag":"autonom region","place_clear":"Ta bort"},"da":{"place_title":"Hvor bor du?","place_sub":"Vælg din by – dens lokale helligdage og din regions helligdage vises straks i kalenderen.","place_or":"eller vælg din autonome region:","place_skip":"Spring over","place_city_in":"{r}: hvilken by bor du i?","place_region_only":"Kun regionens helligdage, ingen by","place_back":"Tilbage","place_region_tag":"autonom region","place_clear":"Fjern"},"nb":{"place_title":"Hvor bor du?","place_sub":"Velg stedet ditt – de lokale helligdagene og regionens helligdager vises med en gang i kalenderen.","place_or":"eller velg den autonome regionen din:","place_skip":"Hopp over","place_city_in":"{r}: hvilket sted bor du på?","place_region_only":"Bare regionens helligdager, uten sted","place_back":"Tilbake","place_region_tag":"autonom region","place_clear":"Fjern"},"fi":{"place_title":"Missä asut?","place_sub":"Valitse paikkakuntasi – sen paikalliset pyhäpäivät ja alueesi pyhäpäivät näkyvät heti kalenterissa.","place_or":"tai valitse itsehallintoalueesi:","place_skip":"Ohita","place_city_in":"{r}: mikä on paikkakuntasi?","place_region_only":"Vain alueen pyhäpäivät, ei paikkakuntaa","place_back":"Takaisin","place_region_tag":"itsehallintoalue","place_clear":"Poista"},"et":{"place_title":"Kus te elate?","place_sub":"Valige oma asula – selle kohalikud pühad ja teie piirkonna pühad ilmuvad kohe kalendrisse.","place_or":"või valige oma autonoomne piirkond:","place_skip":"Jäta vahele","place_city_in":"{r}: milline on teie asula?","place_region_only":"Ainult piirkonna pühad, ilma asulata","place_back":"Tagasi","place_region_tag":"autonoomne piirkond","place_clear":"Eemalda"},"lv":{"place_title":"Kur jūs dzīvojat?","place_sub":"Izvēlieties savu apdzīvoto vietu — kalendārā uzreiz parādīsies tās vietējās svētku dienas un jūsu kopienas svētku dienas.","place_or":"vai izvēlieties savu autonomo kopienu:","place_skip":"Izlaist","place_city_in":"{r}: kura ir jūsu apdzīvotā vieta?","place_region_only":"Tikai kopienas svētku dienas, bez apdzīvotas vietas","place_back":"Atpakaļ","place_region_tag":"autonomā kopiena","place_clear":"Noņemt"},"lt":{"place_title":"Kur gyvenate?","place_sub":"Pasirinkite savo vietovę – kalendoriuje iš karto atsiras jos vietinės šventės ir jūsų bendrijos šventės.","place_or":"arba pasirinkite autonominę bendriją:","place_skip":"Praleisti","place_city_in":"{r}: kuri jūsų vietovė?","place_region_only":"Tik bendrijos šventės, be vietovės","place_back":"Atgal","place_region_tag":"autonominė bendrija","place_clear":"Pašalinti"},"sl":{"place_title":"Kje živite?","place_sub":"Izberite svoj kraj – v koledarju se takoj prikažejo njegovi lokalni prazniki in prazniki vaše skupnosti.","place_or":"ali izberite avtonomno skupnost:","place_skip":"Preskoči","place_city_in":"{r}: kateri je vaš kraj?","place_region_only":"Samo prazniki skupnosti, brez kraja","place_back":"Nazaj","place_region_tag":"avtonomna skupnost","place_clear":"Odstrani"},"hr":{"place_title":"Gdje živite?","place_sub":"Odaberite svoje mjesto – u kalendaru će se odmah pojaviti njegovi lokalni blagdani i blagdani vaše zajednice.","place_or":"ili odaberite autonomnu zajednicu:","place_skip":"Preskoči","place_city_in":"{r}: koje je vaše mjesto?","place_region_only":"Samo blagdani zajednice, bez mjesta","place_back":"Natrag","place_region_tag":"autonomna zajednica","place_clear":"Ukloni"},"sr":{"place_title":"Где живите?","place_sub":"Изаберите своје место – у календару ће се одмах појавити његови локални празници и празници ваше заједнице.","place_or":"или изаберите аутономну заједницу:","place_skip":"Прескочи","place_city_in":"{r}: које је ваше место?","place_region_only":"Само празници заједнице, без места","place_back":"Назад","place_region_tag":"аутономна заједница","place_clear":"Уклони"},"sq":{"place_title":"Ku jetoni?","place_sub":"Zgjidhni vendbanimin tuaj – festat e tij vendore dhe ato të komunitetit tuaj shfaqen menjëherë në kalendar.","place_or":"ose zgjidhni komunitetin tuaj autonom:","place_skip":"Kapërce","place_city_in":"{r}: cili është vendbanimi juaj?","place_region_only":"Vetëm festat e komunitetit, pa vendbanim","place_back":"Prapa","place_region_tag":"komunitet autonom","place_clear":"Hiq"},"ka":{"place_title":"სად ცხოვრობთ?","place_sub":"აირჩიეთ თქვენი დასახლება — კალენდარში მაშინვე გამოჩნდება მისი ადგილობრივი და თქვენი გაერთიანების დღესასწაულები.","place_or":"ან აირჩიეთ ავტონომიური გაერთიანება:","place_skip":"გამოტოვება","place_city_in":"{r}: რომელია თქვენი დასახლება?","place_region_only":"მხოლოდ გაერთიანების დღესასწაულები, დასახლების გარეშე","place_back":"უკან","place_region_tag":"ავტონომიური გაერთიანება","place_clear":"წაშლა"},"hy":{"place_title":"Որտե՞ղ եք ապրում","place_sub":"Ընտրեք ձեր բնակավայրը. օրացույցում անմիջապես կհայտնվեն նրա տեղական տոները և ձեր համայնքի տոները։","place_or":"կամ ընտրեք ձեր ինքնավար համայնքը՝","place_skip":"Բաց թողնել","place_city_in":"{r}․ ո՞րն է ձեր բնակավայրը","place_region_only":"Միայն համայնքի տոները, առանց բնակավայրի","place_back":"Հետ","place_region_tag":"ինքնավար համայնք","place_clear":"Հեռացնել"},"fa":{"place_title":"کجا زندگی می‌کنید؟","place_sub":"محل زندگی خود را انتخاب کنید تا تعطیلات محلی آن و تعطیلات جامعهٔ شما فوراً در تقویم نمایش داده شود.","place_or":"یا جامعهٔ خودمختار خود را انتخاب کنید:","place_skip":"رد شدن","place_city_in":"{r}: محل زندگی شما کجاست؟","place_region_only":"فقط تعطیلات جامعه، بدون محل","place_back":"بازگشت","place_region_tag":"جامعهٔ خودمختار","place_clear":"حذف"},"he":{"place_title":"איפה אתם גרים?","place_sub":"בחרו את היישוב שלכם – החגים המקומיים שלו וחגי הקהילה שלכם יופיעו מיד בלוח השנה.","place_or":"או בחרו את הקהילה האוטונומית שלכם:","place_skip":"דילוג","place_city_in":"{r}: מהו היישוב שלכם?","place_region_only":"רק חגי הקהילה, בלי יישוב","place_back":"חזרה","place_region_tag":"קהילה אוטונומית","place_clear":"הסרה"},"ja":{"place_title":"お住まいはどちらですか？","place_sub":"市町村を選ぶと、その地域の祝日と自治州の祝日がすぐにカレンダーに表示されます。","place_or":"または自治州を選択：","place_skip":"スキップ","place_city_in":"{r}：お住まいの市町村は？","place_region_only":"自治州の祝日のみ（市町村なし）","place_back":"戻る","place_region_tag":"自治州","place_clear":"削除"},"ko":{"place_title":"어디에 사세요?","place_sub":"사는 곳을 선택하면 그 지역의 공휴일과 자치 지방 공휴일이 바로 달력에 표시됩니다.","place_or":"또는 자치 지방을 선택하세요:","place_skip":"건너뛰기","place_city_in":"{r}: 사는 도시는 어디인가요?","place_region_only":"자치 지방 공휴일만 (도시 없음)","place_back":"뒤로","place_region_tag":"자치 지방","place_clear":"삭제"},"vi":{"place_title":"Bạn sống ở đâu?","place_sub":"Chọn địa phương của bạn — ngày lễ địa phương và ngày lễ của cộng đồng tự trị sẽ hiện ngay trên lịch.","place_or":"hoặc chọn cộng đồng tự trị của bạn:","place_skip":"Bỏ qua","place_city_in":"{r}: địa phương của bạn là gì?","place_region_only":"Chỉ ngày lễ của cộng đồng, không chọn địa phương","place_back":"Quay lại","place_region_tag":"cộng đồng tự trị","place_clear":"Xóa"},"th":{"place_title":"คุณอาศัยอยู่ที่ไหน?","place_sub":"เลือกท้องถิ่นของคุณ แล้ววันหยุดท้องถิ่นและวันหยุดของแคว้นจะแสดงในปฏิทินทันที","place_or":"หรือเลือกแคว้นปกครองตนเองของคุณ:","place_skip":"ข้าม","place_city_in":"{r}: ท้องถิ่นของคุณคือที่ใด?","place_region_only":"เฉพาะวันหยุดของแคว้น ไม่เลือกท้องถิ่น","place_back":"ย้อนกลับ","place_region_tag":"แคว้นปกครองตนเอง","place_clear":"ลบ"},"id":{"place_title":"Di mana Anda tinggal?","place_sub":"Pilih kota Anda — libur lokalnya dan libur komunitas Anda langsung muncul di kalender.","place_or":"atau pilih komunitas otonom Anda:","place_skip":"Lewati","place_city_in":"{r}: di kota mana Anda tinggal?","place_region_only":"Hanya libur komunitas, tanpa kota","place_back":"Kembali","place_region_tag":"komunitas otonom","place_clear":"Hapus"},"ms":{"place_title":"Di manakah anda tinggal?","place_sub":"Pilih bandar anda — cuti tempatannya dan cuti komuniti anda akan terus dipaparkan dalam kalendar.","place_or":"atau pilih komuniti autonomi anda:","place_skip":"Langkau","place_city_in":"{r}: bandar anda yang mana?","place_region_only":"Hanya cuti komuniti, tanpa bandar","place_back":"Kembali","place_region_tag":"komuniti autonomi","place_clear":"Buang"},"tl":{"place_title":"Saan ka nakatira?","place_sub":"Piliin ang iyong bayan — agad lalabas sa kalendaryo ang mga lokal na holiday nito at ng iyong komunidad.","place_or":"o piliin ang iyong autonomous community:","place_skip":"Laktawan","place_city_in":"{r}: alin ang iyong bayan?","place_region_only":"Mga holiday lang ng komunidad, walang bayan","place_back":"Bumalik","place_region_tag":"autonomous community","place_clear":"Alisin"},"sw":{"place_title":"Unaishi wapi?","place_sub":"Chagua mji wako — sikukuu zake za kienyeji na za jumuiya yako zitaonekana kwenye kalenda mara moja.","place_or":"au chagua jumuiya yako inayojitawala:","place_skip":"Ruka","place_city_in":"{r}: mji wako ni upi?","place_region_only":"Sikukuu za jumuiya tu, bila mji","place_back":"Rudi","place_region_tag":"jumuiya inayojitawala","place_clear":"Ondoa"},"az":{"place_title":"Harada yaşayırsınız?","place_sub":"Yaşayış məntəqənizi seçin — onun yerli bayramları və icmanızın bayramları dərhal təqvimdə görünəcək.","place_or":"və ya muxtar icmanızı seçin:","place_skip":"Ötür","place_city_in":"{r}: məntəqəniz hansıdır?","place_region_only":"Yalnız icma bayramları, məntəqəsiz","place_back":"Geri","place_region_tag":"muxtar icma","place_clear":"Sil"}};
+Object.keys(PLACE_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, PLACE_I18N[l]); });
+// "repeat every week" picker: strings merged into the dictionary, short weekday names Monday..Sunday
+const WDAYS_I18N = {"es":{"rep_days":"Repetir cada semana","rep_days_hint":"Toca los días: el recordatorio llegará esos días de la semana."},"ca":{"rep_days":"Repetir cada setmana","rep_days_hint":"Toca els dies: el recordatori arribarà aquests dies de la setmana."},"gl":{"rep_days":"Repetir cada semana","rep_days_hint":"Toca os días: o recordatorio chegará eses días da semana."},"eu":{"rep_days":"Errepikatu astero","rep_days_hint":"Sakatu egunak: oroigarria asteko egun horietan iritsiko da."},"en":{"rep_days":"Repeat every week","rep_days_hint":"Tap the days: the reminder will come on those weekdays."},"fr":{"rep_days":"Répéter chaque semaine","rep_days_hint":"Touchez les jours : le rappel arrivera ces jours de la semaine."},"de":{"rep_days":"Jede Woche wiederholen","rep_days_hint":"Tippen Sie auf die Tage: Die Erinnerung kommt an diesen Wochentagen."},"it":{"rep_days":"Ripeti ogni settimana","rep_days_hint":"Tocca i giorni: il promemoria arriverà in quei giorni della settimana."},"pt":{"rep_days":"Repetir todas as semanas","rep_days_hint":"Toque nos dias: o lembrete chegará nesses dias da semana."},"ro":{"rep_days":"Repetă în fiecare săptămână","rep_days_hint":"Atingeți zilele: mementoul va veni în acele zile ale săptămânii."},"ru":{"rep_days":"Повторять каждую неделю","rep_days_hint":"Нажмите на дни — напоминание будет приходить в эти дни недели."},"uk":{"rep_days":"Повторювати щотижня","rep_days_hint":"Натисніть на дні — нагадування надходитиме в ці дні тижня."},"pl":{"rep_days":"Powtarzaj co tydzień","rep_days_hint":"Dotknij dni — przypomnienie przyjdzie w te dni tygodnia."},"nl":{"rep_days":"Elke week herhalen","rep_days_hint":"Tik op de dagen: de herinnering komt op die weekdagen."},"ar":{"rep_days":"التكرار كل أسبوع","rep_days_hint":"اضغط على الأيام: سيصلك التذكير في أيام الأسبوع هذه."},"zh":{"rep_days":"每周重复","rep_days_hint":"点选星期几，提醒将在每周的这些日子发出。"},"hi":{"rep_days":"हर सप्ताह दोहराएँ","rep_days_hint":"दिनों पर टैप करें — सप्ताह के इन दिनों में रिमाइंडर आएगा।"},"ur":{"rep_days":"ہر ہفتے دہرائیں","rep_days_hint":"دنوں پر ٹیپ کریں — ہفتے کے ان دنوں میں یاد دہانی آئے گی۔"},"bn":{"rep_days":"প্রতি সপ্তাহে পুনরাবৃত্তি","rep_days_hint":"দিনগুলিতে ট্যাপ করুন — সপ্তাহের এই দিনগুলিতে রিমাইন্ডার আসবে।"},"pa":{"rep_days":"ਹਰ ਹਫ਼ਤੇ ਦੁਹਰਾਓ","rep_days_hint":"ਦਿਨਾਂ 'ਤੇ ਟੈਪ ਕਰੋ — ਹਫ਼ਤੇ ਦੇ ਇਨ੍ਹਾਂ ਦਿਨਾਂ ਨੂੰ ਯਾਦ-ਦਹਾਨੀ ਆਵੇਗੀ।"},"tr":{"rep_days":"Her hafta tekrarla","rep_days_hint":"Günlere dokunun: hatırlatıcı haftanın bu günlerinde gelecek."},"bg":{"rep_days":"Повтаряй всяка седмица","rep_days_hint":"Докоснете дните — напомнянето ще идва в тези дни от седмицата."},"cs":{"rep_days":"Opakovat každý týden","rep_days_hint":"Klepněte na dny – připomínka přijde v tyto dny v týdnu."},"sk":{"rep_days":"Opakovať každý týždeň","rep_days_hint":"Ťuknite na dni – pripomienka príde v tieto dni v týždni."},"hu":{"rep_days":"Ismétlés minden héten","rep_days_hint":"Koppintson a napokra: az emlékeztető a hét ezen napjain érkezik."},"el":{"rep_days":"Επανάληψη κάθε εβδομάδα","rep_days_hint":"Πατήστε τις ημέρες — η υπενθύμιση θα έρχεται αυτές τις ημέρες της εβδομάδας."},"sv":{"rep_days":"Upprepa varje vecka","rep_days_hint":"Tryck på dagarna: påminnelsen kommer de veckodagarna."},"da":{"rep_days":"Gentag hver uge","rep_days_hint":"Tryk på dagene: påmindelsen kommer på de ugedage."},"nb":{"rep_days":"Gjenta hver uke","rep_days_hint":"Trykk på dagene: påminnelsen kommer på disse ukedagene."},"fi":{"rep_days":"Toista joka viikko","rep_days_hint":"Napauta päiviä: muistutus tulee näinä viikonpäivinä."},"et":{"rep_days":"Korda iga nädal","rep_days_hint":"Puudutage päevi – meeldetuletus tuleb neil nädalapäevadel."},"lv":{"rep_days":"Atkārtot katru nedēļu","rep_days_hint":"Pieskarieties dienām — atgādinājums pienāks šajās nedēļas dienās."},"lt":{"rep_days":"Kartoti kas savaitę","rep_days_hint":"Palieskite dienas – priminimas ateis šiomis savaitės dienomis."},"sl":{"rep_days":"Ponavljaj vsak teden","rep_days_hint":"Tapnite dneve – opomnik bo prišel na te dneve v tednu."},"hr":{"rep_days":"Ponavljaj svaki tjedan","rep_days_hint":"Dodirnite dane – podsjetnik će stizati tim danima u tjednu."},"sr":{"rep_days":"Понављај сваке недеље","rep_days_hint":"Додирните дане – подсетник ће стизати тим данима у недељи."},"sq":{"rep_days":"Përsërit çdo javë","rep_days_hint":"Prekni ditët: kujtesa do të vijë në këto ditë të javës."},"ka":{"rep_days":"ყოველკვირეული გამეორება","rep_days_hint":"შეეხეთ დღეებს — შეხსენება კვირის ამ დღეებში მოვა."},"hy":{"rep_days":"Կրկնել ամեն շաբաթ","rep_days_hint":"Հպեք օրերին. հիշեցումը կգա շաբաթվա այդ օրերին։"},"fa":{"rep_days":"تکرار هر هفته","rep_days_hint":"روی روزها بزنید؛ یادآور در این روزهای هفته می‌آید."},"he":{"rep_days":"חזרה כל שבוע","rep_days_hint":"הקישו על הימים – התזכורת תגיע בימים אלה בשבוע."},"ja":{"rep_days":"毎週くり返す","rep_days_hint":"曜日をタップすると、その曜日に毎週リマインダーが届きます。"},"ko":{"rep_days":"매주 반복","rep_days_hint":"요일을 누르면 매주 그 요일에 알림이 옵니다."},"vi":{"rep_days":"Lặp lại hằng tuần","rep_days_hint":"Chạm vào các ngày: lời nhắc sẽ đến vào những ngày đó trong tuần."},"th":{"rep_days":"ทำซ้ำทุกสัปดาห์","rep_days_hint":"แตะเลือกวัน แล้วการแจ้งเตือนจะมาในวันเหล่านั้นของทุกสัปดาห์"},"id":{"rep_days":"Ulangi setiap minggu","rep_days_hint":"Ketuk harinya: pengingat akan datang pada hari-hari itu setiap minggu."},"ms":{"rep_days":"Ulang setiap minggu","rep_days_hint":"Ketik hari: peringatan akan tiba pada hari-hari tersebut setiap minggu."},"tl":{"rep_days":"Ulitin bawat linggo","rep_days_hint":"I-tap ang mga araw: darating ang paalala sa mga araw na iyon ng linggo."},"sw":{"rep_days":"Rudia kila wiki","rep_days_hint":"Gusa siku: kikumbusho kitakuja siku hizo za wiki."},"az":{"rep_days":"Hər həftə təkrarla","rep_days_hint":"Günlərə toxunun: xatırlatma həftənin bu günlərində gələcək."}};
+Object.keys(WDAYS_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WDAYS_I18N[l]); });
+const WD_SHORT_ALL = {"es":["lun","mar","mié","jue","vie","sáb","dom"],"ca":["dl.","dt.","dc.","dj.","dv.","ds.","dg."],"gl":["lun","mar","mér","xov","ven","sáb","dom"],"eu":["al.","ar.","az.","og.","or.","lr.","ig."],"en":["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],"fr":["lun","mar","mer","jeu","ven","sam","dim"],"de":["Mo","Di","Mi","Do","Fr","Sa","So"],"it":["lun","mar","mer","gio","ven","sab","dom"],"pt":["seg","ter","qua","qui","sex","sáb","dom"],"ro":["lun","mar","mie","joi","vin","sâm","dum"],"ru":["пн","вт","ср","чт","пт","сб","вс"],"uk":["пн","вт","ср","чт","пт","сб","нд"],"pl":["pon","wt","śr","czw","pt","sob","nd"],"nl":["ma","di","wo","do","vr","za","zo"],"ar":["اثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت","أحد"],"zh":["一","二","三","四","五","六","日"],"hi":["सोम","मंगल","बुध","गुरु","शुक्र","शनि","रवि"],"ur":["پیر","منگل","بدھ","جمعرات","جمعہ","ہفتہ","اتوار"],"bn":["সোম","মঙ্গল","বুধ","বৃহঃ","শুক্র","শনি","রবি"],"pa":["ਸੋਮ","ਮੰਗਲ","ਬੁੱਧ","ਵੀਰ","ਸ਼ੁੱਕਰ","ਸ਼ਨੀ","ਐਤ"],"tr":["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"],"bg":["пн","вт","ср","чт","пт","сб","нд"],"cs":["po","út","st","čt","pá","so","ne"],"sk":["po","ut","st","št","pi","so","ne"],"hu":["H","K","Sze","Cs","P","Szo","V"],"el":["Δευ","Τρί","Τετ","Πέμ","Παρ","Σάβ","Κυρ"],"sv":["mån","tis","ons","tor","fre","lör","sön"],"da":["man","tir","ons","tor","fre","lør","søn"],"nb":["man","tir","ons","tor","fre","lør","søn"],"fi":["ma","ti","ke","to","pe","la","su"],"et":["E","T","K","N","R","L","P"],"lv":["P","O","T","C","Pk","S","Sv"],"lt":["Pr","An","Tr","Kt","Pn","Št","Sk"],"sl":["pon","tor","sre","čet","pet","sob","ned"],"hr":["pon","uto","sri","čet","pet","sub","ned"],"sr":["пон","уто","сре","чет","пет","суб","нед"],"sq":["Hën","Mar","Mër","Enj","Pre","Sht","Die"],"ka":["ორშ","სამ","ოთხ","ხუთ","პარ","შაბ","კვი"],"hy":["երկ","երք","չրք","հնգ","ուր","շբթ","կիր"],"fa":["دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه","یکشنبه"],"he":["ב׳","ג׳","ד׳","ה׳","ו׳","ש׳","א׳"],"ja":["月","火","水","木","金","土","日"],"ko":["월","화","수","목","금","토","일"],"vi":["T2","T3","T4","T5","T6","T7","CN"],"th":["จ.","อ.","พ.","พฤ.","ศ.","ส.","อา."],"id":["Sen","Sel","Rab","Kam","Jum","Sab","Min"],"ms":["Isn","Sel","Rab","Kha","Jum","Sab","Ahd"],"tl":["Lun","Mar","Miy","Huw","Biy","Sab","Lin"],"sw":["Jumatatu","Jumanne","Jumatano","Alhamisi","Ijumaa","Jumamosi","Jumapili"],"az":["B.e.","Ç.a.","Ç.","C.a.","C.","Ş.","B."]};
+// calendar legend strings, merged into the main dictionary
+const LEG_I18N = {"es":{"leg_rem":"Mis recordatorios","leg_bday":"Cumpleaños","leg_closed":"Tiendas posiblemente cerradas"},"ca":{"leg_rem":"Els meus recordatoris","leg_bday":"Aniversari","leg_closed":"Botigues possiblement tancades"},"gl":{"leg_rem":"Os meus recordatorios","leg_bday":"Aniversario","leg_closed":"Tendas posiblemente pechadas"},"eu":{"leg_rem":"Nire oroigarriak","leg_bday":"Urtebetetzea","leg_closed":"Dendak itxita egon daitezke"},"en":{"leg_rem":"My reminders","leg_bday":"Birthday","leg_closed":"Shops may be closed"},"fr":{"leg_rem":"Mes rappels","leg_bday":"Anniversaire","leg_closed":"Magasins peut-être fermés"},"de":{"leg_rem":"Meine Erinnerungen","leg_bday":"Geburtstag","leg_closed":"Geschäfte evtl. geschlossen"},"it":{"leg_rem":"I miei promemoria","leg_bday":"Compleanno","leg_closed":"Negozi forse chiusi"},"pt":{"leg_rem":"Os meus lembretes","leg_bday":"Aniversário","leg_closed":"Lojas possivelmente fechadas"},"ro":{"leg_rem":"Mementourile mele","leg_bday":"Zi de naștere","leg_closed":"Magazine posibil închise"},"ru":{"leg_rem":"Мои напоминания","leg_bday":"День рождения","leg_closed":"Магазины могут быть закрыты"},"uk":{"leg_rem":"Мої нагадування","leg_bday":"День народження","leg_closed":"Магазини можуть бути зачинені"},"pl":{"leg_rem":"Moje przypomnienia","leg_bday":"Urodziny","leg_closed":"Sklepy mogą być zamknięte"},"nl":{"leg_rem":"Mijn herinneringen","leg_bday":"Verjaardag","leg_closed":"Winkels mogelijk gesloten"},"ar":{"leg_rem":"تذكيراتي","leg_bday":"عيد ميلاد","leg_closed":"قد تكون المتاجر مغلقة"},"zh":{"leg_rem":"我的提醒","leg_bday":"生日","leg_closed":"商店可能关门"},"hi":{"leg_rem":"मेरे रिमाइंडर","leg_bday":"जन्मदिन","leg_closed":"दुकानें बंद हो सकती हैं"},"ur":{"leg_rem":"میری یاد دہانیاں","leg_bday":"سالگرہ","leg_closed":"دکانیں بند ہو سکتی ہیں"},"bn":{"leg_rem":"আমার রিমাইন্ডার","leg_bday":"জন্মদিন","leg_closed":"দোকান বন্ধ থাকতে পারে"},"pa":{"leg_rem":"ਮੇਰੀਆਂ ਯਾਦ-ਦਹਾਨੀਆਂ","leg_bday":"ਜਨਮਦਿਨ","leg_closed":"ਦੁਕਾਨਾਂ ਬੰਦ ਹੋ ਸਕਦੀਆਂ ਹਨ"},"tr":{"leg_rem":"Hatırlatıcılarım","leg_bday":"Doğum günü","leg_closed":"Mağazalar kapalı olabilir"},"bg":{"leg_rem":"Моите напомняния","leg_bday":"Рожден ден","leg_closed":"Магазините може да са затворени"},"cs":{"leg_rem":"Moje připomínky","leg_bday":"Narozeniny","leg_closed":"Obchody mohou být zavřené"},"sk":{"leg_rem":"Moje pripomienky","leg_bday":"Narodeniny","leg_closed":"Obchody môžu byť zatvorené"},"hu":{"leg_rem":"Emlékeztetőim","leg_bday":"Születésnap","leg_closed":"Az üzletek zárva lehetnek"},"el":{"leg_rem":"Οι υπενθυμίσεις μου","leg_bday":"Γενέθλια","leg_closed":"Τα καταστήματα ίσως είναι κλειστά"},"sv":{"leg_rem":"Mina påminnelser","leg_bday":"Födelsedag","leg_closed":"Butiker kan vara stängda"},"da":{"leg_rem":"Mine påmindelser","leg_bday":"Fødselsdag","leg_closed":"Butikker kan være lukkede"},"nb":{"leg_rem":"Mine påminnelser","leg_bday":"Bursdag","leg_closed":"Butikker kan være stengt"},"fi":{"leg_rem":"Muistutukseni","leg_bday":"Syntymäpäivä","leg_closed":"Kaupat voivat olla kiinni"},"et":{"leg_rem":"Minu meeldetuletused","leg_bday":"Sünnipäev","leg_closed":"Poed võivad olla suletud"},"lv":{"leg_rem":"Mani atgādinājumi","leg_bday":"Dzimšanas diena","leg_closed":"Veikali var būt slēgti"},"lt":{"leg_rem":"Mano priminimai","leg_bday":"Gimtadienis","leg_closed":"Parduotuvės gali būti uždarytos"},"sl":{"leg_rem":"Moji opomniki","leg_bday":"Rojstni dan","leg_closed":"Trgovine so morda zaprte"},"hr":{"leg_rem":"Moji podsjetnici","leg_bday":"Rođendan","leg_closed":"Trgovine bi mogle biti zatvorene"},"sr":{"leg_rem":"Моји подсетници","leg_bday":"Рођендан","leg_closed":"Продавнице би могле бити затворене"},"sq":{"leg_rem":"Kujtesat e mia","leg_bday":"Ditëlindje","leg_closed":"Dyqanet mund të jenë mbyllur"},"ka":{"leg_rem":"ჩემი შეხსენებები","leg_bday":"დაბადების დღე","leg_closed":"მაღაზიები შეიძლება დაკეტილი იყოს"},"hy":{"leg_rem":"Իմ հիշեցումները","leg_bday":"Ծննդյան օր","leg_closed":"Խանութները կարող են փակ լինել"},"fa":{"leg_rem":"یادآورهای من","leg_bday":"تولد","leg_closed":"ممکن است مغازه‌ها بسته باشند"},"he":{"leg_rem":"התזכורות שלי","leg_bday":"יום הולדת","leg_closed":"ייתכן שהחנויות סגורות"},"ja":{"leg_rem":"自分のリマインダー","leg_bday":"誕生日","leg_closed":"店が閉まっている可能性"},"ko":{"leg_rem":"내 알림","leg_bday":"생일","leg_closed":"상점이 문을 닫을 수 있음"},"vi":{"leg_rem":"Lời nhắc của tôi","leg_bday":"Sinh nhật","leg_closed":"Cửa hàng có thể đóng cửa"},"th":{"leg_rem":"การแจ้งเตือนของฉัน","leg_bday":"วันเกิด","leg_closed":"ร้านค้าอาจปิด"},"id":{"leg_rem":"Pengingat saya","leg_bday":"Ulang tahun","leg_closed":"Toko mungkin tutup"},"ms":{"leg_rem":"Peringatan saya","leg_bday":"Hari jadi","leg_closed":"Kedai mungkin ditutup"},"tl":{"leg_rem":"Aking mga paalala","leg_bday":"Kaarawan","leg_closed":"Maaaring sarado ang mga tindahan"},"sw":{"leg_rem":"Vikumbusho vyangu","leg_bday":"Siku ya kuzaliwa","leg_closed":"Maduka huenda yamefungwa"},"az":{"leg_rem":"Xatırlatmalarım","leg_bday":"Ad günü","leg_closed":"Mağazalar bağlı ola bilər"}};
+Object.keys(LEG_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, LEG_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -10357,7 +10417,7 @@ function setPref(id, patch){ prefs[id] = {...getPref(id), ...patch}; savePrefs()
 
 let reminders = [];
 try{ reminders = JSON.parse(localStorage.getItem('customReminders')||'[]'); }catch(e){ reminders = []; }
-function saveReminders(){ HOL_VER++; try{ localStorage.setItem('customReminders', JSON.stringify(reminders)); }catch(e){} if(SECTIONS_READY) syncSections(['local','super']); }
+function saveReminders(){ HOL_VER++; try{ localStorage.setItem('customReminders', JSON.stringify(reminders)); }catch(e){} try{ if(typeof renderCalendar==='function') renderCalendar(); }catch(e){} if(SECTIONS_READY) syncSections(['local','super']); }
 
 const todayISO = new Date().toISOString().slice(0,10);
 let calDate = (()=>{ const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); })(); // current month
@@ -10541,7 +10601,7 @@ function renderCalendar(){
     if(h) el.style.background = tierColor(h.tier);
     let dots = '';
     if(bday) dots += '<span class="dot birthday" title="'+esc(t('bday_name',{name:bday.name}))+'"></span>';
-    if(h) dots += '<span class="dot holiday-dot"></span>';
+    if(remindersOnDay(iso, true).length) dots += '<span class="dot mine"></span>';
     el.innerHTML = '<span class="num">'+d+'</span>' + dots;
     el.onclick = ()=>openDaySheet(iso);
     grid.appendChild(el);
@@ -10552,6 +10612,18 @@ function renderCalendar(){
     note.textContent = (e && !e.h.some(x=> x.date.startsWith(y+'-'))) ? t('local_pending',{y}) : '';
   }
 }
+(function renderLegend(){
+  const el = document.getElementById('calLegend'); if(!el) return;
+  const it = (icon, txt)=> `<span>${icon}<b style="font-weight:500">${esc(txt)}</b></span>`;
+  el.innerHTML = [
+    it('<i class="ld" style="background:#1e9e45"></i>', t('leg_rem')),
+    it('<i class="ld" style="background:var(--azul)"></i>', t('leg_bday')),
+    it('<i class="lr"></i>', t('leg_closed')),
+    it('<i class="ls" style="background:'+tierColor('nacional')+'"></i>', ucFirst(t('tier_nacional'))),
+    it('<i class="ls" style="background:'+tierColor('regional')+'"></i>', ucFirst(t('tier_regional'))),
+    it('<i class="ls" style="background:'+tierColor('local')+'"></i>', ucFirst(t('tier_local'))),
+  ].join('');
+})();
 function shiftMonth(n){
   calDate = new Date(calDate.getFullYear(), calDate.getMonth()+n, 1);
   renderCalendar();
@@ -10819,7 +10891,7 @@ function renderReminders(){
   document.getElementById('remindersEmpty').style.display = reminders.length ? 'none' : 'block';
   [...reminders].sort((a,b)=> a.date.localeCompare(b.date)).forEach(r=>{
     const card = document.createElement('div'); card.className='rem-card';
-    const recLabel = r.recurrence==='weekly' ? t('rl_week',{d:WEEKDAYS_ES[new Date(r.date+'T00:00:00').getDay()]})
+    const recLabel = r.recurrence==='weekly' ? t('rl_week',{d:daysLabel(remDays(r))})
       : r.recurrence==='monthly' ? t('rl_month',{d:new Date(r.date+'T00:00:00').getDate()})
       : r.recurrence==='yearly' ? t('rl_year') : t('rl_once');
     const typeIcon = r.type==='cumpleanos' ? '🎂' : r.type==='nota' ? '🗒️' : '⏰';
@@ -10830,17 +10902,37 @@ function renderReminders(){
   });
 }
 
+const WD_SHORT = WD_SHORT_ALL[LANG_EFF] || WD_SHORT_ALL.es;   // index 0 = Monday
+const WD_ORDER = [1,2,3,4,5,6,0];                                 // Date.getDay() numbers, Monday first
+// weekdays (0=Sunday..6) a weekly reminder repeats on; old weekly reminders had only the weekday of their date
+function remDays(r){
+  if(!r || r.recurrence!=='weekly') return [];
+  if(Array.isArray(r.days) && r.days.length) return r.days.slice();
+  return r.date ? [new Date(r.date+'T00:00:00').getDay()] : [];
+}
+const LIST_SEP = {ar:'، ', ur:'، ', fa:'، ', zh:'、', ja:'、'}[LANG_EFF] || ', ';
+function daysLabel(days){ return WD_ORDER.filter(d=>days.includes(d)).map(d=>WEEKDAYS_ES[d]).join(LIST_SEP); }
+// first date on or after iso that falls on weekday wd
+function firstOnOrAfter(iso, wd){ const d = new Date(iso+'T00:00:00'); while(d.getDay()!==wd) d.setDate(d.getDate()+1); return isoOf(d); }
 function scheduleAllAdvances(r){
   if(!window.AndroidBridge || !AndroidBridge.scheduleCustomReminder) return;
   (r.advances||[]).forEach(k=>{
     const opt = ADVANCE_OPTIONS.find(o=>o.k===k);
     if(!opt) return;
-    AndroidBridge.scheduleCustomReminder(r.id+'_'+k, r.title, r.note||'', r.date, r.time||'09:00', r.recurrence||'none', opt.days);
+    const wd = remDays(r);
+    if(wd.length){
+      wd.forEach(d=> AndroidBridge.scheduleCustomReminder(r.id+'_'+k+'_w'+d, r.title, r.note||'', firstOnOrAfter(r.date, d), r.time||'09:00', 'weekly', opt.days));
+    } else {
+      AndroidBridge.scheduleCustomReminder(r.id+'_'+k, r.title, r.note||'', r.date, r.time||'09:00', r.recurrence||'none', opt.days);
+    }
   });
 }
 function cancelAllAdvances(r){
   if(!window.AndroidBridge || !AndroidBridge.cancelCustomReminder) return;
-  ADVANCE_OPTIONS.forEach(o=> AndroidBridge.cancelCustomReminder(r.id+'_'+o.k));
+  ADVANCE_OPTIONS.forEach(o=>{
+    AndroidBridge.cancelCustomReminder(r.id+'_'+o.k);
+    for(let d=0; d<7; d++) AndroidBridge.cancelCustomReminder(r.id+'_'+o.k+'_w'+d);
+  });
 }
 
 function openReminderForm(existing, prefill){
@@ -10877,6 +10969,10 @@ function openReminderForm(existing, prefill){
         <option value="yearly">${t('rec_year')}</option>
       </select>
     </div>
+    <div class="field"><label>${t('rep_days')}</label>
+      <div class="wdays" id="wdays">${WD_ORDER.map((d,i)=>`<button type="button" data-d="${d}" aria-pressed="false" aria-label="${esc(WEEKDAYS_ES[d])}">${esc(WD_SHORT[i])}</button>`).join('')}</div>
+      <p class="wdays-sum" id="wdaysSum"></p>
+    </div>
     <div class="field"><label>${t('f_adv')}</label>
       <div class="chip-group" id="advanceGroup">
         ${ADVANCE_OPTIONS.map(o=>`<label><input type="checkbox" value="${o.k}"> ${o.label}</label>`).join('')}
@@ -10899,6 +10995,32 @@ function openReminderForm(existing, prefill){
     buildWheel(document.getElementById('fwM'), mins, m0||0, i=>{ fT.value = fT.value.slice(0,3)+mins[i]; });
   }
   document.getElementById('fRecurrence').value = r.recurrence||'none';
+  // weekday squares: choosing days makes the reminder weekly; "every week" in the list picks the date's weekday
+  const wdays = new Set(remDays(r));
+  {
+    const recSel = document.getElementById('fRecurrence'), btns = [...sheet.querySelectorAll('#wdays button')], sum = document.getElementById('wdaysSum');
+    const paint = ()=>{
+      btns.forEach(b=>{ const on = wdays.has(+b.dataset.d); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      sum.textContent = wdays.size ? t('rl_week',{d:daysLabel([...wdays])}) : t('rep_days_hint');
+      // the "every week" option names the chosen days instead of "same weekday"
+      recSel.querySelector('option[value="weekly"]').textContent = wdays.size ? t('rl_week',{d:daysLabel([...wdays])}) : t('rec_week');
+      sum.classList.toggle('on', wdays.size>0);
+    };
+    btns.forEach(b=> b.onclick = ()=>{
+      const d = +b.dataset.d;
+      if(wdays.has(d)) wdays.delete(d); else wdays.add(d);
+      if(wdays.size) recSel.value = 'weekly'; else if(recSel.value==='weekly') recSel.value = 'none';
+      paint();
+    });
+    recSel.addEventListener('change', ()=>{
+      if(recSel.value==='weekly'){ if(!wdays.size) wdays.add(new Date(document.getElementById('fDate').value+'T00:00:00').getDay()); }
+      else wdays.clear();
+      paint();
+    });
+    paint();
+    // long weekday names (Arabic, Persian, Swahili): two even rows of 4 + 3 instead of 6 + 1
+    requestAnimationFrame(()=>{ if(btns[6].offsetTop > btns[0].offsetTop) document.getElementById('wdays').classList.add('grid4'); });
+  }
   sheet.querySelectorAll('#advanceGroup input').forEach(cb=>{ cb.checked = (r.advances||[]).includes(cb.value); });
   let selType = r.type||'recordatorio';
   const typeRow = sheet.querySelector('#typeRow');
@@ -10921,6 +11043,10 @@ function openReminderForm(existing, prefill){
       recurrence: document.getElementById('fRecurrence').value,
       advances: advances.length ? advances : ['d0'], type: selType,
     };
+    if(saved.recurrence==='weekly'){
+      if(!wdays.size) wdays.add(new Date(saved.date+'T00:00:00').getDay());
+      saved.days = WD_ORDER.filter(d=>wdays.has(d));
+    }
     const idx = reminders.findIndex(x=>x.id===saved.id);
     if(existing) cancelAllAdvances(existing);
     if(idx>=0) reminders[idx]=saved; else reminders.push(saved);
@@ -11188,9 +11314,8 @@ function updateRegionCounts(){
   });
 }
 function searchMatches(q){
-  const f = foldName(q.trim()); const out = [];
-  CITY_FOLD.forEach((n,i)=>{ if(n.includes(f)) out.push(i); });
-  return out;
+  const pos = new Map(ALL_CITIES.map((c,i)=>[c,i]));
+  return searchPlaces(q).map(it=> pos.get(it.id));
 }
 function renderExtraList(){
   const wrap = document.getElementById('extraList'); if(!wrap) return;
@@ -11539,15 +11664,16 @@ SECTIONS_READY = true;
 syncSections();
 
 // ================= DAY SHEET (tap on any calendar day) =================
-function remindersOnDay(iso){
+function remindersOnDay(iso, withLocal){
   // own reminders ("Mis recordatorios") that fall on this day, respecting their recurrence
   const d = new Date(iso+'T00:00:00');
   return (reminders||[]).filter(r=>{
-    if(!r.date || r.type==='festivo-local') return false;   // own local holidays are listed as holidays
+    if(!r.date) return false;
+    if(r.type==='festivo-local' && !withLocal) return false;   // the day sheet lists own local holidays as holidays
     const s = new Date(r.date+'T00:00:00');
     if(r.recurrence==='yearly') return r.date.slice(5)===iso.slice(5);
     if(d < s) return false;
-    if(r.recurrence==='weekly') return d.getDay()===s.getDay();
+    if(r.recurrence==='weekly') return remDays(r).includes(d.getDay());
     if(r.recurrence==='monthly') return d.getDate()===s.getDate();
     return r.date===iso;
   });
@@ -11666,7 +11792,170 @@ function openDaySheet(iso){
   $('sndVol').onchange = ()=>{ st.volume = +$('sndVol').value; B.setSoundVolume(st.volume); B.previewSound(); };
   show();
 })();
+
+// ===== instant town / region search =====
+// Phonetic key, so "valensia", "Валенсия", "saragosa" or "Хихон" still find Valencia, Zaragoza, Gijón
+const CYR_LAT = {'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya','і':'i','ї':'yi','є':'ye','ґ':'g'};
+function phonWord(w){
+  w = w.toLowerCase().replace(/г(?=[еиэяю])/g,'gu').replace(/[ьъ](?=[еёиоэ])/g,'й').replace(/[а-яёіїєґ]/g, c=> CYR_LAT[c]);
+  w = w.replace(/ñ/g,'ni').replace(/ç/g,'s').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,'');
+  w = w.replace(/kh|zh/g,'J').replace(/ch/g,'C').replace(/sh/g,'S').replace(/h/g,'')
+       .replace(/gu(?=[ei])/g,'G').replace(/g(?=[ei])/g,'J').replace(/j/g,'J').replace(/G/g,'g')
+       .replace(/qu/g,'k').replace(/c(?=[ei])/g,'s').replace(/c/g,'k').replace(/ts|tz|z/g,'s')
+       .replace(/[vw]/g,'b').replace(/x/g,'ks').replace(/ll/g,'li').replace(/y/g,'i').replace(/(.)\1+/g,'$1');
+  return w;
+}
+function phonKey(s){ return String(s||'').split(/[\s\-'’·()\/,.]+/).map(phonWord).filter(Boolean).join(' '); }
+// 0 exact, 1 starts with, 2 a word starts with, 3 contains; -1 no match
+function matchScore(key, plain, q, fq){
+  let best = -1;
+  const sc = (k, x)=>{ if(!x || !k) return -1; if(k===x) return 0; if(k.startsWith(x)) return 1; if((' '+k).includes(' '+x)) return 2;
+    return k.replace(/ /g,'').includes(x.replace(/ /g,'')) ? 3 : -1; };
+  for(const s of [sc(key, q), sc(plain, fq)]) if(s>=0 && (best<0 || s<best)) best = s;
+  return best;
+}
+// provincial capitals and big towns come first among equal matches
+const BIG_LIST = ['Madrid','Barcelona','Valencia','Sevilla','Zaragoza','Málaga','Murcia','Palma de Mallorca','Las Palmas de Gran Canaria','Bilbao','Alicante','Córdoba','Valladolid','Vigo','Gijón',"L'Hospitalet de Llobregat",'Vitoria-Gasteiz','A Coruña','Elche','Granada','Vitoria-Gasteiz','Albacete','Alicante','Almería','Ávila','Badajoz','Barcelona','Bilbao','Burgos','Cáceres','Cádiz','Castellón','Ciudad Real','Córdoba','A Coruña','Cuenca','Girona','Granada','Guadalajara','San Sebastián','Huelva','Huesca','Jaén','León','Lleida','Logroño','Lugo','Madrid','Málaga','Murcia','Pamplona','Ourense','Oviedo','Palencia','Palma de Mallorca','Las Palmas de Gran Canaria','Pontevedra','Salamanca','Santa Cruz de Tenerife','Santander','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Zamora','Zaragoza','Ceuta','Melilla','Vigo','Gijón',"L'Hospitalet de Llobregat",'Elche','Badalona','Terrassa','Sabadell','Cartagena','Jerez de la Frontera','Móstoles','Alcalá de Henares','Fuenlabrada','Marbella','Santiago de Compostela','Mérida','Torrevieja','Benidorm','Getafe','Leganés','Alcorcón','Dos Hermanas','Mataró','Algeciras','Reus','Ferrol','Ponferrada','Talavera de la Reina','Torrejón de Ardoz','Parla','Alcobendas','San Cristóbal de La Laguna','Telde','Gandia','Orihuela','Lorca','Roquetas de Mar','El Ejido','Estepona','Fuengirola','Torremolinos','Benalmádena','Mijas','Granollers','Manresa','Rubí','Sant Cugat del Vallès','Linares','Eivissa','Arona','Adeje','Getxo','Barakaldo','Avilés','Torrelavega','Calatayud','Las Rozas de Madrid','Pozuelo de Alarcón','Majadahonda','Coslada'];
+const BIG_RANK = new Map(); BIG_LIST.forEach(c=>{ if(!BIG_RANK.has(c)) BIG_RANK.set(c, BIG_RANK.size); });
+const BIG_CITIES = new Set(BIG_RANK.keys());
+// other names people type for the same town
+const CITY_ALIAS = {'Elche':'Elx','San Sebastián':'Donostia','Pamplona':'Iruña Iruñea','Eivissa':'Ibiza','Castellón':'Castelló de la Plana Castellón de la Plana','Lleida':'Lérida','Girona':'Gerona','Ourense':'Orense','A Coruña':'La Coruña','Bilbao':'Bilbo','Palma de Mallorca':'Palma Mallorca','Zaragoza':'Saragossa','Sevilla':'Seville','Alicante':'Alacant','Valencia':'València','Las Palmas de Gran Canaria':'Gran Canaria','Santa Cruz de Tenerife':'Tenerife'};
+const REGION_ALIAS = {and:'Andalucía Andalusia', ara:'Aragón', ast:'Asturias Principado', bal:'Illes Balears Islas Baleares Mallorca Menorca', can:'Canarias Islas Canarias Canary', cnt:'Cantabria',
+  clm:'Castilla-La Mancha La Mancha', cyl:'Castilla y León', cat:'Cataluña Catalunya Catalonia', ext:'Extremadura', gal:'Galicia Galiza', mad:'Comunidad de Madrid',
+  mur:'Región de Murcia', nav:'Navarra Nafarroa', pva:'País Vasco Euskadi Basque', rio:'La Rioja', val:'Comunitat Valenciana Comunidad Valenciana', ceu:'Ceuta', mel:'Melilla'};
+let _placeIdx = null;
+function placeIndex(){
+  if(_placeIdx) return _placeIdx;
+  const cities = Object.keys(CITY_HOLIDAYS).map(c=>{
+    const names = [c, ...(CITY_ALIAS[c] ? [CITY_ALIAS[c]] : [])];
+    return {kind:'city', id:c, region:CITY_HOLIDAYS[c].region, big:BIG_CITIES.has(c), rank:BIG_RANK.has(c) ? BIG_RANK.get(c) : 9999, keys:names.map(phonKey), plains:names.map(foldName)};
+  });
+  const regions = REGIONS.map(r=>{
+    const names = [r.name, ...(REGION_ALIAS[r.id]||'').split(' ').filter(w=>w.length>3)];
+    return {kind:'region', id:r.id, region:r.id, keys:names.map(phonKey), plains:names.map(foldName)};
+  });
+  return _placeIdx = {cities, regions};
+}
+// opts: {regions:true to include communities, onlyRegion:'cat', boostRegion:'cat', limit:8}
+function searchPlaces(query, opts){
+  opts = opts||{};
+  const q = phonKey(query), fq = foldName(String(query||'').trim());
+  if(!q && !fq) return [];
+  const idx = placeIndex(), out = [];
+  const consider = it=>{
+    let s = -1;
+    it.keys.forEach((k,i)=>{ const x = matchScore(k, it.plains[i], q, fq); if(x>=0 && (s<0 || x<s)) s = x; });
+    if(s<0) return;
+    // tier: big town 0, community 1, other town 2 (a community beats small villages with the same start)
+    const tier = it.kind==='region' ? 1 : (it.big ? 0 : 2);
+    out.push({it, s, tier, boost: (opts.boostRegion && it.region===opts.boostRegion) ? 0 : 1});
+  };
+  idx.cities.forEach(it=>{ if(!opts.onlyRegion || it.region===opts.onlyRegion) consider(it); });
+  if(opts.regions) idx.regions.forEach(consider);
+  out.sort((a,b)=> a.s-b.s || a.tier-b.tier || a.boost-b.boost || (a.it.rank||0)-(b.it.rank||0) || a.it.id.length-b.it.id.length || a.it.id.localeCompare(b.it.id,'es'));
+  return opts.limit ? out.slice(0, opts.limit).map(x=>x.it) : out.map(x=>x.it);
+}
+function sugHtml(items, emptyMsg){
+  if(!items.length) return emptyMsg ? `<p>${esc(emptyMsg)}</p>` : '';
+  return items.map((it,i)=> it.kind==='region'
+    ? `<button type="button" data-k="region" data-id="${esc(it.id)}"${i===0?' class="hl"':''}><span class="pi">🏳️</span><span class="pn">${esc(regionName(it.id))}</span><span class="pr">${esc(t('place_region_tag'))}</span></button>`
+    : `<button type="button" data-k="city" data-id="${esc(it.id)}"${i===0?' class="hl"':''}><span class="pi">📍</span><span class="pn">${esc(it.id)}</span><span class="pr">${esc(regionName(it.region))}</span></button>`).join('');
+}
+// wires an input + suggestion box; onPick(kind, id)
+function bindPlaceSearch(input, box, opts, onPick){
+  const run = ()=>{
+    const v = input.value;
+    if(!v.trim()){ box.innerHTML = opts.emptyHtml ? opts.emptyHtml() : ''; return; }
+    box.innerHTML = sugHtml(searchPlaces(v, Object.assign({limit:8}, opts.search ? opts.search() : {})), t('extra_nomatch'));
+  };
+  input.addEventListener('input', run);
+  input.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ const b = box.querySelector('button[data-k]'); if(b){ e.preventDefault(); b.click(); } }
+  });
+  // pointerdown keeps the keyboard focus logic simple: the pick happens before the input loses focus
+  box.addEventListener('pointerdown', e=>{ if(e.target.closest('button[data-k]')) e.preventDefault(); });
+  box.addEventListener('click', e=>{
+    const b = e.target.closest('button[data-k]'); if(!b) return;
+    onPick(b.dataset.k, b.dataset.id);
+  });
+  return run;
+}
+
+// ---------- Ajustes: my town ----------
+(function initCitySearch(){
+  const q = document.getElementById('cityQ'), sug = document.getElementById('citySug'), clr = document.getElementById('cityClr');
+  const sync = ()=>{ q.value = prefs.__city || ''; clr.style.display = prefs.__city ? '' : 'none'; sug.innerHTML = ''; };
+  window.syncCityField = sync;
+  const run = bindPlaceSearch(q, sug, {search:()=>({boostRegion: regionSel.value})}, (k, id)=>{
+    citySel.value = id; citySel.onchange(); q.blur(); sync();
+  });
+  q.addEventListener('focus', ()=>{ q.select(); clr.style.display = ''; run(); });
+  q.addEventListener('blur', ()=> setTimeout(()=>{ if(document.activeElement!==q) sync(); }, 150));
+  clr.onclick = ()=>{
+    if(q.value && q.value!==(prefs.__city||'')){ q.value=''; q.focus(); run(); return; }   // clear the typed text first
+    if(prefs.__city){ citySel.value=''; citySel.onchange(); }
+    sync();
+  };
+  const own = document.getElementById('addOwnCityBtn'), ownClick = own.onclick;
+  own.onclick = ()=>{ ownClick(); sync(); };
+  sync();
+})();
+
+// ---------- first launch: where do you live? ----------
+function openPlacePicker(){
+  if(document.getElementById('placePick')) return;
+  const box = document.createElement('div'); box.className = 'placepick'; box.id = 'placePick';
+  document.body.appendChild(box);
+  const done = ()=>{ prefs.__placeAsked = true; savePrefs(); box.remove(); if(window.syncCityField) syncCityField(); };
+  const pickCity = c=>{ citySel.value = c; citySel.onchange(); done(); };
+  const pickRegionOnly = r=>{ regionSel.value = r; regionSel.onchange(); showToast(regionName(r)); done(); };
+  const bigIn = r=> [...BIG_RANK.keys()].filter(c=> CITY_HOLIDAYS[c] && CITY_HOLIDAYS[c].region===r).slice(0,8).map(c=>({kind:'city', id:c, region:r}));
+  window.__placeBack = ()=>{ if(box.dataset.step==='2') step1(); else done(); };
+  function step1(){
+    box.dataset.step = '1';
+    box.innerHTML = `<div class="pp-inner">
+      <div class="pp-icon">📍</div>
+      <h2>${esc(t('place_title'))}</h2>
+      <p class="pp-sub">${esc(t('place_sub'))}</p>
+      <div class="psearch"><input type="search" id="ppQ" placeholder="${esc(t('extra_search'))}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
+      <div id="ppSug" class="psug"></div>
+      <div id="ppRegWrap"><div class="pp-or">${esc(t('place_or'))}</div>
+      <div class="pp-regions">${REGIONS.map(r=>`<button type="button" data-r="${r.id}">${esc(r.name)}</button>`).join('')}</div></div>
+      <div class="pp-actions"><button type="button" class="pp-skip">${esc(t('place_skip'))}</button></div></div>`;
+    const q = box.querySelector('#ppQ'), sug = box.querySelector('#ppSug'), wrap = box.querySelector('#ppRegWrap');
+    bindPlaceSearch(q, sug, {search:()=>({regions:true})}, (k, id)=>{ if(k==='city') pickCity(id); else step2(id); });
+    q.addEventListener('input', ()=>{ wrap.style.display = q.value.trim() ? 'none' : ''; });
+    box.querySelectorAll('.pp-regions button').forEach(b=> b.onclick = ()=> step2(b.dataset.r));
+    box.querySelector('.pp-skip').onclick = done;
+    box.scrollTop = 0;
+    setTimeout(()=>{ try{ q.focus(); }catch(e){} }, 50);
+  }
+  function step2(r){
+    box.dataset.step = '2';
+    // Ceuta and Melilla are one town each: nothing more to ask
+    const only = Object.keys(CITY_HOLIDAYS).filter(c=>CITY_HOLIDAYS[c].region===r);
+    if(only.length===1){ pickCity(only[0]); return; }
+    box.innerHTML = `<div class="pp-inner">
+      <div class="pp-icon">🏳️</div>
+      <h2>${esc(t('place_city_in',{r:'\u0001'})).replace('\u0001', '<bdi>'+esc(regionName(r))+'</bdi>')}</h2>
+      <div class="psearch"><input type="search" id="ppQ" placeholder="${esc(t('extra_search'))}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
+      <div id="ppSug" class="psug"></div>
+      <div class="pp-actions">
+        <button type="button" class="pp-ronly">${esc(t('place_region_only'))}</button>
+        <button type="button" class="pp-back"><span class="pp-arr">←</span> ${esc(t('place_back'))}</button></div></div>`;
+    const q = box.querySelector('#ppQ'), sug = box.querySelector('#ppSug');
+    const run = bindPlaceSearch(q, sug, {search:()=>({onlyRegion:r}), emptyHtml:()=> sugHtml(bigIn(r))}, (k, id)=> pickCity(id));
+    run();
+    box.querySelector('.pp-ronly').onclick = ()=> pickRegionOnly(r);
+    box.querySelector('.pp-back').onclick = step1;
+    box.scrollTop = 0;
+    setTimeout(()=>{ try{ q.focus(); }catch(e){} }, 50);
+  }
+  step1();
+}
+if(LANG && !prefs.__region && !prefs.__city && !prefs.__placeAsked) openPlacePicker();
 window.onAndroidBack = function(){
+  if(document.getElementById('placePick') && window.__placeBack){ window.__placeBack(); return true; }
   const lp = document.querySelector('.langpick'); if(lp && lp.offsetParent){ return false; }
   const ov = document.getElementById('overlay');
   if(ov && ov.classList.contains('active')){ closeSheet(); return true; }
