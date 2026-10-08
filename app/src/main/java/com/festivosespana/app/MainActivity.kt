@@ -137,6 +137,10 @@ class MainActivity : AppCompatActivity() {
         webView.settings.allowFileAccess = false          // file:///android_asset keeps working
         webView.settings.allowContentAccess = false
         webView.settings.setGeolocationEnabled(false)
+        // Pinch with two fingers zooms the page in and out like a picture; no +/- buttons on the screen
+        webView.settings.setSupportZoom(true)
+        webView.settings.builtInZoomControls = true
+        webView.settings.displayZoomControls = false
         WebView.setWebContentsDebuggingEnabled((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
