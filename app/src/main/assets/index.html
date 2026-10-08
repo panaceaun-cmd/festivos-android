@@ -113,6 +113,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 :root[data-theme="dark"] .cal-legend .lr{box-shadow:0 0 0 1px rgba(255,255,255,.55);}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cal-legend .lr{box-shadow:0 0 0 1px rgba(255,255,255,.55);} }
 .cal-legend .ls{width:16px; height:16px; border-radius:4px;}
+.cal-legend .lt{width:16px; height:16px; border-radius:4px; box-sizing:border-box; border:2px solid var(--ink); background:var(--card);}
 .day.closed-risk::before{
   content:''; position:absolute; inset:2px; border-radius:50%;
   border:3px solid #000; pointer-events:none; z-index:1;
@@ -303,9 +304,9 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .sec-note button{margin-top:8px; padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--ink); font-weight:600; cursor:pointer;}
 
 /* black section square must stay visible in dark mode */
-/* "tiendas cerradas": the same filled square as the other sections; a light edge keeps the black one visible in dark mode */
-:root[data-theme="dark"] .secbtn[data-sec="super"] .sq, :root[data-theme="dark"] .sec-head.black .sq{box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 0 0 1px rgba(255,255,255,.6);}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .secbtn[data-sec="super"] .sq, :root:not([data-theme="light"]) .sec-head.black .sq{box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 0 0 1px rgba(255,255,255,.6);} }
+/* "tiendas cerradas": black circle on white with a black check, like the calendar marker */
+.secbtn[data-sec="super"] .sq, .sec-head.black .sq{border-radius:50%; background:#fff; border:3px solid #000; color:#000; box-shadow:none;}
+.secbtn[data-sec="super"].off .sq{background:#fff; color:transparent; border-style:dashed;}
 .more-btn{width:100%; padding:11px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--ink); font-weight:600; cursor:pointer; margin:4px 0 10px;}
 /* extra cities */
 .xhint{font-size:.82rem; color:var(--muted); margin:6px 0;}
@@ -10771,6 +10772,7 @@ function renderCalendar(){
     it('<i class="ls" style="background:'+tierColor('regional')+'"></i>', ucFirst(t('tier_regional'))),
     it('<i class="ls" style="background:'+tierColor('local')+'"></i>', ucFirst(t('tier_local'))),
     it('<i class="ld" style="background:'+INTL_COLOR+'"></i>', t('leg_intl')),
+    it('<i class="lt"></i>', ucFirst(t('rel_today'))),
   ].join('');
 })();
 function shiftMonth(n){
