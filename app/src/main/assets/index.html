@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
 <title>Calendario Español</title>
 <link rel="manifest" href='data:application/manifest+json,{"name":"Calendario%20Espa%C3%B1ol","short_name":"Festivos","start_url":".","display":"standalone","background_color":"%23c60b1e","theme_color":"%23c60b1e","icons":[]}'>
 <style>
@@ -53,7 +53,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 /* Calendar */
 .cal-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px;}
 .cal-head button{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:0 16px 6px; min-width:58px; height:58px; font-size:2.8rem; line-height:1; font-weight:300; color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center;}
-#calGrid{touch-action:pan-y;}
+#calGrid{touch-action:pan-y pinch-zoom;}
 /* the month (arrows + weekdays + up to 6 weeks) always fits in the window height */
 #monthView{max-width:max(300px, calc((100vh - 180px) * 7 / 6 + 24px)); max-width:max(300px, calc((100dvh - 180px) * 7 / 6 + 24px)); margin:0 auto;}
 .cal-tools{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
@@ -229,7 +229,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 @keyframes remFlash{0%,100%{box-shadow:0 0 0 0 rgba(30,158,69,0)}50%{box-shadow:0 0 0 4px rgba(30,158,69,.85)}}
 .rem-card.flash{animation:remFlash .9s ease-in-out 3; border-color:#1e9e45;}
 /* ---------- Section buttons (top menu: Nacional / Regional / Local / Cumpleaños / Tiendas cerradas) ---------- */
-.secbar{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:14px;}
+.secbar{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr; gap:8px; margin-bottom:14px;}
 .secbtn{
   display:flex; align-items:center; gap:10px; min-height:52px; padding:8px 10px 8px 8px;
   background:var(--card); color:var(--ink); border:1px solid var(--border); border-left:5px solid var(--c);
@@ -246,7 +246,10 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .secbtn .txt{flex:1; min-width:0; display:flex; flex-direction:column;}
 .secbtn .txt b{font-size:.92rem; line-height:1.15;}
 .secbtn .txt small{font-size:.7rem; color:var(--muted); margin-top:2px; line-height:1.25;}
-.secbtn .chev{color:var(--muted); font-size:1.1rem;}
+.secbtn .chev{color:var(--muted); font-size:1rem; margin-inline-start:-4px;}
+/* a bit more room for the titles: smaller square and padding */
+.secbtn{gap:8px; padding:8px 6px 8px 7px;}
+.secbtn .sq{flex-basis:30px; width:30px; height:30px; font-size:1.3rem;}
 
 /* ---------- Section sheet ---------- */
 .sec-head{display:flex; align-items:center; gap:10px; margin:2px 0 12px;}
@@ -300,9 +303,9 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .sec-note button{margin-top:8px; padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--ink); font-weight:600; cursor:pointer;}
 
 /* black section square must stay visible in dark mode */
-/* "tiendas cerradas": black circle on white with a black check, like the calendar marker */
-.secbtn[data-sec="super"] .sq, .sec-head.black .sq{border-radius:50%; background:#fff; border:3px solid #000; color:#000; box-shadow:none;}
-.secbtn[data-sec="super"].off .sq{background:#fff; color:transparent; border-style:dashed;}
+/* "tiendas cerradas": the same filled square as the other sections; a light edge keeps the black one visible in dark mode */
+:root[data-theme="dark"] .secbtn[data-sec="super"] .sq, :root[data-theme="dark"] .sec-head.black .sq{box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 0 0 1px rgba(255,255,255,.6);}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .secbtn[data-sec="super"] .sq, :root:not([data-theme="light"]) .sec-head.black .sq{box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 0 0 1px rgba(255,255,255,.6);} }
 .more-btn{width:100%; padding:11px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--ink); font-weight:600; cursor:pointer; margin:4px 0 10px;}
 /* extra cities */
 .xhint{font-size:.82rem; color:var(--muted); margin:6px 0;}
@@ -10788,12 +10791,16 @@ document.getElementById('nextMonth').onclick = ()=> shiftMonth(1);
     if(x0===null) return;
     const dx = x - x0, dy = y - y0, dt = Date.now() - t0; x0 = null;
     if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)*1.5 || dt > 800) return;
+    // page zoomed in with two fingers: a one-finger move pans the picture, it does not change the month
+    if(window.visualViewport && window.visualViewport.scale > 1.05) return;
     const rtl = document.documentElement.dir === 'rtl';
     shiftMonth((dx < 0) !== rtl ? 1 : -1);
     swallowClick = true; setTimeout(()=> swallowClick = false, 350);
   };
   let swallowClick = false;
-  g.addEventListener('touchstart', e=>{ if(e.touches.length===1) start(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  g.addEventListener('touchstart', e=>{ if(e.touches.length===1) start(e.touches[0].clientX, e.touches[0].clientY); else x0 = null; }, {passive:true});
+  // a second finger = zoom gesture, not a swipe
+  g.addEventListener('touchmove', e=>{ if(e.touches.length>1) x0 = null; }, {passive:true});
   g.addEventListener('touchend', e=>{ const c = e.changedTouches[0]; if(c) end(c.clientX, c.clientY); }, {passive:true});
   g.addEventListener('touchcancel', ()=>{ x0 = null; }, {passive:true});
   // mouse drag (desktop browser) works the same way
@@ -11661,8 +11668,8 @@ const SECTIONS = [
   {id:'regional', label:t('sec_regional'), title:t('sect_regional'), color:'var(--naranja)', ck:'#fff', emoji:'🏛️'},
   {id:'local', label:t('sec_local'), title:t('sect_local'), color:'var(--amarillo)', ck:'#1a1a1a', emoji:'🏘️'},
   {id:'cumple', label:t('sec_cumple'), title:t('sec_cumple'), color:'var(--azul)', ck:'#fff', emoji:'🎂'},
-  {id:'super', label:t('sec_super'), title:t('sec_super'), color:'#000', ck:'#fff', emoji:'🛒', wide:true},
-  {id:'intl', label:t('sec_intl'), title:t('sect_intl'), color:INTL_COLOR, ck:'#2b1a4a', emoji:'🌍', wide:true},
+  {id:'super', label:t('sec_super'), title:t('sec_super'), color:'#000', ck:'#fff', emoji:'🛒'},
+  {id:'intl', label:t('sec_intl'), title:t('sect_intl'), color:INTL_COLOR, ck:'#2b1a4a', emoji:'🌍'},
 ];
 const SEC_DEFAULT = {on:true, time:'09:00', days:1, same:true, sundays:false};
 function getSec(id){ return {...SEC_DEFAULT, ...(((prefs.__sec)||{})[id]||{})}; }
@@ -11841,9 +11848,16 @@ function renderSecBar(){
     b.onkeydown = (e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openSectionSheet(s.id); } };
     bar.appendChild(b);
   });
-  fitLabels(bar.querySelectorAll('.txt b'));
+  fitSecLabels(bar);
 }
-window.addEventListener('resize', ()=>{ const bar = document.getElementById('secBar'); if(bar) fitLabels(bar.querySelectorAll('.txt b')); });
+function fitSecLabels(bar){
+  const labels = bar.querySelectorAll('.txt b');
+  fitLabels(labels);
+  let px = Infinity;
+  labels.forEach(el=>{ px = Math.min(px, parseFloat(getComputedStyle(el).fontSize)); });
+  if(isFinite(px)) labels.forEach(el=>{ el.style.fontSize = px+'px'; el.style.overflowWrap = el.scrollWidth > el.clientWidth + 1 ? '' : 'normal'; });
+}
+window.addEventListener('resize', ()=>{ const bar = document.getElementById('secBar'); if(bar) fitSecLabels(bar); });
 
 // ---------- alarm-style wheel picker ----------
 function buildWheel(el, values, selIdx, onChange){
