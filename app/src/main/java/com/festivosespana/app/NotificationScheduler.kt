@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Build
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -22,6 +23,49 @@ object NotificationScheduler {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun key(holidayId: String, daysBefore: Int) = "$holidayId|$daysBefore"
+
+    /**
+     * Rings at the exact minute. An inexact alarm (setAndAllowWhileIdle) may be postponed by Android to save
+     * battery - a 09:00 reminder arrived at 09:45. Exact alarms need SCHEDULE_EXACT_ALARM (Android 12) or
+     * USE_EXACT_ALARM (Android 13+, calendar apps); if the system still refuses, the inexact alarm is used.
+     */
+    private fun setAlarm(am: AlarmManager, triggerAt: Long, pi: PendingIntent) {
+        var exactAllowed = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            exactAllowed = am.canScheduleExactAlarms()
+        }
+        if (exactAllowed) {
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                return
+            } catch (e: SecurityException) {
+                // permission withdrawn in the system settings: fall back below
+            }
+        }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+    }
+
+    const val ACTION_RESYNC = "com.festivosespana.app.RESYNC"
+
+    /**
+     * Once a day (at night, when the phone is awake anyway) every reminder is re-armed from the saved list with the
+     * phone's current clock and time zone, so the alarms always match the time set in the app.
+     */
+    fun scheduleDailyResync(ctx: Context) {
+        val intent = Intent(ctx, BootReceiver::class.java).setAction(ACTION_RESYNC)
+        val pi = PendingIntent.getBroadcast(
+            ctx, 777001, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val first = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 3)
+            set(Calendar.MINUTE, 30)
+            set(Calendar.SECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+        }
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.setInexactRepeating(AlarmManager.RTC, first.timeInMillis, AlarmManager.INTERVAL_DAY, pi)
+    }
 
     private fun requestCode(holidayId: String, daysBefore: Int): Int =
         key(holidayId, daysBefore).hashCode()
@@ -47,7 +91,7 @@ object NotificationScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
+        setAlarm(am, triggerAt, pi)
 
         // Persist so we can re-arm after a device reboot.
         prefs(ctx).edit()
@@ -141,7 +185,7 @@ object NotificationScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+        setAlarm(am, cal.timeInMillis, pi)
 
         customPrefs(ctx).edit()
             .putString(id, "$title|$note|$finalAnchorISO|$time|$recurrence|$advanceDays")

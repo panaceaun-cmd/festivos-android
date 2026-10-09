@@ -107,6 +107,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // reminders are re-armed every night with the phone's current clock (see NotificationScheduler)
+        NotificationScheduler.scheduleDailyResync(this)
 
         // Android 15+ (targetSdk 35/36) always draws edge-to-edge: the page gets the space between the
         // status bar (red strip, like the page header) and the navigation bar / keyboard.
