@@ -16,6 +16,8 @@ class ReminderReceiver : BroadcastReceiver() {
         val name = intent.getStringExtra("holidayName") ?: "Recordatorio"
         val daysBefore = intent.getIntExtra("daysBefore", 0)
         val note = intent.getStringExtra("note") ?: ""
+        // "Silent mode" of a section: the page marks the alarm id with "~q" -> pop-up only, no sound, no vibration
+        val silent = (intent.getStringExtra("customId") ?: "").endsWith("~q")
 
         val body = when {
             mode == "custom" && note.isNotBlank() -> note
@@ -27,15 +29,15 @@ class ReminderReceiver : BroadcastReceiver() {
         // The channel itself is silent: the app plays the sound chosen in its settings (ReminderSound),
         // so the volume slider and the chosen melody apply. A channel's sound cannot be changed after
         // creation, hence a new channel id; the old one is removed.
-        val channelId = "festivos_reminders_v2"
+        val channelId = if (silent) "festivos_reminders_silent" else "festivos_reminders_v2"
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.deleteNotificationChannel("festivos_reminders")
             val channel = NotificationChannel(
-                channelId, "Recordatorios", NotificationManager.IMPORTANCE_HIGH
+                channelId, if (silent) "Recordatorios silenciosos" else "Recordatorios", NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 setSound(null, null)
-                enableVibration(true)
+                enableVibration(!silent)
             }
             nm.createNotificationChannel(channel)
         }
@@ -63,13 +65,16 @@ class ReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            // no setSilent(): it would also stop the pop-up; the silent channel already has no sound and no vibration
             .build()
 
         NotificationManagerCompat.from(context).notify(notifId, notification)
 
         // Play the reminder sound; goAsync keeps the receiver alive until playback ends (max 8 s).
-        val pending = goAsync()
-        ReminderSound.play(context.applicationContext) { pending.finish() }
+        if (!silent) {
+            val pending = goAsync()
+            ReminderSound.play(context.applicationContext) { pending.finish() }
+        }
 
         if (mode == "custom") {
             val customId = intent.getStringExtra("customId") ?: return
