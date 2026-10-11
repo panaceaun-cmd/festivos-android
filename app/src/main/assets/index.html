@@ -286,6 +286,9 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .wheels .colon{align-self:center; font-size:1.6rem; font-weight:800; margin-top:14px;}
 .wheels .gap{width:10px;}
 .alarm-sum{text-align:center; font-size:.85rem; margin-top:10px; font-weight:600;}
+.silent-row{display:flex; align-items:center; gap:10px; padding:10px 14px; margin:-4px 0 12px; border:1px solid var(--border); border-radius:12px; background:var(--card); font-size:.88rem; cursor:pointer;}
+.silent-row input{flex:0 0 auto; width:20px; height:20px; accent-color:var(--rojo);}
+.silent-row span{overflow-wrap:anywhere;}
 .alarm .opt{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:.85rem; cursor:pointer;}
 .alarm .opt input{width:20px; height:20px; accent-color:var(--rojo);}
 .sec-list-title{margin:16px 0 8px; font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); font-weight:700;}
@@ -1071,6 +1074,9 @@ function profOnDay(iso){
   }
   return _profByYear.get(y).get(iso) || [];
 }
+// silent-mode checkbox text, merged into the main dictionary
+const SILENT_I18N = {"es":{"sec_silent":"Modo silencioso: solo aparece el aviso, sin sonido"},"ca":{"sec_silent":"Mode silenciós: només apareix l’avís, sense so"},"gl":{"sec_silent":"Modo silencioso: só aparece o aviso, sen son"},"eu":{"sec_silent":"Isilik modua: oharra bakarrik agertzen da, soinurik gabe"},"en":{"sec_silent":"Silent mode: only the reminder pops up, no sound"},"fr":{"sec_silent":"Mode silencieux : seule la notification s’affiche, sans son"},"de":{"sec_silent":"Lautlos: nur die Erinnerung wird angezeigt, ohne Ton"},"it":{"sec_silent":"Modalità silenziosa: compare solo il promemoria, senza suono"},"pt":{"sec_silent":"Modo silencioso: só aparece o aviso, sem som"},"ro":{"sec_silent":"Mod silențios: apare doar memento-ul, fără sunet"},"ru":{"sec_silent":"Беззвучный режим: только окно напоминания, без звука"},"uk":{"sec_silent":"Беззвучний режим: лише вікно нагадування, без звуку"},"pl":{"sec_silent":"Tryb cichy: tylko okno przypomnienia, bez dźwięku"},"nl":{"sec_silent":"Stille modus: alleen de herinnering verschijnt, zonder geluid"},"ar":{"sec_silent":"الوضع الصامت: تظهر نافذة التذكير فقط، بلا صوت"},"zh":{"sec_silent":"静音模式：只弹出提醒，不发出声音"},"hi":{"sec_silent":"मौन मोड: केवल रिमाइंडर दिखेगा, बिना आवाज़"},"ur":{"sec_silent":"خاموش موڈ: صرف یاد دہانی نظر آئے گی، آواز کے بغیر"},"bn":{"sec_silent":"নীরব মোড: শুধু রিমাইন্ডার দেখাবে, শব্দ ছাড়া"},"pa":{"sec_silent":"ਚੁੱਪ ਮੋਡ: ਸਿਰਫ਼ ਯਾਦ-ਦਹਾਨੀ ਦਿਖੇਗੀ, ਬਿਨਾਂ ਆਵਾਜ਼"},"tr":{"sec_silent":"Sessiz mod: yalnızca hatırlatma görünür, ses çalmaz"},"bg":{"sec_silent":"Безшумен режим: само прозорец с напомняне, без звук"},"cs":{"sec_silent":"Tichý režim: jen okno s připomínkou, bez zvuku"},"sk":{"sec_silent":"Tichý režim: len okno s pripomienkou, bez zvuku"},"hu":{"sec_silent":"Néma mód: csak az emlékeztető jelenik meg, hang nélkül"},"el":{"sec_silent":"Αθόρυβη λειτουργία: εμφανίζεται μόνο η υπενθύμιση, χωρίς ήχο"},"sv":{"sec_silent":"Tyst läge: bara påminnelsen visas, utan ljud"},"da":{"sec_silent":"Lydløs tilstand: kun påmindelsen vises, uden lyd"},"nb":{"sec_silent":"Lydløs modus: bare påminnelsen vises, uten lyd"},"fi":{"sec_silent":"Äänetön tila: vain muistutus näkyy, ilman ääntä"},"et":{"sec_silent":"Hääletu režiim: kuvatakse ainult meeldetuletus, ilma helita"},"lv":{"sec_silent":"Klusais režīms: parādās tikai atgādinājums, bez skaņas"},"lt":{"sec_silent":"Tylusis režimas: rodomas tik priminimas, be garso"},"sl":{"sec_silent":"Tihi način: prikaže se samo opomnik, brez zvoka"},"hr":{"sec_silent":"Tihi način: prikazuje se samo podsjetnik, bez zvuka"},"sr":{"sec_silent":"Нечујни режим: приказује се само подсетник, без звука"},"sq":{"sec_silent":"Modaliteti i heshtur: shfaqet vetëm kujtesa, pa zë"},"ka":{"sec_silent":"უხმო რეჟიმი: ჩნდება მხოლოდ შეხსენება, ხმის გარეშე"},"hy":{"sec_silent":"Անձայն ռեժիմ՝ հայտնվում է միայն հիշեցումը, առանց ձայնի"},"fa":{"sec_silent":"حالت بی‌صدا: فقط پنجره یادآوری نمایش داده می‌شود، بدون صدا"},"he":{"sec_silent":"מצב שקט: מופיעה רק התזכורת, ללא צליל"},"ja":{"sec_silent":"サイレントモード：リマインダーの表示のみ、音は鳴りません"},"ko":{"sec_silent":"무음 모드: 알림 창만 표시되고 소리는 나지 않습니다"},"vi":{"sec_silent":"Chế độ im lặng: chỉ hiện lời nhắc, không có âm thanh"},"th":{"sec_silent":"โหมดเงียบ: แสดงเฉพาะการแจ้งเตือน ไม่มีเสียง"},"id":{"sec_silent":"Mode senyap: hanya pengingat yang muncul, tanpa suara"},"ms":{"sec_silent":"Mod senyap: hanya peringatan dipaparkan, tanpa bunyi"},"tl":{"sec_silent":"Silent mode: lalabas lang ang paalala, walang tunog"},"sw":{"sec_silent":"Hali ya kimya: kikumbusho kinaonekana tu, bila sauti"},"az":{"sec_silent":"Səssiz rejim: yalnız xatırlatma görünür, səssiz"}};
+Object.keys(SILENT_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, SILENT_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -11702,7 +11708,10 @@ const SECTIONS = [
   {id:'super', label:t('sec_super'), title:t('sec_super'), color:'#000', ck:'#fff', emoji:'🛒'},
   {id:'intl', label:t('sec_intl'), title:t('sect_intl'), color:INTL_COLOR, ck:'#2b1a4a', emoji:'🌍'},
 ];
-const SEC_DEFAULT = {on:true, time:'09:00', days:1, same:true, sundays:false};
+const SEC_DEFAULT = {on:true, time:'09:00', days:1, same:true, sundays:false, silent:false};
+// silent reminders carry this marker at the end of their id (read by the Android, iPhone and Windows apps)
+const SILENT_MARK = '~q';
+const bellOf = st=> st.silent ? '🔇' : '🔔';
 function getSec(id){ return {...SEC_DEFAULT, ...(((prefs.__sec)||{})[id]||{})}; }
 function setSec(id, patch){ prefs.__sec = prefs.__sec || {}; prefs.__sec[id] = {...getSec(id), ...patch}; savePrefs(); }
 function secDef(id){ return SECTIONS.find(s=>s.id===id); }
@@ -11721,7 +11730,7 @@ function secBtnSummary(st){
   // compact text for the top buttons: time first so it is always visible
   if(!st.on) return '🔕 '+t('sum_off');
   const p = secParts(st);
-  return p ? '🔔 '+st.time+' · '+p : '🔔 '+t('sum_none');
+  return p ? bellOf(st)+' '+st.time+' · '+p : bellOf(st)+' '+t('sum_none');
 }
 function cap(x){ return x ? ucFirst(x) : x; }
 function relDays(n){ return n===0 ? t('rel_today') : n===1 ? t('rel_tomorrow') : n>0 ? t('rel_in',{n}) : t('rel_ago',{n:-n}); }
@@ -11824,6 +11833,7 @@ function plannedAlarms(sec){
   }
   const trig = a=>{ const d = new Date(a.date+'T00:00:00'); d.setDate(d.getDate()-a.adv); return isoOf(d); };
   out.sort((a,b)=> (a.recurrence==='weekly'?-1:0) - (b.recurrence==='weekly'?-1:0) || trig(a).localeCompare(trig(b)));
+  if(st.silent) out.forEach(a=>{ a.id += SILENT_MARK; a.silent = true; });
   return out.slice(0, sec==='intl' ? 60 : MAX_ALARMS_PER_SECTION);
 }
 function syncSection(sec){
@@ -11853,7 +11863,7 @@ function checkSectionReminders(){
       if(isoOf(target)!==today || hhmm < a.time) return;
       const k = 'secfired_'+a.id+'_'+today;
       try{ if(localStorage.getItem(k)) return; localStorage.setItem(k,'1'); }catch(e){}
-      new Notification(a.title, {body:a.note});
+      new Notification(a.title, {body:a.note, silent:!!a.silent});
     }));
   }catch(e){}
 }
@@ -11886,7 +11896,8 @@ function fitSecLabels(bar){
   fitLabels(labels);
   let px = Infinity;
   labels.forEach(el=>{ px = Math.min(px, parseFloat(getComputedStyle(el).fontSize)); });
-  if(isFinite(px)) labels.forEach(el=>{ el.style.fontSize = px+'px'; el.style.overflowWrap = el.scrollWidth > el.clientWidth + 1 ? '' : 'normal'; });
+  // words stay whole; only a word wider than the button (even at this size) may be split
+  if(isFinite(px)) labels.forEach(el=>{ el.style.fontSize = px+'px'; el.style.overflowWrap = 'normal'; if(el.scrollWidth > el.clientWidth + 1) el.style.overflowWrap = ''; });
 }
 window.addEventListener('resize', ()=>{ const bar = document.getElementById('secBar'); if(bar) fitSecLabels(bar); });
 
@@ -11920,6 +11931,7 @@ function openSectionSheet(sec){
     <div class="sec-head${sec==='super'?' black':''}" style="--c:${s.color}"><div class="sq"></div><h2>${s.emoji} ${s.title}</h2></div>
     <label class="switch-row" style="--c:${s.color}">${t('sec_switch')}
       <span class="switch"><input type="checkbox" id="secOn" ${st.on?'checked':''}><span></span></span></label>
+    <label class="silent-row"><input type="checkbox" id="secSilent" ${st.silent?'checked':''}> <span>🔇 ${esc(t('sec_silent'))}</span></label>
     <div class="alarm ${st.on?'':'disabled'}" id="alarmBox" style="--c:${s.color}">
       <div class="wheels">
         <div class="wheel-col"><div class="wl">${t('w_hour')}</div><div class="wheel-frame"><div class="wheel" id="wH"></div></div></div>
@@ -11938,7 +11950,7 @@ function openSectionSheet(sec){
 
   const refresh = (toast)=>{
     const cur = getSec(sec);
-    document.getElementById('alarmSum').textContent = '🔔 ' + secSummary(cur);
+    document.getElementById('alarmSum').textContent = bellOf(cur)+' ' + secSummary(cur);
     document.getElementById('alarmBox').classList.toggle('disabled', !cur.on);
     renderSecBar(); renderSecList(sec);
     clearTimeout(secSyncTimer);
@@ -11950,8 +11962,9 @@ function openSectionSheet(sec){
   buildWheel(document.getElementById('wD'), days, st.days, i=>{ setSec(sec,{days:i}); refresh(true); });
   document.getElementById('secOn').onchange = e=>{ setSec(sec,{on:e.target.checked}); refresh(true); };
   document.getElementById('secSame').onchange = e=>{ setSec(sec,{same:e.target.checked}); refresh(true); };
+  document.getElementById('secSilent').onchange = e=>{ setSec(sec,{silent:e.target.checked}); refresh(true); };
   const sun = document.getElementById('secSun'); if(sun) sun.onchange = e=>{ setSec(sec,{sundays:e.target.checked}); refresh(true); };
-  document.getElementById('alarmSum').textContent = '🔔 ' + secSummary(st);
+  document.getElementById('alarmSum').textContent = bellOf(st)+' ' + secSummary(st);
   renderSecList(sec);
 }
 
