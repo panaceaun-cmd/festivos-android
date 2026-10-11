@@ -348,7 +348,8 @@ fn main() {
     const all = alarms();
     const due = C.dueAlarms(all, new Date(Math.max(last + 1, now - MAX_LATE_MS)), new Date(now), MAX_LATE_MS);
     LS.set('__win_lastCheck', now);
-    if (due.length) playSound();
+    // ids ending in "~q" come from a section in silent mode: pop-up only, no sound
+    if (due.some(d => !String(d.id).endsWith('~q'))) playSound();
     for (const d of due) openPopup(popupTexts(d));
     // one-off reminders that are over are forgotten
     let changed = false;
