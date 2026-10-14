@@ -37,6 +37,7 @@ header{
 }
 header h1{margin:0 0 4px; font-size:1.4rem;}
 header p{margin:0; opacity:.85; font-size:.85rem;}
+.voice-top{max-width:720px; margin:0 auto; padding:10px 16px; background:var(--bg);}
 nav.tabs{
   display:flex; background:var(--card); border-bottom:1px solid var(--border);
   position:sticky; top:0; z-index:5; overflow-x:auto;
@@ -447,6 +448,9 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
   </div>
 </header>
 
+<div class="voice-top">
+    <button id="voiceBtn" style="width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#1ec25a,#137a33);color:#fff;font-weight:700;font-size:.95rem;cursor:pointer;margin:0;box-shadow:0 2px 8px rgba(19,122,51,.35);display:flex;align-items:center;justify-content:center;gap:8px;" data-i18n="voice_btn"></button>
+</div>
 <nav class="tabs">
   <button data-tab="calendario" class="active" data-i18n="tab_cal"></button>
   <button data-tab="lista" data-i18n="tab_list"></button>
@@ -507,7 +511,6 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
   </section>
 
   <section id="mios" class="view">
-    <button id="voiceBtn" style="width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--rojo),#8f0817);color:#fff;font-weight:700;font-size:.95rem;cursor:pointer;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px;" data-i18n="voice_btn"></button>
     <p class="xhint" id="voiceNote" data-i18n="voice_note" style="margin-top:-6px;"></p>
     <button id="addReminderBtn" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;margin-bottom:16px;" data-i18n="add_manual"></button>
     <div id="remindersWrap"></div>
