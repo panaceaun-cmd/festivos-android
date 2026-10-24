@@ -58,8 +58,86 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 /* the month (arrows + weekdays + up to 6 weeks) always fits in the window height */
 #monthView{max-width:max(300px, calc((100vh - 180px) * 7 / 6 + 24px)); max-width:max(300px, calc((100dvh - 180px) * 7 / 6 + 24px)); margin:0 auto;}
 .cal-tools{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
-#yearBtn{margin-inline-start:auto; padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--ink); cursor:pointer; font-size:.8rem; font-weight:600; white-space:nowrap;}
-#yearBtn:hover, #contactsBtn:hover{border-color:var(--rojo);}
+.vsw{display:flex; gap:6px; flex-wrap:wrap; flex:1 1 auto; justify-content:flex-end; margin-inline-start:auto;}
+.vsw button{flex:1 1 auto; padding:8px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--ink); cursor:pointer; font-size:.8rem; font-weight:600; white-space:nowrap;}
+.vsw button.on{border-color:var(--rojo); color:var(--rojo); box-shadow:inset 0 0 0 1px var(--rojo);}
+.vsw button:hover, #contactsBtn:hover{border-color:var(--rojo);}
+/* planning */
+.plrow{display:flex; gap:10px; align-items:center; margin:8px 0;}
+.plrow input[type=checkbox]{width:24px; height:24px; accent-color:var(--rojo); flex:0 0 auto; cursor:pointer;}
+#planBtn{flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--ink); cursor:pointer; font-size:.85rem; font-weight:700;}
+#planBtn.on{background:var(--rojo); border-color:var(--rojo); color:#fff;}
+.plbar{border:1px dashed var(--border); border-radius:12px; padding:8px; margin-bottom:8px; background:var(--card);}
+.plbar[hidden]{display:none;}
+.plbar .lanes{display:flex; gap:6px; margin-bottom:8px;}
+.plbar .lanes button{flex:1; padding:7px 6px; border-radius:9px; border:1px solid var(--border); background:var(--bg); color:var(--ink); cursor:pointer; font-size:.75rem; font-weight:600;}
+.plbar .lanes button.sel{border-color:var(--rojo); color:var(--rojo); box-shadow:inset 0 0 0 1px var(--rojo);}
+.drawing{user-select:none; -webkit-user-select:none; cursor:crosshair;}
+#calGrid.drawing, #yearGrid.drawing{touch-action:none;}
+.yd.pls-y{box-shadow:inset 0 0 0 2px var(--pc); background:color-mix(in srgb, var(--pc) 40%, transparent);}
+.lr.pls-r{outline:2px solid var(--pc); outline-offset:-2px; background:color-mix(in srgb, var(--pc) 30%, transparent);}
+.plSelHour{position:absolute; inset-inline:52px 6px; z-index:5; pointer-events:none; border:2px solid var(--pc); border-radius:7px; background:color-mix(in srgb, var(--pc) 35%, transparent);}
+.pl-ev.planev{border:1.5px dashed rgba(255,255,255,.95);}
+.pst{position:absolute; height:11px; z-index:2; box-sizing:border-box; cursor:pointer;}
+.pst.t{top:0;} .pst.b{bottom:0;}
+.pstx{text-align:start; position:absolute; inset-inline-start:3px; line-height:11px; height:11px; font-size:7.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; z-index:4;}
+.pstx.t{top:0;} .pstx.b{bottom:0;}
+.day.pls-t, .day.pls-b{box-shadow:inset 0 0 0 2px var(--pc);}
+.day.pls-t::after, .day.pls-b::after{content:''; position:absolute; inset-inline:0; height:11px; background:var(--pc); opacity:.85; z-index:2; border-radius:4px;}
+.day.pls-t::after{top:0;} .day.pls-b::after{bottom:0;}
+.yd u{position:absolute; inset-inline:0; height:max(2px, calc(var(--yc) * .16)); z-index:2; text-decoration:none;}
+.yd u.t{top:0;} .yd u.b{bottom:0;}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.pdr{display:grid; grid-template-columns:minmax(64px,.7fr) 1.3fr; gap:2px 10px; align-items:center; margin-bottom:8px;}
+.pdr label{margin:0 !important; font-size:.85rem !important; color:var(--ink) !important;}
+.pdr .pdc{grid-column:1/-1; font-size:.74rem; color:var(--muted); font-variant-numeric:tabular-nums;}
+.pl-segs{display:flex; flex-wrap:wrap; gap:6px;}
+.pl-segs span{padding:4px 9px; border-radius:8px; background:var(--bg); border:1px solid var(--border); font-size:.78rem; font-variant-numeric:tabular-nums;}
+.pl-avg{font-size:.78rem; color:var(--muted); line-height:1.5; margin:6px 0 0; font-variant-numeric:tabular-nums;}
+.pl-ext{width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--ink); font-weight:600; font-size:.85rem; cursor:pointer; margin-top:8px;}
+/* week list: the month as rows of days with short reminder texts */
+#listView{max-width:760px; margin:0 auto;}
+#listView .cal-head{max-width:560px; margin-inline:auto;}
+.lcols{display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;}
+.lmt{font-weight:700; font-size:.9rem; text-align:center; margin:2px 0 4px;}
+.lr{display:flex; align-items:center; gap:6px; min-height:30px; padding:2px 8px; border-bottom:1px solid var(--border); cursor:pointer; font-size:.8rem;}
+.lr:hover{background:var(--card);}
+.lr.sa{background:rgba(124,92,255,.10);}
+.lr.su{background:rgba(200,16,46,.10);}
+.lr.today{outline:2px solid var(--ink); outline-offset:-2px; border-radius:6px;}
+.lr .ln{flex:0 0 auto; width:1.8em; text-align:end; font-weight:700; font-variant-numeric:tabular-nums;}
+.lr .lw{flex:0 0 auto; width:1.5em; text-align:center; font-size:.72rem; color:var(--muted);}
+.lr .lt{flex:1; min-width:0; display:flex; align-items:center; gap:4px; overflow:hidden;}
+.lr .li{flex:0 1 auto; min-width:2.5em; max-width:100%; padding:1px 6px; border-radius:5px; font-size:.72rem; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.lr .li.b, .lr .li.n{background:none; color:var(--muted); padding-inline:2px;}
+/* day planner */
+#dayView{max-width:720px; margin:0 auto;}
+.pl-bar{display:flex; align-items:center; gap:8px; margin:6px 0 8px;}
+.pl-bar h2{flex:1; margin:0; text-align:center; font-size:1rem;}
+.pl-nav{background:var(--card); border:1px solid var(--border); border-radius:12px; width:46px; height:46px; font-size:2rem; line-height:1; font-weight:300; color:var(--ink); cursor:pointer; padding:0 0 4px;}
+.pl-today{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 12px; font-size:.8rem; font-weight:600; color:var(--ink); cursor:pointer;}
+.pl-allday{display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:6px;}
+.pl-allday:empty{display:none;}
+.pl-ad-l{font-size:.72rem; color:var(--muted); margin-inline-end:4px;}
+.pl-ad{padding:2px 8px; border-radius:6px; font-size:.75rem; cursor:pointer;}
+.pl-scroll{height:calc(100vh - 330px); height:calc(100dvh - 330px); min-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:12px; background:var(--card); touch-action:pan-y pinch-zoom;}
+.pl-grid{position:relative; cursor:pointer;}
+.pl-h{position:absolute; inset-inline:0; height:0;}
+.pl-h::before{content:''; position:absolute; inset-inline-start:50px; inset-inline-end:0; top:0; border-top:1px solid var(--border);}
+.pl-h span{position:absolute; inset-inline-start:6px; top:2px; font-size:.7rem; color:var(--muted); font-variant-numeric:tabular-nums;}
+.pl-evs{position:absolute; top:0; bottom:0; inset-inline-start:54px; inset-inline-end:6px;}
+.pl-ev{position:absolute; box-sizing:border-box; border-radius:7px; padding:2px 6px; font-size:.75rem; line-height:1.2; overflow:hidden; cursor:pointer; border:1px solid rgba(255,255,255,.85);}
+.pl-ev b{display:block; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.pl-ev.tall b{white-space:normal;}
+.pl-ev small{display:block; opacity:.9; font-size:.68rem; font-variant-numeric:tabular-nums;}
+.pl-now{position:absolute; inset-inline-start:46px; inset-inline-end:0; height:2px; background:#e53935; z-index:3; pointer-events:none;}
+.pl-now::before{content:''; position:absolute; inset-inline-start:-4px; top:-3px; width:8px; height:8px; border-radius:50%; background:#e53935;}
+/* colour + duration in the reminder form */
+.swatches{display:flex; flex-wrap:wrap; gap:10px;}
+.sw{position:relative; width:32px; height:32px; padding:0; border-radius:50%; border:2px solid transparent; background:var(--sw); cursor:pointer;}
+.sw.sel{border-color:var(--ink);}
+.sw.sel::after{content:'✓'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:.9rem; text-shadow:0 0 3px rgba(0,0,0,.6);}
+.dur-end{margin:4px 2px 0; font-size:.8rem; color:var(--muted); font-variant-numeric:tabular-nums;}
 /* year: 12 small months, sized by script (--yc = one day) so all fit on the screen */
 #yearView{position:relative; left:50%; transform:translateX(-50%); max-width:none;}
 [dir=rtl] #yearView{left:auto; right:50%; transform:translateX(50%);}
@@ -425,6 +503,16 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 html[lang=ka] *, :lang(ka){text-transform:none !important;}
 .rem-alarm{margin-top:4px; padding:10px 6px 6px;}
 /* reminder sound block (Ajustes) */
+.th-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px;}
+.th-row button{padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--ink); font-weight:600; cursor:pointer; font-size:.85rem; font-family:inherit;}
+#themeDark.on{background:var(--rojo); border-color:var(--rojo); color:#fff;}
+#bgPick{width:46px; height:38px; padding:2px; border-radius:10px; border:1px solid var(--border); background:var(--bg); cursor:pointer;}
+.th-sw{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+.th-sw button{width:30px; height:30px; padding:0; border-radius:50%; border:2px solid var(--border); background:var(--c); cursor:pointer;}
+.th-sw button.sel{border-color:var(--ink); box-shadow:0 0 0 2px var(--card);}
+.sync-box{border:1px solid var(--border); border-radius:14px; padding:12px; background:var(--card);}
+.sync-btns{display:flex; flex-wrap:wrap; gap:8px;}
+.sync-btns button{padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--ink); font-weight:600; cursor:pointer; font-size:.85rem; font-family:inherit;}
 .snd-box{border:1px solid var(--border); border-radius:14px; padding:12px; background:var(--card);}
 .snd-cur{font-weight:700; margin-bottom:10px; overflow-wrap:anywhere;}
 .snd-btns{display:flex; flex-wrap:wrap; gap:8px;}
@@ -463,7 +551,21 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
     <div class="secbar" id="secBar" ></div>
     <div class="cal-tools">
     <button id="contactsBtn" style="display:none; padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;font-size:.8rem;" data-i18n="contacts_import"></button>
-    <button id="yearBtn" type="button"></button>
+    <div class="vsw" id="viewSw">
+      <button type="button" data-v="month"></button>
+      <button type="button" id="yearBtn" data-v="year"></button>
+      <button type="button" data-v="list"></button>
+      <button type="button" data-v="day"></button>
+    </div>
+    </div>
+    <div class="plrow">
+      <input type="checkbox" id="planShow" checked>
+      <button type="button" id="planBtn"></button>
+    </div>
+    <div class="plbar" id="plBar" hidden>
+      <div class="lanes" id="plLanes"><button type="button" data-l="0"></button><button type="button" data-l="1"></button></div>
+      <div class="swatches" id="plBarSw"></div>
+      <p class="xhint" id="plBarHint"></p>
     </div>
     <div id="monthView">
     <div class="cal-head">
@@ -482,6 +584,25 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
       </div>
       <div class="ygrid" id="yearGrid"></div>
       <p class="xhint" id="yearNote" style="text-align:center;margin-top:8px;"></p>
+    </div>
+    <div id="listView" hidden>
+      <div class="cal-head">
+        <button id="prevList" aria-label="‹">‹</button>
+        <h2 id="listLabel"></h2>
+        <button id="nextList" aria-label="›">›</button>
+      </div>
+      <div class="lcols" id="listCols"></div>
+    </div>
+    <div id="dayView" hidden>
+      <div class="pl-bar">
+        <button type="button" class="pl-nav" id="plPrev" aria-label="‹">‹</button>
+        <h2 id="plLabel"></h2>
+        <button type="button" class="pl-today" id="plToday"></button>
+        <button type="button" class="pl-nav" id="plNext" aria-label="›">›</button>
+      </div>
+      <div class="pl-allday" id="plAllday"></div>
+      <div class="pl-scroll" id="plScroll"><div class="pl-grid" id="plGrid"></div></div>
+      <p class="xhint" id="plHint" style="text-align:center;margin-top:8px;"></p>
     </div>
     <div class="cal-legend" id="calLegend"></div>
   </section>
@@ -551,6 +672,31 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
     <div class="field"><input type="text" id="extraSearch" data-i18n-ph="extra_search" autocomplete="off"></div>
     <div class="extra-actions"><button id="extraAllBtn"></button><button id="extraNoneBtn" data-i18n="extra_clear"></button></div>
     <div id="extraList"></div>
+      <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;">🔄 <span data-i18n="sy_title"></span></h4>
+    <div class="sync-box" id="syncBox">
+      <p style="font-size:.82rem;color:var(--muted);line-height:1.45;margin:0 0 10px;" data-i18n="sy_hint"></p>
+      <div class="sync-btns">
+        <button id="syncExport">📤 <span data-i18n="sy_make"></span></button>
+        <button id="syncLoad">📥 <span data-i18n="sy_load"></span></button>
+      </div>
+      <input type="file" id="syncFile" accept=".json,.txt,application/json,text/plain" hidden>
+      <label style="display:block;font-size:.78rem;color:var(--muted);margin:12px 0 4px;font-weight:600;" for="syncCode" data-i18n="sy_code"></label>
+      <textarea id="syncCode" rows="3" spellcheck="false" style="width:100%;box-sizing:border-box;font-size:.72rem;font-family:monospace;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--ink);"></textarea>
+      <div class="sync-btns" style="margin-top:8px;">
+        <button id="syncCopy">📋 <span data-i18n="sy_copy"></span></button>
+        <button id="syncApply">✅ <span data-i18n="sy_apply"></span></button>
+      </div>
+    </div>
+      <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;">🎨 <span data-i18n="th_title"></span></h4>
+    <div class="sync-box" id="themeBox">
+      <div class="th-row">
+        <button id="themeDark" type="button">🌙 <span data-i18n="th_dark"></span></button>
+        <label for="bgPick" style="font-size:.85rem;font-weight:600;" data-i18n="th_bg"></label>
+        <input type="color" id="bgPick" value="#faf9f7">
+        <button id="bgReset" type="button">↺ <span data-i18n="th_reset"></span></button>
+      </div>
+      <div class="th-sw" id="bgSw"></div>
+    </div>
   </section>
 </main>
 
@@ -1080,6 +1226,23 @@ function profOnDay(iso){
 // silent-mode checkbox text, merged into the main dictionary
 const SILENT_I18N = {"es":{"sec_silent":"Modo silencioso: solo aparece el aviso, sin sonido"},"ca":{"sec_silent":"Mode silenciós: només apareix l’avís, sense so"},"gl":{"sec_silent":"Modo silencioso: só aparece o aviso, sen son"},"eu":{"sec_silent":"Isilik modua: oharra bakarrik agertzen da, soinurik gabe"},"en":{"sec_silent":"Silent mode: only the reminder pops up, no sound"},"fr":{"sec_silent":"Mode silencieux : seule la notification s’affiche, sans son"},"de":{"sec_silent":"Lautlos: nur die Erinnerung wird angezeigt, ohne Ton"},"it":{"sec_silent":"Modalità silenziosa: compare solo il promemoria, senza suono"},"pt":{"sec_silent":"Modo silencioso: só aparece o aviso, sem som"},"ro":{"sec_silent":"Mod silențios: apare doar memento-ul, fără sunet"},"ru":{"sec_silent":"Беззвучный режим: только окно напоминания, без звука"},"uk":{"sec_silent":"Беззвучний режим: лише вікно нагадування, без звуку"},"pl":{"sec_silent":"Tryb cichy: tylko okno przypomnienia, bez dźwięku"},"nl":{"sec_silent":"Stille modus: alleen de herinnering verschijnt, zonder geluid"},"ar":{"sec_silent":"الوضع الصامت: تظهر نافذة التذكير فقط، بلا صوت"},"zh":{"sec_silent":"静音模式：只弹出提醒，不发出声音"},"hi":{"sec_silent":"मौन मोड: केवल रिमाइंडर दिखेगा, बिना आवाज़"},"ur":{"sec_silent":"خاموش موڈ: صرف یاد دہانی نظر آئے گی، آواز کے بغیر"},"bn":{"sec_silent":"নীরব মোড: শুধু রিমাইন্ডার দেখাবে, শব্দ ছাড়া"},"pa":{"sec_silent":"ਚੁੱਪ ਮੋਡ: ਸਿਰਫ਼ ਯਾਦ-ਦਹਾਨੀ ਦਿਖੇਗੀ, ਬਿਨਾਂ ਆਵਾਜ਼"},"tr":{"sec_silent":"Sessiz mod: yalnızca hatırlatma görünür, ses çalmaz"},"bg":{"sec_silent":"Безшумен режим: само прозорец с напомняне, без звук"},"cs":{"sec_silent":"Tichý režim: jen okno s připomínkou, bez zvuku"},"sk":{"sec_silent":"Tichý režim: len okno s pripomienkou, bez zvuku"},"hu":{"sec_silent":"Néma mód: csak az emlékeztető jelenik meg, hang nélkül"},"el":{"sec_silent":"Αθόρυβη λειτουργία: εμφανίζεται μόνο η υπενθύμιση, χωρίς ήχο"},"sv":{"sec_silent":"Tyst läge: bara påminnelsen visas, utan ljud"},"da":{"sec_silent":"Lydløs tilstand: kun påmindelsen vises, uden lyd"},"nb":{"sec_silent":"Lydløs modus: bare påminnelsen vises, uten lyd"},"fi":{"sec_silent":"Äänetön tila: vain muistutus näkyy, ilman ääntä"},"et":{"sec_silent":"Hääletu režiim: kuvatakse ainult meeldetuletus, ilma helita"},"lv":{"sec_silent":"Klusais režīms: parādās tikai atgādinājums, bez skaņas"},"lt":{"sec_silent":"Tylusis režimas: rodomas tik priminimas, be garso"},"sl":{"sec_silent":"Tihi način: prikaže se samo opomnik, brez zvoka"},"hr":{"sec_silent":"Tihi način: prikazuje se samo podsjetnik, bez zvuka"},"sr":{"sec_silent":"Нечујни режим: приказује се само подсетник, без звука"},"sq":{"sec_silent":"Modaliteti i heshtur: shfaqet vetëm kujtesa, pa zë"},"ka":{"sec_silent":"უხმო რეჟიმი: ჩნდება მხოლოდ შეხსენება, ხმის გარეშე"},"hy":{"sec_silent":"Անձայն ռեժիմ՝ հայտնվում է միայն հիշեցումը, առանց ձայնի"},"fa":{"sec_silent":"حالت بی‌صدا: فقط پنجره یادآوری نمایش داده می‌شود، بدون صدا"},"he":{"sec_silent":"מצב שקט: מופיעה רק התזכורת, ללא צליל"},"ja":{"sec_silent":"サイレントモード：リマインダーの表示のみ、音は鳴りません"},"ko":{"sec_silent":"무음 모드: 알림 창만 표시되고 소리는 나지 않습니다"},"vi":{"sec_silent":"Chế độ im lặng: chỉ hiện lời nhắc, không có âm thanh"},"th":{"sec_silent":"โหมดเงียบ: แสดงเฉพาะการแจ้งเตือน ไม่มีเสียง"},"id":{"sec_silent":"Mode senyap: hanya pengingat yang muncul, tanpa suara"},"ms":{"sec_silent":"Mod senyap: hanya peringatan dipaparkan, tanpa bunyi"},"tl":{"sec_silent":"Silent mode: lalabas lang ang paalala, walang tunog"},"sw":{"sec_silent":"Hali ya kimya: kikumbusho kinaonekana tu, bila sauti"},"az":{"sec_silent":"Səssiz rejim: yalnız xatırlatma görünür, səssiz"}};
 Object.keys(SILENT_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, SILENT_I18N[l]); });
+// "Once more" option of the repeat menu
+const AGAIN_I18N = {"ar":{"rec_again":"مرة أخرى"},"az":{"rec_again":"Bir dəfə də"},"bg":{"rec_again":"Още веднъж"},"bn":{"rec_again":"আরও একবার"},"ca":{"rec_again":"Una vegada més"},"cs":{"rec_again":"Ještě jednou"},"da":{"rec_again":"Én gang til"},"de":{"rec_again":"Noch einmal"},"el":{"rec_again":"Άλλη μία φορά"},"en":{"rec_again":"Once more"},"es":{"rec_again":"Una vez más"},"et":{"rec_again":"Veel üks kord"},"eu":{"rec_again":"Beste behin"},"fa":{"rec_again":"یک بار دیگر"},"fi":{"rec_again":"Vielä kerran"},"fr":{"rec_again":"Encore une fois"},"gl":{"rec_again":"Unha vez máis"},"he":{"rec_again":"עוד פעם אחת"},"hi":{"rec_again":"एक बार और"},"hr":{"rec_again":"Još jednom"},"hu":{"rec_again":"Még egyszer"},"hy":{"rec_again":"Եվս մեկ անգամ"},"id":{"rec_again":"Sekali lagi"},"it":{"rec_again":"Ancora una volta"},"ja":{"rec_again":"もう一度"},"ka":{"rec_again":"კიდევ ერთხელ"},"ko":{"rec_again":"한 번 더"},"lt":{"rec_again":"Dar kartą"},"lv":{"rec_again":"Vēl vienu reizi"},"ms":{"rec_again":"Sekali lagi"},"nb":{"rec_again":"Én gang til"},"nl":{"rec_again":"Nog een keer"},"pa":{"rec_again":"ਇੱਕ ਵਾਰ ਹੋਰ"},"pl":{"rec_again":"Jeszcze raz"},"pt":{"rec_again":"Mais uma vez"},"ro":{"rec_again":"Încă o dată"},"ru":{"rec_again":"Ещё один раз"},"sk":{"rec_again":"Ešte raz"},"sl":{"rec_again":"Še enkrat"},"sq":{"rec_again":"Edhe një herë"},"sr":{"rec_again":"Још једном"},"sv":{"rec_again":"En gång till"},"sw":{"rec_again":"Mara moja zaidi"},"th":{"rec_again":"อีกหนึ่งครั้ง"},"tl":{"rec_again":"Isa pang beses"},"tr":{"rec_again":"Bir kez daha"},"uk":{"rec_again":"Ще один раз"},"ur":{"rec_again":"ایک بار اور"},"vi":{"rec_again":"Thêm một lần nữa"},"zh":{"rec_again":"再来一次"}};
+Object.keys(AGAIN_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, AGAIN_I18N[l]); });
+// week list / day planner / colour and duration strings
+const VIEWS_I18N = {"ru":{"vw_week":"Неделя","vw_day":"Планировщик дня","f_dur":"Продолжительность","f_dur_none":"Без продолжительности","f_color":"Цвет","pl_allday":"Весь день","pl_hint":"Нажмите на час, чтобы добавить напоминание"},"es":{"vw_week":"Semana","vw_day":"Planificador del día","f_dur":"Duración","f_dur_none":"Sin duración","f_color":"Color","pl_allday":"Todo el día","pl_hint":"Toca una hora para añadir un recordatorio"},"en":{"vw_week":"Week","vw_day":"Day planner","f_dur":"Duration","f_dur_none":"No duration","f_color":"Color","pl_allday":"All day","pl_hint":"Tap an hour to add a reminder"},"ca":{"vw_week":"Setmana","vw_day":"Planificador del dia","f_dur":"Durada","f_dur_none":"Sense durada","f_color":"Color","pl_allday":"Tot el dia","pl_hint":"Toca una hora per afegir un recordatori"},"gl":{"vw_week":"Semana","vw_day":"Planificador do día","f_dur":"Duración","f_dur_none":"Sen duración","f_color":"Cor","pl_allday":"Todo o día","pl_hint":"Toca unha hora para engadir un recordatorio"},"eu":{"vw_week":"Astea","vw_day":"Eguneko planifikatzailea","f_dur":"Iraupena","f_dur_none":"Iraupenik gabe","f_color":"Kolorea","pl_allday":"Egun osoa","pl_hint":"Sakatu ordu bat gogorarazpena gehitzeko"},"fr":{"vw_week":"Semaine","vw_day":"Planning du jour","f_dur":"Durée","f_dur_none":"Sans durée","f_color":"Couleur","pl_allday":"Toute la journée","pl_hint":"Touchez une heure pour ajouter un rappel"},"de":{"vw_week":"Woche","vw_day":"Tagesplaner","f_dur":"Dauer","f_dur_none":"Ohne Dauer","f_color":"Farbe","pl_allday":"Ganztägig","pl_hint":"Tippe auf eine Stunde, um eine Erinnerung hinzuzufügen"},"it":{"vw_week":"Settimana","vw_day":"Pianificatore del giorno","f_dur":"Durata","f_dur_none":"Senza durata","f_color":"Colore","pl_allday":"Tutto il giorno","pl_hint":"Tocca un’ora per aggiungere un promemoria"},"pt":{"vw_week":"Semana","vw_day":"Planejador do dia","f_dur":"Duração","f_dur_none":"Sem duração","f_color":"Cor","pl_allday":"Dia inteiro","pl_hint":"Toque numa hora para adicionar um lembrete"},"ro":{"vw_week":"Săptămână","vw_day":"Planificator zilnic","f_dur":"Durată","f_dur_none":"Fără durată","f_color":"Culoare","pl_allday":"Toată ziua","pl_hint":"Atinge o oră pentru a adăuga un memento"},"uk":{"vw_week":"Тиждень","vw_day":"Планувальник дня","f_dur":"Тривалість","f_dur_none":"Без тривалості","f_color":"Колір","pl_allday":"Весь день","pl_hint":"Торкніться години, щоб додати нагадування"},"pl":{"vw_week":"Tydzień","vw_day":"Planer dnia","f_dur":"Czas trwania","f_dur_none":"Bez czasu trwania","f_color":"Kolor","pl_allday":"Cały dzień","pl_hint":"Dotknij godziny, aby dodać przypomnienie"},"cs":{"vw_week":"Týden","vw_day":"Denní plánovač","f_dur":"Délka","f_dur_none":"Bez délky","f_color":"Barva","pl_allday":"Celý den","pl_hint":"Klepnutím na hodinu přidáte připomínku"},"sk":{"vw_week":"Týždeň","vw_day":"Denný plánovač","f_dur":"Trvanie","f_dur_none":"Bez trvania","f_color":"Farba","pl_allday":"Celý deň","pl_hint":"Klepnutím na hodinu pridáte pripomienku"},"sl":{"vw_week":"Teden","vw_day":"Dnevni načrtovalnik","f_dur":"Trajanje","f_dur_none":"Brez trajanja","f_color":"Barva","pl_allday":"Ves dan","pl_hint":"Tapnite uro za dodajanje opomnika"},"hr":{"vw_week":"Tjedan","vw_day":"Dnevni planer","f_dur":"Trajanje","f_dur_none":"Bez trajanja","f_color":"Boja","pl_allday":"Cijeli dan","pl_hint":"Dodirnite sat za dodavanje podsjetnika"},"sr":{"vw_week":"Недеља","vw_day":"Дневни планер","f_dur":"Трајање","f_dur_none":"Без трајања","f_color":"Боја","pl_allday":"Цео дан","pl_hint":"Додирните сат да додате подсетник"},"bg":{"vw_week":"Седмица","vw_day":"Дневен планер","f_dur":"Продължителност","f_dur_none":"Без продължителност","f_color":"Цвят","pl_allday":"Цял ден","pl_hint":"Докоснете час, за да добавите напомняне"},"sq":{"vw_week":"Java","vw_day":"Planifikuesi i ditës","f_dur":"Kohëzgjatja","f_dur_none":"Pa kohëzgjatje","f_color":"Ngjyra","pl_allday":"Gjithë ditën","pl_hint":"Prekni një orë për të shtuar një kujtesë"},"el":{"vw_week":"Εβδομάδα","vw_day":"Ημερήσιος προγραμματιστής","f_dur":"Διάρκεια","f_dur_none":"Χωρίς διάρκεια","f_color":"Χρώμα","pl_allday":"Ολοήμερο","pl_hint":"Πατήστε μια ώρα για να προσθέσετε υπενθύμιση"},"tr":{"vw_week":"Hafta","vw_day":"Gün planlayıcı","f_dur":"Süre","f_dur_none":"Süresiz","f_color":"Renk","pl_allday":"Tüm gün","pl_hint":"Hatırlatıcı eklemek için bir saate dokunun"},"az":{"vw_week":"Həftə","vw_day":"Gün planlayıcısı","f_dur":"Müddət","f_dur_none":"Müddətsiz","f_color":"Rəng","pl_allday":"Bütün gün","pl_hint":"Xatırlatma əlavə etmək üçün saata toxunun"},"ka":{"vw_week":"კვირა","vw_day":"დღის დამგეგმავი","f_dur":"ხანგრძლივობა","f_dur_none":"ხანგრძლივობის გარეშე","f_color":"ფერი","pl_allday":"მთელი დღე","pl_hint":"შეეხეთ საათს შეხსენების დასამატებლად"},"hy":{"vw_week":"Շաբաթ","vw_day":"Օրվա պլանավորիչ","f_dur":"Տևողություն","f_dur_none":"Առանց տևողության","f_color":"Գույն","pl_allday":"Ամբողջ օրը","pl_hint":"Հպեք ժամին՝ հիշեցում ավելացնելու համար"},"nl":{"vw_week":"Week","vw_day":"Dagplanner","f_dur":"Duur","f_dur_none":"Zonder duur","f_color":"Kleur","pl_allday":"Hele dag","pl_hint":"Tik op een uur om een herinnering toe te voegen"},"da":{"vw_week":"Uge","vw_day":"Dagsplanlægger","f_dur":"Varighed","f_dur_none":"Uden varighed","f_color":"Farve","pl_allday":"Hele dagen","pl_hint":"Tryk på en time for at tilføje en påmindelse"},"nb":{"vw_week":"Uke","vw_day":"Dagsplanlegger","f_dur":"Varighet","f_dur_none":"Uten varighet","f_color":"Farge","pl_allday":"Hele dagen","pl_hint":"Trykk på en time for å legge til en påminnelse"},"sv":{"vw_week":"Vecka","vw_day":"Dagsplanerare","f_dur":"Varaktighet","f_dur_none":"Utan varaktighet","f_color":"Färg","pl_allday":"Heldag","pl_hint":"Tryck på en timme för att lägga till en påminnelse"},"fi":{"vw_week":"Viikko","vw_day":"Päiväsuunnittelija","f_dur":"Kesto","f_dur_none":"Ei kestoa","f_color":"Väri","pl_allday":"Koko päivä","pl_hint":"Napauta tuntia lisätäksesi muistutuksen"},"et":{"vw_week":"Nädal","vw_day":"Päevaplaneerija","f_dur":"Kestus","f_dur_none":"Kestuseta","f_color":"Värv","pl_allday":"Terve päev","pl_hint":"Puuduta tundi, et lisada meeldetuletus"},"lv":{"vw_week":"Nedēļa","vw_day":"Dienas plānotājs","f_dur":"Ilgums","f_dur_none":"Bez ilguma","f_color":"Krāsa","pl_allday":"Visu dienu","pl_hint":"Pieskarieties stundai, lai pievienotu atgādinājumu"},"lt":{"vw_week":"Savaitė","vw_day":"Dienos planuotojas","f_dur":"Trukmė","f_dur_none":"Be trukmės","f_color":"Spalva","pl_allday":"Visa diena","pl_hint":"Palieskite valandą, kad pridėtumėte priminimą"},"hu":{"vw_week":"Hét","vw_day":"Napi tervező","f_dur":"Időtartam","f_dur_none":"Időtartam nélkül","f_color":"Szín","pl_allday":"Egész nap","pl_hint":"Koppints egy órára emlékeztető hozzáadásához"},"ar":{"vw_week":"الأسبوع","vw_day":"مخطط اليوم","f_dur":"المدة","f_dur_none":"بدون مدة","f_color":"اللون","pl_allday":"طوال اليوم","pl_hint":"اضغط على ساعة لإضافة تذكير"},"he":{"vw_week":"שבוע","vw_day":"מתכנן יומי","f_dur":"משך","f_dur_none":"ללא משך","f_color":"צבע","pl_allday":"כל היום","pl_hint":"הקש על שעה כדי להוסיף תזכורת"},"fa":{"vw_week":"هفته","vw_day":"برنامه‌ریز روز","f_dur":"مدت","f_dur_none":"بدون مدت","f_color":"رنگ","pl_allday":"تمام روز","pl_hint":"برای افزودن یادآور روی یک ساعت بزنید"},"ur":{"vw_week":"ہفتہ","vw_day":"دن کا منصوبہ ساز","f_dur":"دورانیہ","f_dur_none":"بغیر دورانیے کے","f_color":"رنگ","pl_allday":"پورا دن","pl_hint":"یاد دہانی شامل کرنے کے لیے کسی گھنٹے پر ٹیپ کریں"},"hi":{"vw_week":"सप्ताह","vw_day":"दिन योजनाकार","f_dur":"अवधि","f_dur_none":"बिना अवधि","f_color":"रंग","pl_allday":"पूरा दिन","pl_hint":"अनुस्मारक जोड़ने के लिए किसी घंटे पर टैप करें"},"bn":{"vw_week":"সপ্তাহ","vw_day":"দিনের পরিকল্পনাকারী","f_dur":"সময়কাল","f_dur_none":"সময়কাল ছাড়া","f_color":"রং","pl_allday":"সারা দিন","pl_hint":"অনুস্মারক যোগ করতে একটি ঘণ্টায় ট্যাপ করুন"},"pa":{"vw_week":"ਹਫ਼ਤਾ","vw_day":"ਦਿਨ ਯੋਜਨਾਕਾਰ","f_dur":"ਮਿਆਦ","f_dur_none":"ਮਿਆਦ ਤੋਂ ਬਿਨਾਂ","f_color":"ਰੰਗ","pl_allday":"ਸਾਰਾ ਦਿਨ","pl_hint":"ਯਾਦ-ਦਹਾਨੀ ਜੋੜਨ ਲਈ ਕਿਸੇ ਘੰਟੇ ਨੂੰ ਟੈਪ ਕਰੋ"},"id":{"vw_week":"Minggu","vw_day":"Perencana harian","f_dur":"Durasi","f_dur_none":"Tanpa durasi","f_color":"Warna","pl_allday":"Sepanjang hari","pl_hint":"Ketuk jam untuk menambah pengingat"},"ms":{"vw_week":"Minggu","vw_day":"Perancang harian","f_dur":"Tempoh","f_dur_none":"Tanpa tempoh","f_color":"Warna","pl_allday":"Sepanjang hari","pl_hint":"Ketik pada satu jam untuk menambah peringatan"},"tl":{"vw_week":"Linggo","vw_day":"Tagaplano ng araw","f_dur":"Tagal","f_dur_none":"Walang tagal","f_color":"Kulay","pl_allday":"Buong araw","pl_hint":"I-tap ang isang oras para magdagdag ng paalala"},"vi":{"vw_week":"Tuần","vw_day":"Lịch trình ngày","f_dur":"Thời lượng","f_dur_none":"Không có thời lượng","f_color":"Màu sắc","pl_allday":"Cả ngày","pl_hint":"Chạm vào một giờ để thêm lời nhắc"},"th":{"vw_week":"สัปดาห์","vw_day":"ตัววางแผนรายวัน","f_dur":"ระยะเวลา","f_dur_none":"ไม่มีระยะเวลา","f_color":"สี","pl_allday":"ทั้งวัน","pl_hint":"แตะที่ชั่วโมงเพื่อเพิ่มการเตือน"},"ja":{"vw_week":"週","vw_day":"日のプランナー","f_dur":"所要時間","f_dur_none":"所要時間なし","f_color":"色","pl_allday":"終日","pl_hint":"時間をタップしてリマインダーを追加"},"ko":{"vw_week":"주","vw_day":"하루 플래너","f_dur":"소요 시간","f_dur_none":"소요 시간 없음","f_color":"색상","pl_allday":"종일","pl_hint":"시간을 눌러 알림 추가"},"zh":{"vw_week":"周","vw_day":"日程规划","f_dur":"时长","f_dur_none":"无时长","f_color":"颜色","pl_allday":"全天","pl_hint":"点击某个小时以添加提醒"},"sw":{"vw_week":"Wiki","vw_day":"Mpangaji wa siku","f_dur":"Muda","f_dur_none":"Bila muda","f_color":"Rangi","pl_allday":"Siku nzima","pl_hint":"Gusa saa ili kuongeza kikumbusho"}};
+Object.keys(VIEWS_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, VIEWS_I18N[l]); });
+// planning strings
+const PLAN_I18N = {"ru":{"pl_btn":"Планирование","pl_new":"Новое планирование","pl_tpl":"Шаблон","pl_start":"Начало","pl_end":"Конец","pl_lane":"Полоса на календаре","pl_top":"Сверху (над числами)","pl_bot":"Снизу (под числами)","pl_dur":"Продолжительность события","pl_rep":"Повторять каждые (дней)","pl_until":"Повторять до","pl_ext":"Продлить на следующий месяц","pl_save":"Сохранить","pl_del":"Удалить","pl_hint":"Проведите пальцем по дням, чтобы нарисовать линию. Через 2 секунды откроется меню.","t_vac":"Отпуск","t_22":"Работа 2 через 2","t_52":"Работа 5/2","t_24":"Сутки через трое","t_dn":"День, ночь, отсыпной, выходной","t_mens":"Менструальный цикл","t_custom":"Свой график","s_day":"День","s_night":"Ночь","s_rest":"Отсыпной","m_period":"Месячные","m_fertile":"Фертильные дни","pl_avg":"В среднем при повторах"},"es":{"pl_btn":"Planificación","pl_new":"Nueva planificación","pl_tpl":"Plantilla","pl_start":"Inicio","pl_end":"Fin","pl_lane":"Franja en el calendario","pl_top":"Arriba (sobre los números)","pl_bot":"Abajo (bajo los números)","pl_dur":"Duración del evento","pl_rep":"Repetir cada (días)","pl_until":"Repetir hasta","pl_ext":"Prolongar al mes siguiente","pl_save":"Guardar","pl_del":"Eliminar","pl_hint":"Desliza el dedo por los días para dibujar una línea. A los 2 segundos se abre el menú.","t_vac":"Vacaciones","t_22":"Trabajo 2 y 2","t_52":"Trabajo 5/2","t_24":"24 horas y 3 días libres","t_dn":"Día, noche, descanso, libre","t_mens":"Ciclo menstrual","t_custom":"Horario propio","s_day":"Día","s_night":"Noche","s_rest":"Descanso","m_period":"Menstruación","m_fertile":"Días fértiles","pl_avg":"Media con repeticiones"},"en":{"pl_btn":"Planning","pl_new":"New plan","pl_tpl":"Template","pl_start":"Start","pl_end":"End","pl_lane":"Strip on the calendar","pl_top":"Top (above the numbers)","pl_bot":"Bottom (below the numbers)","pl_dur":"Event duration","pl_rep":"Repeat every (days)","pl_until":"Repeat until","pl_ext":"Extend by the next month","pl_save":"Save","pl_del":"Delete","pl_hint":"Swipe across the days to draw a line. The menu opens after 2 seconds.","t_vac":"Vacation","t_22":"Work 2 on / 2 off","t_52":"Work 5/2","t_24":"24-hour shift, 3 days off","t_dn":"Day, night, rest, day off","t_mens":"Menstrual cycle","t_custom":"Custom schedule","s_day":"Day","s_night":"Night","s_rest":"Rest","m_period":"Period","m_fertile":"Fertile days","pl_avg":"Average over repeats"},"ca":{"pl_btn":"Planificació","pl_new":"Nova planificació","pl_tpl":"Plantilla","pl_start":"Inici","pl_end":"Fi","pl_lane":"Franja al calendari","pl_top":"A dalt (sobre els números)","pl_bot":"A baix (sota els números)","pl_dur":"Durada de l'esdeveniment","pl_rep":"Repeteix cada (dies)","pl_until":"Repeteix fins","pl_ext":"Allarga al mes següent","pl_save":"Desa","pl_del":"Elimina","pl_hint":"Llisca el dit pels dies per dibuixar una línia. Als 2 segons s'obre el menú.","t_vac":"Vacances","t_22":"Feina 2 i 2","t_52":"Feina 5/2","t_24":"24 hores i 3 dies lliures","t_dn":"Dia, nit, descans, lliure","t_mens":"Cicle menstrual","t_custom":"Horari propi","s_day":"Dia","s_night":"Nit","s_rest":"Descans","m_period":"Menstruació","m_fertile":"Dies fèrtils","pl_avg":"Mitjana amb repeticions"},"gl":{"pl_btn":"Planificación","pl_new":"Nova planificación","pl_tpl":"Modelo","pl_start":"Inicio","pl_end":"Fin","pl_lane":"Franxa no calendario","pl_top":"Arriba (sobre os números)","pl_bot":"Abaixo (baixo os números)","pl_dur":"Duración do evento","pl_rep":"Repetir cada (días)","pl_until":"Repetir ata","pl_ext":"Estender ao mes seguinte","pl_save":"Gardar","pl_del":"Eliminar","pl_hint":"Pasa o dedo polos días para debuxar unha liña. Aos 2 segundos ábrese o menú.","t_vac":"Vacacións","t_22":"Traballo 2 e 2","t_52":"Traballo 5/2","t_24":"24 horas e 3 días libres","t_dn":"Día, noite, descanso, libre","t_mens":"Ciclo menstrual","t_custom":"Horario propio","s_day":"Día","s_night":"Noite","s_rest":"Descanso","m_period":"Menstruación","m_fertile":"Días fértiles","pl_avg":"Media coas repeticións"},"eu":{"pl_btn":"Plangintza","pl_new":"Plangintza berria","pl_tpl":"Txantiloia","pl_start":"Hasiera","pl_end":"Amaiera","pl_lane":"Egutegiko marra","pl_top":"Goian (zenbakien gainean)","pl_bot":"Behean (zenbakien azpian)","pl_dur":"Gertaeraren iraupena","pl_rep":"Errepikatu (egunero)","pl_until":"Errepikatu arte","pl_ext":"Luzatu hurrengo hilabetera","pl_save":"Gorde","pl_del":"Ezabatu","pl_hint":"Pasa behatza egunetatik marra bat marrazteko. 2 segundo geroago menua irekiko da.","t_vac":"Oporrak","t_22":"Lana 2 eta 2","t_52":"Lana 5/2","t_24":"24 ordu eta 3 egun libre","t_dn":"Eguna, gaua, atsedena, libre","t_mens":"Hilekoaren zikloa","t_custom":"Ordutegi propioa","s_day":"Eguna","s_night":"Gaua","s_rest":"Atsedena","m_period":"Hilekoa","m_fertile":"Egun emankorrak","pl_avg":"Errepikapenen batez bestekoa"},"fr":{"pl_btn":"Planification","pl_new":"Nouvelle planification","pl_tpl":"Modèle","pl_start":"Début","pl_end":"Fin","pl_lane":"Bande sur le calendrier","pl_top":"En haut (au-dessus des chiffres)","pl_bot":"En bas (sous les chiffres)","pl_dur":"Durée de l'événement","pl_rep":"Répéter tous les (jours)","pl_until":"Répéter jusqu'au","pl_ext":"Prolonger le mois suivant","pl_save":"Enregistrer","pl_del":"Supprimer","pl_hint":"Faites glisser le doigt sur les jours pour tracer une ligne. Le menu s'ouvre après 2 secondes.","t_vac":"Vacances","t_22":"Travail 2 jours sur 4","t_52":"Travail 5/2","t_24":"24 h de travail, 3 jours de repos","t_dn":"Jour, nuit, repos, congé","t_mens":"Cycle menstruel","t_custom":"Horaire personnalisé","s_day":"Jour","s_night":"Nuit","s_rest":"Repos","m_period":"Règles","m_fertile":"Jours fertiles","pl_avg":"Moyenne des répétitions"},"de":{"pl_btn":"Planung","pl_new":"Neue Planung","pl_tpl":"Vorlage","pl_start":"Beginn","pl_end":"Ende","pl_lane":"Streifen im Kalender","pl_top":"Oben (über den Zahlen)","pl_bot":"Unten (unter den Zahlen)","pl_dur":"Dauer des Ereignisses","pl_rep":"Wiederholen alle (Tage)","pl_until":"Wiederholen bis","pl_ext":"Auf den nächsten Monat verlängern","pl_save":"Speichern","pl_del":"Löschen","pl_hint":"Wische über die Tage, um eine Linie zu zeichnen. Nach 2 Sekunden öffnet sich das Menü.","t_vac":"Urlaub","t_22":"Arbeit 2 an / 2 frei","t_52":"Arbeit 5/2","t_24":"24-Stunden-Schicht, 3 Tage frei","t_dn":"Tag, Nacht, Ruhe, frei","t_mens":"Menstruationszyklus","t_custom":"Eigener Plan","s_day":"Tag","s_night":"Nacht","s_rest":"Ruhe","m_period":"Periode","m_fertile":"Fruchtbare Tage","pl_avg":"Durchschnitt der Wiederholungen"},"it":{"pl_btn":"Pianificazione","pl_new":"Nuova pianificazione","pl_tpl":"Modello","pl_start":"Inizio","pl_end":"Fine","pl_lane":"Striscia sul calendario","pl_top":"In alto (sopra i numeri)","pl_bot":"In basso (sotto i numeri)","pl_dur":"Durata dell'evento","pl_rep":"Ripeti ogni (giorni)","pl_until":"Ripeti fino al","pl_ext":"Prolunga al mese successivo","pl_save":"Salva","pl_del":"Elimina","pl_hint":"Scorri il dito sui giorni per tracciare una linea. Dopo 2 secondi si apre il menu.","t_vac":"Ferie","t_22":"Lavoro 2 e 2","t_52":"Lavoro 5/2","t_24":"24 ore e 3 giorni liberi","t_dn":"Giorno, notte, riposo, libero","t_mens":"Ciclo mestruale","t_custom":"Orario personalizzato","s_day":"Giorno","s_night":"Notte","s_rest":"Riposo","m_period":"Mestruazioni","m_fertile":"Giorni fertili","pl_avg":"Media con le ripetizioni"},"pt":{"pl_btn":"Planeamento","pl_new":"Novo planeamento","pl_tpl":"Modelo","pl_start":"Início","pl_end":"Fim","pl_lane":"Faixa no calendário","pl_top":"Em cima (sobre os números)","pl_bot":"Em baixo (sob os números)","pl_dur":"Duração do evento","pl_rep":"Repetir a cada (dias)","pl_until":"Repetir até","pl_ext":"Prolongar para o mês seguinte","pl_save":"Guardar","pl_del":"Eliminar","pl_hint":"Deslize o dedo pelos dias para desenhar uma linha. Após 2 segundos abre-se o menu.","t_vac":"Férias","t_22":"Trabalho 2 e 2","t_52":"Trabalho 5/2","t_24":"24 horas e 3 dias de folga","t_dn":"Dia, noite, descanso, folga","t_mens":"Ciclo menstrual","t_custom":"Horário próprio","s_day":"Dia","s_night":"Noite","s_rest":"Descanso","m_period":"Menstruação","m_fertile":"Dias férteis","pl_avg":"Média das repetições"},"ro":{"pl_btn":"Planificare","pl_new":"Planificare nouă","pl_tpl":"Șablon","pl_start":"Început","pl_end":"Sfârșit","pl_lane":"Bandă pe calendar","pl_top":"Sus (deasupra numerelor)","pl_bot":"Jos (sub numere)","pl_dur":"Durata evenimentului","pl_rep":"Repetă la fiecare (zile)","pl_until":"Repetă până la","pl_ext":"Prelungește pe luna următoare","pl_save":"Salvează","pl_del":"Șterge","pl_hint":"Glisează degetul peste zile pentru a trasa o linie. După 2 secunde se deschide meniul.","t_vac":"Concediu","t_22":"Muncă 2 și 2","t_52":"Muncă 5/2","t_24":"24 de ore și 3 zile libere","t_dn":"Zi, noapte, odihnă, liber","t_mens":"Ciclu menstrual","t_custom":"Program propriu","s_day":"Zi","s_night":"Noapte","s_rest":"Odihnă","m_period":"Menstruație","m_fertile":"Zile fertile","pl_avg":"Media repetărilor"},"uk":{"pl_btn":"Планування","pl_new":"Нове планування","pl_tpl":"Шаблон","pl_start":"Початок","pl_end":"Кінець","pl_lane":"Смуга на календарі","pl_top":"Зверху (над числами)","pl_bot":"Знизу (під числами)","pl_dur":"Тривалість події","pl_rep":"Повторювати кожні (днів)","pl_until":"Повторювати до","pl_ext":"Продовжити на наступний місяць","pl_save":"Зберегти","pl_del":"Видалити","pl_hint":"Проведіть пальцем по днях, щоб намалювати лінію. Через 2 секунди відкриється меню.","t_vac":"Відпустка","t_22":"Робота 2 через 2","t_52":"Робота 5/2","t_24":"Доба через троє","t_dn":"День, ніч, відсипний, вихідний","t_mens":"Менструальний цикл","t_custom":"Власний графік","s_day":"День","s_night":"Ніч","s_rest":"Відсипний","m_period":"Місячні","m_fertile":"Фертильні дні","pl_avg":"У середньому за повторами"},"pl":{"pl_btn":"Planowanie","pl_new":"Nowe planowanie","pl_tpl":"Szablon","pl_start":"Początek","pl_end":"Koniec","pl_lane":"Pasek w kalendarzu","pl_top":"Na górze (nad liczbami)","pl_bot":"Na dole (pod liczbami)","pl_dur":"Czas trwania wydarzenia","pl_rep":"Powtarzaj co (dni)","pl_until":"Powtarzaj do","pl_ext":"Przedłuż na następny miesiąc","pl_save":"Zapisz","pl_del":"Usuń","pl_hint":"Przesuń palcem po dniach, aby narysować linię. Po 2 sekundach otworzy się menu.","t_vac":"Urlop","t_22":"Praca 2 na 2","t_52":"Praca 5/2","t_24":"Doba pracy, 3 dni wolnego","t_dn":"Dzień, noc, odsypianie, wolne","t_mens":"Cykl miesiączkowy","t_custom":"Własny grafik","s_day":"Dzień","s_night":"Noc","s_rest":"Odsypianie","m_period":"Miesiączka","m_fertile":"Dni płodne","pl_avg":"Średnia z powtórzeń"},"cs":{"pl_btn":"Plánování","pl_new":"Nové plánování","pl_tpl":"Šablona","pl_start":"Začátek","pl_end":"Konec","pl_lane":"Pruh v kalendáři","pl_top":"Nahoře (nad čísly)","pl_bot":"Dole (pod čísly)","pl_dur":"Délka události","pl_rep":"Opakovat každých (dní)","pl_until":"Opakovat do","pl_ext":"Prodloužit na další měsíc","pl_save":"Uložit","pl_del":"Smazat","pl_hint":"Přejeďte prstem po dnech a nakreslete čáru. Po 2 sekundách se otevře nabídka.","t_vac":"Dovolená","t_22":"Práce 2 a 2","t_52":"Práce 5/2","t_24":"24 hodin a 3 dny volna","t_dn":"Den, noc, odpočinek, volno","t_mens":"Menstruační cyklus","t_custom":"Vlastní rozvrh","s_day":"Den","s_night":"Noc","s_rest":"Odpočinek","m_period":"Menstruace","m_fertile":"Plodné dny","pl_avg":"Průměr opakování"},"sk":{"pl_btn":"Plánovanie","pl_new":"Nové plánovanie","pl_tpl":"Šablóna","pl_start":"Začiatok","pl_end":"Koniec","pl_lane":"Pruh v kalendári","pl_top":"Hore (nad číslami)","pl_bot":"Dole (pod číslami)","pl_dur":"Trvanie udalosti","pl_rep":"Opakovať každých (dní)","pl_until":"Opakovať do","pl_ext":"Predĺžiť na ďalší mesiac","pl_save":"Uložiť","pl_del":"Vymazať","pl_hint":"Prejdite prstom po dňoch a nakreslite čiaru. Po 2 sekundách sa otvorí ponuka.","t_vac":"Dovolenka","t_22":"Práca 2 a 2","t_52":"Práca 5/2","t_24":"24 hodín a 3 dni voľna","t_dn":"Deň, noc, odpočinok, voľno","t_mens":"Menštruačný cyklus","t_custom":"Vlastný rozvrh","s_day":"Deň","s_night":"Noc","s_rest":"Odpočinok","m_period":"Menštruácia","m_fertile":"Plodné dni","pl_avg":"Priemer opakovaní"},"sl":{"pl_btn":"Načrtovanje","pl_new":"Novo načrtovanje","pl_tpl":"Predloga","pl_start":"Začetek","pl_end":"Konec","pl_lane":"Trak v koledarju","pl_top":"Zgoraj (nad številkami)","pl_bot":"Spodaj (pod številkami)","pl_dur":"Trajanje dogodka","pl_rep":"Ponavljaj vsakih (dni)","pl_until":"Ponavljaj do","pl_ext":"Podaljšaj na naslednji mesec","pl_save":"Shrani","pl_del":"Izbriši","pl_hint":"Podrsajte s prstom čez dneve in narišite črto. Čez 2 sekundi se odpre meni.","t_vac":"Dopust","t_22":"Delo 2 in 2","t_52":"Delo 5/2","t_24":"24 ur in 3 dni prosto","t_dn":"Dan, noč, počitek, prosto","t_mens":"Menstrualni ciklus","t_custom":"Lasten urnik","s_day":"Dan","s_night":"Noč","s_rest":"Počitek","m_period":"Menstruacija","m_fertile":"Plodni dnevi","pl_avg":"Povprečje ponovitev"},"hr":{"pl_btn":"Planiranje","pl_new":"Novo planiranje","pl_tpl":"Predložak","pl_start":"Početak","pl_end":"Kraj","pl_lane":"Traka u kalendaru","pl_top":"Gore (iznad brojeva)","pl_bot":"Dolje (ispod brojeva)","pl_dur":"Trajanje događaja","pl_rep":"Ponavljaj svakih (dana)","pl_until":"Ponavljaj do","pl_ext":"Produlji na sljedeći mjesec","pl_save":"Spremi","pl_del":"Izbriši","pl_hint":"Prijeđite prstom preko dana da nacrtate liniju. Nakon 2 sekunde otvara se izbornik.","t_vac":"Godišnji odmor","t_22":"Posao 2 na 2","t_52":"Posao 5/2","t_24":"24 sata i 3 dana slobodno","t_dn":"Dan, noć, odmor, slobodno","t_mens":"Menstrualni ciklus","t_custom":"Vlastiti raspored","s_day":"Dan","s_night":"Noć","s_rest":"Odmor","m_period":"Menstruacija","m_fertile":"Plodni dani","pl_avg":"Prosjek ponavljanja"},"sr":{"pl_btn":"Планирање","pl_new":"Ново планирање","pl_tpl":"Шаблон","pl_start":"Почетак","pl_end":"Крај","pl_lane":"Трака у календару","pl_top":"Горе (изнад бројева)","pl_bot":"Доле (испод бројева)","pl_dur":"Трајање догађаја","pl_rep":"Понављај сваких (дана)","pl_until":"Понављај до","pl_ext":"Продужи на следећи месец","pl_save":"Сачувај","pl_del":"Обриши","pl_hint":"Превуците прстом преко дана да нацртате линију. После 2 секунде отвара се мени.","t_vac":"Годишњи одмор","t_22":"Посао 2 на 2","t_52":"Посао 5/2","t_24":"24 сата и 3 слободна дана","t_dn":"Дан, ноћ, одмор, слободно","t_mens":"Менструални циклус","t_custom":"Сопствени распоред","s_day":"Дан","s_night":"Ноћ","s_rest":"Одмор","m_period":"Менструација","m_fertile":"Плодни дани","pl_avg":"Просек понављања"},"bg":{"pl_btn":"Планиране","pl_new":"Ново планиране","pl_tpl":"Шаблон","pl_start":"Начало","pl_end":"Край","pl_lane":"Лента в календара","pl_top":"Горе (над числата)","pl_bot":"Долу (под числата)","pl_dur":"Продължителност на събитието","pl_rep":"Повтаряй на всеки (дни)","pl_until":"Повтаряй до","pl_ext":"Удължи за следващия месец","pl_save":"Запази","pl_del":"Изтрий","pl_hint":"Плъзнете пръста по дните, за да нарисувате линия. След 2 секунди се отваря менюто.","t_vac":"Отпуск","t_22":"Работа 2 през 2","t_52":"Работа 5/2","t_24":"24 часа и 3 дни почивка","t_dn":"Ден, нощ, почивка, свободен","t_mens":"Менструален цикъл","t_custom":"Собствен график","s_day":"Ден","s_night":"Нощ","s_rest":"Почивка","m_period":"Менструация","m_fertile":"Плодовити дни","pl_avg":"Средно при повторенията"},"sq":{"pl_btn":"Planifikimi","pl_new":"Planifikim i ri","pl_tpl":"Shabllon","pl_start":"Fillimi","pl_end":"Fundi","pl_lane":"Shirit në kalendar","pl_top":"Sipër (mbi numrat)","pl_bot":"Poshtë (nën numrat)","pl_dur":"Kohëzgjatja e ngjarjes","pl_rep":"Përsërit çdo (ditë)","pl_until":"Përsërit deri më","pl_ext":"Zgjat në muajin tjetër","pl_save":"Ruaj","pl_del":"Fshi","pl_hint":"Rrëshqit gishtin mbi ditët për të vizatuar një vijë. Pas 2 sekondash hapet menyja.","t_vac":"Pushime","t_22":"Punë 2 me 2","t_52":"Punë 5/2","t_24":"24 orë dhe 3 ditë pushim","t_dn":"Ditë, natë, pushim, e lirë","t_mens":"Cikli menstrual","t_custom":"Orar i veçantë","s_day":"Ditë","s_night":"Natë","s_rest":"Pushim","m_period":"Menstruacionet","m_fertile":"Ditë pjellore","pl_avg":"Mesatarja e përsëritjeve"},"el":{"pl_btn":"Προγραμματισμός","pl_new":"Νέος προγραμματισμός","pl_tpl":"Πρότυπο","pl_start":"Έναρξη","pl_end":"Λήξη","pl_lane":"Λωρίδα στο ημερολόγιο","pl_top":"Πάνω (πάνω από τους αριθμούς)","pl_bot":"Κάτω (κάτω από τους αριθμούς)","pl_dur":"Διάρκεια εκδήλωσης","pl_rep":"Επανάληψη κάθε (ημέρες)","pl_until":"Επανάληψη έως","pl_ext":"Παράταση στον επόμενο μήνα","pl_save":"Αποθήκευση","pl_del":"Διαγραφή","pl_hint":"Σύρετε το δάχτυλο πάνω στις ημέρες για να σχεδιάσετε γραμμή. Μετά από 2 δευτερόλεπτα ανοίγει το μενού.","t_vac":"Διακοπές","t_22":"Εργασία 2 με 2","t_52":"Εργασία 5/2","t_24":"24ωρη βάρδια, 3 ρεπό","t_dn":"Ημέρα, νύχτα, ανάπαυση, ρεπό","t_mens":"Έμμηνος κύκλος","t_custom":"Δικό μου πρόγραμμα","s_day":"Ημέρα","s_night":"Νύχτα","s_rest":"Ανάπαυση","m_period":"Περίοδος","m_fertile":"Γόνιμες ημέρες","pl_avg":"Μέσος όρος επαναλήψεων"},"tr":{"pl_btn":"Planlama","pl_new":"Yeni planlama","pl_tpl":"Şablon","pl_start":"Başlangıç","pl_end":"Bitiş","pl_lane":"Takvimde şerit","pl_top":"Üstte (sayıların üzerinde)","pl_bot":"Altta (sayıların altında)","pl_dur":"Etkinlik süresi","pl_rep":"Her (gün) tekrarla","pl_until":"Şu tarihe kadar tekrarla","pl_ext":"Sonraki aya uzat","pl_save":"Kaydet","pl_del":"Sil","pl_hint":"Çizgi çizmek için parmağınızı günlerin üzerinde kaydırın. 2 saniye sonra menü açılır.","t_vac":"Tatil","t_22":"İş 2 gün çalış 2 gün izin","t_52":"İş 5/2","t_24":"24 saat çalışma, 3 gün izin","t_dn":"Gündüz, gece, dinlenme, izin","t_mens":"Adet döngüsü","t_custom":"Özel çizelge","s_day":"Gündüz","s_night":"Gece","s_rest":"Dinlenme","m_period":"Adet","m_fertile":"Verimli günler","pl_avg":"Tekrarların ortalaması"},"az":{"pl_btn":"Planlaşdırma","pl_new":"Yeni planlaşdırma","pl_tpl":"Şablon","pl_start":"Başlanğıc","pl_end":"Son","pl_lane":"Təqvimdə zolaq","pl_top":"Yuxarıda (rəqəmlərin üstündə)","pl_bot":"Aşağıda (rəqəmlərin altında)","pl_dur":"Hadisənin müddəti","pl_rep":"Hər (gün) təkrarla","pl_until":"Bu tarixə qədər təkrarla","pl_ext":"Növbəti aya uzat","pl_save":"Yadda saxla","pl_del":"Sil","pl_hint":"Xətt çəkmək üçün barmağınızı günlər üzərində sürüşdürün. 2 saniyədən sonra menyu açılır.","t_vac":"Məzuniyyət","t_22":"İş 2 gün işlə 2 gün istirahət","t_52":"İş 5/2","t_24":"24 saat növbə, 3 gün istirahət","t_dn":"Gündüz, gecə, dincəlmə, istirahət","t_mens":"Aybaşı dövrü","t_custom":"Öz qrafikim","s_day":"Gündüz","s_night":"Gecə","s_rest":"Dincəlmə","m_period":"Aybaşı","m_fertile":"Münbit günlər","pl_avg":"Təkrarların orta göstəricisi"},"ka":{"pl_btn":"დაგეგმვა","pl_new":"ახალი დაგეგმვა","pl_tpl":"შაბლონი","pl_start":"დასაწყისი","pl_end":"დასასრული","pl_lane":"ზოლი კალენდარზე","pl_top":"ზემოთ (რიცხვების ზემოთ)","pl_bot":"ქვემოთ (რიცხვების ქვემოთ)","pl_dur":"მოვლენის ხანგრძლივობა","pl_rep":"გაიმეორე ყოველ (დღეში)","pl_until":"გაიმეორე მდე","pl_ext":"გაგრძელება შემდეგ თვეზე","pl_save":"შენახვა","pl_del":"წაშლა","pl_hint":"გადაატარეთ თითი დღეებზე ხაზის დასახაზად. 2 წამში გაიხსნება მენიუ.","t_vac":"შვებულება","t_22":"სამუშაო 2 ორზე","t_52":"სამუშაო 5/2","t_24":"24 საათი და 3 დღე დასვენება","t_dn":"დღე, ღამე, დასვენება, თავისუფალი","t_mens":"მენსტრუალური ციკლი","t_custom":"საკუთარი გრაფიკი","s_day":"დღე","s_night":"ღამე","s_rest":"დასვენება","m_period":"მენსტრუაცია","m_fertile":"ნაყოფიერი დღეები","pl_avg":"გამეორებების საშუალო"},"hy":{"pl_btn":"Պլանավորում","pl_new":"Նոր պլանավորում","pl_tpl":"Կաղապար","pl_start":"Սկիզբ","pl_end":"Ավարտ","pl_lane":"Շերտ օրացույցում","pl_top":"Վերևում (թվերի վերևում)","pl_bot":"Ներքևում (թվերի ներքևում)","pl_dur":"Իրադարձության տևողությունը","pl_rep":"Կրկնել ամեն (օր)","pl_until":"Կրկնել մինչև","pl_ext":"Երկարաձգել հաջորդ ամսվա համար","pl_save":"Պահպանել","pl_del":"Ջնջել","pl_hint":"Մատով սահեցրեք օրերի վրայով՝ գիծ գծելու համար։ 2 վայրկյանից մենյուն կբացվի։","t_vac":"Արձակուրդ","t_22":"Աշխատանք 2 երկուսի դիմաց","t_52":"Աշխատանք 5/2","t_24":"24 ժամ և 3 օր հանգիստ","t_dn":"Օր, գիշեր, հանգիստ, ազատ","t_mens":"Դաշտանային ցիկլ","t_custom":"Իմ գրաֆիկը","s_day":"Օր","s_night":"Գիշեր","s_rest":"Հանգիստ","m_period":"Դաշտան","m_fertile":"Բերրի օրեր","pl_avg":"Կրկնությունների միջին"},"nl":{"pl_btn":"Planning","pl_new":"Nieuwe planning","pl_tpl":"Sjabloon","pl_start":"Begin","pl_end":"Einde","pl_lane":"Balk in de kalender","pl_top":"Boven (boven de cijfers)","pl_bot":"Onder (onder de cijfers)","pl_dur":"Duur van de gebeurtenis","pl_rep":"Herhaal elke (dagen)","pl_until":"Herhaal tot","pl_ext":"Verleng naar de volgende maand","pl_save":"Opslaan","pl_del":"Verwijderen","pl_hint":"Veeg met je vinger over de dagen om een lijn te trekken. Na 2 seconden opent het menu.","t_vac":"Vakantie","t_22":"Werk 2 aan / 2 vrij","t_52":"Werk 5/2","t_24":"24-uursdienst, 3 dagen vrij","t_dn":"Dag, nacht, rust, vrij","t_mens":"Menstruatiecyclus","t_custom":"Eigen rooster","s_day":"Dag","s_night":"Nacht","s_rest":"Rust","m_period":"Menstruatie","m_fertile":"Vruchtbare dagen","pl_avg":"Gemiddelde van herhalingen"},"da":{"pl_btn":"Planlægning","pl_new":"Ny planlægning","pl_tpl":"Skabelon","pl_start":"Start","pl_end":"Slut","pl_lane":"Bånd i kalenderen","pl_top":"Øverst (over tallene)","pl_bot":"Nederst (under tallene)","pl_dur":"Begivenhedens varighed","pl_rep":"Gentag hver (dage)","pl_until":"Gentag til","pl_ext":"Forlæng til næste måned","pl_save":"Gem","pl_del":"Slet","pl_hint":"Stryg fingeren hen over dagene for at tegne en linje. Efter 2 sekunder åbner menuen.","t_vac":"Ferie","t_22":"Arbejde 2 på / 2 fri","t_52":"Arbejde 5/2","t_24":"24 timers vagt, 3 dage fri","t_dn":"Dag, nat, hvile, fri","t_mens":"Menstruationscyklus","t_custom":"Egen plan","s_day":"Dag","s_night":"Nat","s_rest":"Hvile","m_period":"Menstruation","m_fertile":"Frugtbare dage","pl_avg":"Gennemsnit af gentagelser"},"nb":{"pl_btn":"Planlegging","pl_new":"Ny planlegging","pl_tpl":"Mal","pl_start":"Start","pl_end":"Slutt","pl_lane":"Stripe i kalenderen","pl_top":"Øverst (over tallene)","pl_bot":"Nederst (under tallene)","pl_dur":"Varighet på hendelsen","pl_rep":"Gjenta hver (dager)","pl_until":"Gjenta til","pl_ext":"Forleng til neste måned","pl_save":"Lagre","pl_del":"Slett","pl_hint":"Dra fingeren over dagene for å tegne en linje. Etter 2 sekunder åpnes menyen.","t_vac":"Ferie","t_22":"Arbeid 2 på / 2 fri","t_52":"Arbeid 5/2","t_24":"24-timersvakt, 3 dager fri","t_dn":"Dag, natt, hvile, fri","t_mens":"Menstruasjonssyklus","t_custom":"Egen plan","s_day":"Dag","s_night":"Natt","s_rest":"Hvile","m_period":"Menstruasjon","m_fertile":"Fruktbare dager","pl_avg":"Gjennomsnitt av gjentakelser"},"sv":{"pl_btn":"Planering","pl_new":"Ny planering","pl_tpl":"Mall","pl_start":"Start","pl_end":"Slut","pl_lane":"Band i kalendern","pl_top":"Överst (över siffrorna)","pl_bot":"Underst (under siffrorna)","pl_dur":"Händelsens längd","pl_rep":"Upprepa var (dagar)","pl_until":"Upprepa till","pl_ext":"Förläng till nästa månad","pl_save":"Spara","pl_del":"Ta bort","pl_hint":"Dra fingret över dagarna för att rita en linje. Efter 2 sekunder öppnas menyn.","t_vac":"Semester","t_22":"Arbete 2 på / 2 av","t_52":"Arbete 5/2","t_24":"24-timmarspass, 3 dagar ledigt","t_dn":"Dag, natt, vila, ledig","t_mens":"Menscykel","t_custom":"Eget schema","s_day":"Dag","s_night":"Natt","s_rest":"Vila","m_period":"Mens","m_fertile":"Fertila dagar","pl_avg":"Genomsnitt av upprepningar"},"fi":{"pl_btn":"Suunnittelu","pl_new":"Uusi suunnitelma","pl_tpl":"Malli","pl_start":"Alku","pl_end":"Loppu","pl_lane":"Kaista kalenterissa","pl_top":"Ylhäällä (numeroiden yläpuolella)","pl_bot":"Alhaalla (numeroiden alapuolella)","pl_dur":"Tapahtuman kesto","pl_rep":"Toista joka (päivä)","pl_until":"Toista asti","pl_ext":"Jatka seuraavalle kuukaudelle","pl_save":"Tallenna","pl_del":"Poista","pl_hint":"Pyyhkäise sormella päivien yli piirtääksesi viivan. Valikko avautuu 2 sekunnin kuluttua.","t_vac":"Loma","t_22":"Työ 2 töissä / 2 vapaa","t_52":"Työ 5/2","t_24":"24 tunnin vuoro, 3 päivää vapaata","t_dn":"Päivä, yö, lepo, vapaa","t_mens":"Kuukautiskierto","t_custom":"Oma aikataulu","s_day":"Päivä","s_night":"Yö","s_rest":"Lepo","m_period":"Kuukautiset","m_fertile":"Hedelmälliset päivät","pl_avg":"Toistojen keskiarvo"},"et":{"pl_btn":"Planeerimine","pl_new":"Uus planeering","pl_tpl":"Mall","pl_start":"Algus","pl_end":"Lõpp","pl_lane":"Riba kalendris","pl_top":"Üleval (numbrite kohal)","pl_bot":"All (numbrite all)","pl_dur":"Sündmuse kestus","pl_rep":"Korda iga (päeva)","pl_until":"Korda kuni","pl_ext":"Pikenda järgmisele kuule","pl_save":"Salvesta","pl_del":"Kustuta","pl_hint":"Libista sõrme üle päevade, et joonistada joon. 2 sekundi pärast avaneb menüü.","t_vac":"Puhkus","t_22":"Töö 2 tööl / 2 vaba","t_52":"Töö 5/2","t_24":"24-tunnine vahetus, 3 päeva vaba","t_dn":"Päev, öö, puhkus, vaba","t_mens":"Menstruaaltsükkel","t_custom":"Oma graafik","s_day":"Päev","s_night":"Öö","s_rest":"Puhkus","m_period":"Menstruatsioon","m_fertile":"Viljakad päevad","pl_avg":"Kordade keskmine"},"lv":{"pl_btn":"Plānošana","pl_new":"Jauns plāns","pl_tpl":"Veidne","pl_start":"Sākums","pl_end":"Beigas","pl_lane":"Josla kalendārā","pl_top":"Augšā (virs cipariem)","pl_bot":"Apakšā (zem cipariem)","pl_dur":"Notikuma ilgums","pl_rep":"Atkārtot ik (dienas)","pl_until":"Atkārtot līdz","pl_ext":"Pagarināt uz nākamo mēnesi","pl_save":"Saglabāt","pl_del":"Dzēst","pl_hint":"Pavelciet pirkstu pa dienām, lai uzzīmētu līniju. Pēc 2 sekundēm atvērsies izvēlne.","t_vac":"Atvaļinājums","t_22":"Darbs 2 pēc 2","t_52":"Darbs 5/2","t_24":"24 stundu maiņa, 3 brīvdienas","t_dn":"Diena, nakts, atpūta, brīvs","t_mens":"Menstruālais cikls","t_custom":"Savs grafiks","s_day":"Diena","s_night":"Nakts","s_rest":"Atpūta","m_period":"Mēnešreizes","m_fertile":"Auglīgās dienas","pl_avg":"Atkārtojumu vidējais"},"lt":{"pl_btn":"Planavimas","pl_new":"Naujas planas","pl_tpl":"Šablonas","pl_start":"Pradžia","pl_end":"Pabaiga","pl_lane":"Juosta kalendoriuje","pl_top":"Viršuje (virš skaičių)","pl_bot":"Apačioje (po skaičiais)","pl_dur":"Įvykio trukmė","pl_rep":"Kartoti kas (dienų)","pl_until":"Kartoti iki","pl_ext":"Pratęsti kitam mėnesiui","pl_save":"Išsaugoti","pl_del":"Ištrinti","pl_hint":"Perbraukite pirštu per dienas, kad nubrėžtumėte liniją. Po 2 sekundžių atsidarys meniu.","t_vac":"Atostogos","t_22":"Darbas 2 per 2","t_52":"Darbas 5/2","t_24":"24 valandų pamaina, 3 laisvos dienos","t_dn":"Diena, naktis, poilsis, laisva","t_mens":"Menstruacinis ciklas","t_custom":"Savas grafikas","s_day":"Diena","s_night":"Naktis","s_rest":"Poilsis","m_period":"Mėnesinės","m_fertile":"Vaisingos dienos","pl_avg":"Pasikartojimų vidurkis"},"hu":{"pl_btn":"Tervezés","pl_new":"Új terv","pl_tpl":"Sablon","pl_start":"Kezdet","pl_end":"Vég","pl_lane":"Sáv a naptárban","pl_top":"Fent (a számok felett)","pl_bot":"Lent (a számok alatt)","pl_dur":"Esemény időtartama","pl_rep":"Ismétlés minden (nap)","pl_until":"Ismétlés eddig","pl_ext":"Meghosszabbítás a következő hónapra","pl_save":"Mentés","pl_del":"Törlés","pl_hint":"Húzza végig az ujját a napokon egy vonal rajzolásához. 2 másodperc múlva megnyílik a menü.","t_vac":"Szabadság","t_22":"Munka 2 nap munka / 2 nap pihenő","t_52":"Munka 5/2","t_24":"24 órás műszak, 3 nap pihenő","t_dn":"Nappal, éjszaka, pihenő, szabad","t_mens":"Menstruációs ciklus","t_custom":"Saját beosztás","s_day":"Nappal","s_night":"Éjszaka","s_rest":"Pihenő","m_period":"Menstruáció","m_fertile":"Termékeny napok","pl_avg":"Az ismétlések átlaga"},"ar":{"pl_btn":"التخطيط","pl_new":"تخطيط جديد","pl_tpl":"قالب","pl_start":"البداية","pl_end":"النهاية","pl_lane":"شريط على التقويم","pl_top":"أعلى (فوق الأرقام)","pl_bot":"أسفل (تحت الأرقام)","pl_dur":"مدة الحدث","pl_rep":"كرر كل (يوم)","pl_until":"كرر حتى","pl_ext":"تمديد للشهر التالي","pl_save":"حفظ","pl_del":"حذف","pl_hint":"مرّر إصبعك على الأيام لرسم خط. بعد ثانيتين تُفتح القائمة.","t_vac":"إجازة","t_22":"عمل يومان وراحة يومان","t_52":"عمل 5/2","t_24":"مناوبة 24 ساعة و3 أيام راحة","t_dn":"نهار، ليل، راحة، إجازة","t_mens":"الدورة الشهرية","t_custom":"جدول خاص","s_day":"نهار","s_night":"ليل","s_rest":"راحة","m_period":"الحيض","m_fertile":"أيام الخصوبة","pl_avg":"المتوسط عند التكرار"},"he":{"pl_btn":"תכנון","pl_new":"תכנון חדש","pl_tpl":"תבנית","pl_start":"התחלה","pl_end":"סיום","pl_lane":"פס בלוח השנה","pl_top":"למעלה (מעל המספרים)","pl_bot":"למטה (מתחת למספרים)","pl_dur":"משך האירוע","pl_rep":"חזור כל (ימים)","pl_until":"חזור עד","pl_ext":"הארך לחודש הבא","pl_save":"שמירה","pl_del":"מחיקה","pl_hint":"החליקו אצבע על הימים כדי לצייר קו. אחרי 2 שניות התפריט ייפתח.","t_vac":"חופשה","t_22":"עבודה 2 על 2","t_52":"עבודה 5/2","t_24":"משמרת של 24 שעות ו-3 ימי חופש","t_dn":"יום, לילה, מנוחה, חופש","t_mens":"מחזור הווסת","t_custom":"לוח זמנים אישי","s_day":"יום","s_night":"לילה","s_rest":"מנוחה","m_period":"מחזור","m_fertile":"ימי פוריות","pl_avg":"ממוצע החזרות"},"fa":{"pl_btn":"برنامه‌ریزی","pl_new":"برنامه‌ریزی جدید","pl_tpl":"قالب","pl_start":"شروع","pl_end":"پایان","pl_lane":"نوار روی تقویم","pl_top":"بالا (روی اعداد)","pl_bot":"پایین (زیر اعداد)","pl_dur":"مدت رویداد","pl_rep":"تکرار هر (روز)","pl_until":"تکرار تا","pl_ext":"تمدید برای ماه بعد","pl_save":"ذخیره","pl_del":"حذف","pl_hint":"انگشت را روی روزها بکشید تا خطی رسم شود. پس از ۲ ثانیه منو باز می‌شود.","t_vac":"مرخصی","t_22":"کار ۲ روز و ۲ روز استراحت","t_52":"کار ۵/۲","t_24":"شیفت ۲۴ ساعته و ۳ روز استراحت","t_dn":"روز، شب، استراحت، تعطیل","t_mens":"چرخه قاعدگی","t_custom":"برنامه شخصی","s_day":"روز","s_night":"شب","s_rest":"استراحت","m_period":"قاعدگی","m_fertile":"روزهای باروری","pl_avg":"میانگین تکرارها"},"ur":{"pl_btn":"منصوبہ بندی","pl_new":"نئی منصوبہ بندی","pl_tpl":"سانچہ","pl_start":"آغاز","pl_end":"اختتام","pl_lane":"کیلنڈر پر پٹی","pl_top":"اوپر (ہندسوں کے اوپر)","pl_bot":"نیچے (ہندسوں کے نیچے)","pl_dur":"واقعے کا دورانیہ","pl_rep":"ہر (دن) دہرائیں","pl_until":"تک دہرائیں","pl_ext":"اگلے مہینے تک بڑھائیں","pl_save":"محفوظ کریں","pl_del":"حذف کریں","pl_hint":"لکیر کھینچنے کے لیے انگلی دنوں پر پھیریں۔ 2 سیکنڈ بعد مینو کھل جائے گا۔","t_vac":"چھٹی","t_22":"کام 2 دن اور 2 دن آرام","t_52":"کام 5/2","t_24":"24 گھنٹے کی شفٹ، 3 دن چھٹی","t_dn":"دن، رات، آرام، چھٹی","t_mens":"ماہواری کا چکر","t_custom":"اپنا شیڈول","s_day":"دن","s_night":"رات","s_rest":"آرام","m_period":"ماہواری","m_fertile":"زرخیز دن","pl_avg":"دہرانے کا اوسط"},"hi":{"pl_btn":"योजना","pl_new":"नई योजना","pl_tpl":"टेम्पलेट","pl_start":"आरंभ","pl_end":"समाप्ति","pl_lane":"कैलेंडर पर पट्टी","pl_top":"ऊपर (अंकों के ऊपर)","pl_bot":"नीचे (अंकों के नीचे)","pl_dur":"घटना की अवधि","pl_rep":"हर (दिन) दोहराएँ","pl_until":"तक दोहराएँ","pl_ext":"अगले महीने तक बढ़ाएँ","pl_save":"सहेजें","pl_del":"हटाएँ","pl_hint":"रेखा खींचने के लिए उँगली को दिनों पर फिराएँ। 2 सेकंड बाद मेनू खुलेगा।","t_vac":"छुट्टी","t_22":"काम 2 दिन, 2 दिन आराम","t_52":"काम 5/2","t_24":"24 घंटे की शिफ़्ट, 3 दिन छुट्टी","t_dn":"दिन, रात, आराम, छुट्टी","t_mens":"मासिक धर्म चक्र","t_custom":"अपना कार्यक्रम","s_day":"दिन","s_night":"रात","s_rest":"आराम","m_period":"मासिक धर्म","m_fertile":"उपजाऊ दिन","pl_avg":"दोहराव का औसत"},"bn":{"pl_btn":"পরিকল্পনা","pl_new":"নতুন পরিকল্পনা","pl_tpl":"টেমপ্লেট","pl_start":"শুরু","pl_end":"শেষ","pl_lane":"ক্যালেন্ডারে ফিতা","pl_top":"উপরে (সংখ্যার উপরে)","pl_bot":"নিচে (সংখ্যার নিচে)","pl_dur":"ঘটনার সময়কাল","pl_rep":"প্রতি (দিনে) পুনরাবৃত্তি","pl_until":"পর্যন্ত পুনরাবৃত্তি","pl_ext":"পরের মাসে বাড়ান","pl_save":"সংরক্ষণ","pl_del":"মুছুন","pl_hint":"রেখা আঁকতে দিনগুলোর উপর আঙুল টানুন। ২ সেকেন্ড পরে মেনু খুলবে।","t_vac":"ছুটি","t_22":"কাজ ২ দিন, ২ দিন বিশ্রাম","t_52":"কাজ ৫/২","t_24":"২৪ ঘণ্টার শিফট, ৩ দিন ছুটি","t_dn":"দিন, রাত, বিশ্রাম, ছুটি","t_mens":"মাসিক চক্র","t_custom":"নিজস্ব সূচি","s_day":"দিন","s_night":"রাত","s_rest":"বিশ্রাম","m_period":"মাসিক","m_fertile":"উর্বর দিন","pl_avg":"পুনরাবৃত্তির গড়"},"pa":{"pl_btn":"ਯੋਜਨਾ","pl_new":"ਨਵੀਂ ਯੋਜਨਾ","pl_tpl":"ਟੈਮਪਲੇਟ","pl_start":"ਸ਼ੁਰੂ","pl_end":"ਅੰਤ","pl_lane":"ਕੈਲੰਡਰ ਉੱਤੇ ਪੱਟੀ","pl_top":"ਉੱਪਰ (ਅੰਕਾਂ ਦੇ ਉੱਪਰ)","pl_bot":"ਹੇਠਾਂ (ਅੰਕਾਂ ਦੇ ਹੇਠਾਂ)","pl_dur":"ਘਟਨਾ ਦਾ ਸਮਾਂ","pl_rep":"ਹਰ (ਦਿਨ) ਦੁਹਰਾਓ","pl_until":"ਤੱਕ ਦੁਹਰਾਓ","pl_ext":"ਅਗਲੇ ਮਹੀਨੇ ਤੱਕ ਵਧਾਓ","pl_save":"ਸੰਭਾਲੋ","pl_del":"ਹਟਾਓ","pl_hint":"ਲਕੀਰ ਖਿੱਚਣ ਲਈ ਉਂਗਲ ਦਿਨਾਂ ਉੱਤੇ ਫੇਰੋ। 2 ਸਕਿੰਟ ਬਾਅਦ ਮੀਨੂ ਖੁੱਲ੍ਹੇਗਾ।","t_vac":"ਛੁੱਟੀਆਂ","t_22":"ਕੰਮ 2 ਦਿਨ, 2 ਦਿਨ ਆਰਾਮ","t_52":"ਕੰਮ 5/2","t_24":"24 ਘੰਟੇ ਦੀ ਸ਼ਿਫਟ, 3 ਦਿਨ ਛੁੱਟੀ","t_dn":"ਦਿਨ, ਰਾਤ, ਆਰਾਮ, ਛੁੱਟੀ","t_mens":"ਮਾਹਵਾਰੀ ਚੱਕਰ","t_custom":"ਆਪਣਾ ਸਮਾਂ-ਸਾਰਣੀ","s_day":"ਦਿਨ","s_night":"ਰਾਤ","s_rest":"ਆਰਾਮ","m_period":"ਮਾਹਵਾਰੀ","m_fertile":"ਉਪਜਾਊ ਦਿਨ","pl_avg":"ਦੁਹਰਾਓ ਦੀ ਔਸਤ"},"id":{"pl_btn":"Perencanaan","pl_new":"Perencanaan baru","pl_tpl":"Templat","pl_start":"Mulai","pl_end":"Selesai","pl_lane":"Strip di kalender","pl_top":"Atas (di atas angka)","pl_bot":"Bawah (di bawah angka)","pl_dur":"Durasi acara","pl_rep":"Ulangi setiap (hari)","pl_until":"Ulangi sampai","pl_ext":"Perpanjang ke bulan berikutnya","pl_save":"Simpan","pl_del":"Hapus","pl_hint":"Geser jari melintasi hari untuk menggambar garis. Menu terbuka setelah 2 detik.","t_vac":"Liburan","t_22":"Kerja 2 hari, libur 2 hari","t_52":"Kerja 5/2","t_24":"Shift 24 jam, libur 3 hari","t_dn":"Siang, malam, istirahat, libur","t_mens":"Siklus menstruasi","t_custom":"Jadwal sendiri","s_day":"Siang","s_night":"Malam","s_rest":"Istirahat","m_period":"Menstruasi","m_fertile":"Hari subur","pl_avg":"Rata-rata pengulangan"},"ms":{"pl_btn":"Perancangan","pl_new":"Perancangan baharu","pl_tpl":"Templat","pl_start":"Mula","pl_end":"Tamat","pl_lane":"Jalur pada kalendar","pl_top":"Atas (di atas nombor)","pl_bot":"Bawah (di bawah nombor)","pl_dur":"Tempoh acara","pl_rep":"Ulang setiap (hari)","pl_until":"Ulang sehingga","pl_ext":"Panjangkan ke bulan seterusnya","pl_save":"Simpan","pl_del":"Padam","pl_hint":"Leret jari merentasi hari untuk melukis garisan. Menu dibuka selepas 2 saat.","t_vac":"Cuti","t_22":"Kerja 2 hari, rehat 2 hari","t_52":"Kerja 5/2","t_24":"Syif 24 jam, cuti 3 hari","t_dn":"Siang, malam, rehat, cuti","t_mens":"Kitaran haid","t_custom":"Jadual sendiri","s_day":"Siang","s_night":"Malam","s_rest":"Rehat","m_period":"Haid","m_fertile":"Hari subur","pl_avg":"Purata ulangan"},"tl":{"pl_btn":"Pagpaplano","pl_new":"Bagong plano","pl_tpl":"Template","pl_start":"Simula","pl_end":"Wakas","pl_lane":"Guhit sa kalendaryo","pl_top":"Itaas (sa ibabaw ng mga numero)","pl_bot":"Ibaba (sa ilalim ng mga numero)","pl_dur":"Tagal ng kaganapan","pl_rep":"Ulitin kada (araw)","pl_until":"Ulitin hanggang","pl_ext":"Pahabain sa susunod na buwan","pl_save":"I-save","pl_del":"Burahin","pl_hint":"I-swipe ang daliri sa mga araw para gumuhit ng linya. Magbubukas ang menu pagkalipas ng 2 segundo.","t_vac":"Bakasyon","t_22":"Trabaho 2 araw, 2 araw pahinga","t_52":"Trabaho 5/2","t_24":"24-oras na shift, 3 araw na pahinga","t_dn":"Araw, gabi, pahinga, day off","t_mens":"Siklo ng regla","t_custom":"Sariling iskedyul","s_day":"Araw","s_night":"Gabi","s_rest":"Pahinga","m_period":"Regla","m_fertile":"Mga fertile na araw","pl_avg":"Karaniwan ng mga pag-uulit"},"vi":{"pl_btn":"Lập kế hoạch","pl_new":"Kế hoạch mới","pl_tpl":"Mẫu","pl_start":"Bắt đầu","pl_end":"Kết thúc","pl_lane":"Dải trên lịch","pl_top":"Trên (phía trên các số)","pl_bot":"Dưới (phía dưới các số)","pl_dur":"Thời lượng sự kiện","pl_rep":"Lặp lại mỗi (ngày)","pl_until":"Lặp lại đến","pl_ext":"Kéo dài sang tháng sau","pl_save":"Lưu","pl_del":"Xóa","pl_hint":"Vuốt ngón tay qua các ngày để vẽ một đường. Sau 2 giây menu sẽ mở.","t_vac":"Kỳ nghỉ","t_22":"Làm 2 nghỉ 2","t_52":"Làm việc 5/2","t_24":"Ca 24 giờ, nghỉ 3 ngày","t_dn":"Ngày, đêm, nghỉ ngơi, nghỉ","t_mens":"Chu kỳ kinh nguyệt","t_custom":"Lịch riêng","s_day":"Ngày","s_night":"Đêm","s_rest":"Nghỉ ngơi","m_period":"Kinh nguyệt","m_fertile":"Ngày dễ thụ thai","pl_avg":"Trung bình các lần lặp"},"th":{"pl_btn":"การวางแผน","pl_new":"แผนใหม่","pl_tpl":"แม่แบบ","pl_start":"เริ่ม","pl_end":"สิ้นสุด","pl_lane":"แถบบนปฏิทิน","pl_top":"บน (เหนือตัวเลข)","pl_bot":"ล่าง (ใต้ตัวเลข)","pl_dur":"ระยะเวลาของกิจกรรม","pl_rep":"ทำซ้ำทุก (วัน)","pl_until":"ทำซ้ำจนถึง","pl_ext":"ต่อไปยังเดือนถัดไป","pl_save":"บันทึก","pl_del":"ลบ","pl_hint":"ลากนิ้วผ่านวันต่าง ๆ เพื่อวาดเส้น เมนูจะเปิดหลังจาก 2 วินาที","t_vac":"วันหยุดพักร้อน","t_22":"ทำงาน 2 หยุด 2","t_52":"ทำงาน 5/2","t_24":"กะ 24 ชั่วโมง หยุด 3 วัน","t_dn":"กลางวัน กลางคืน พัก หยุด","t_mens":"รอบเดือน","t_custom":"ตารางของฉันเอง","s_day":"กลางวัน","s_night":"กลางคืน","s_rest":"พัก","m_period":"ประจำเดือน","m_fertile":"วันที่มีโอกาสตั้งครรภ์","pl_avg":"ค่าเฉลี่ยของการทำซ้ำ"},"ja":{"pl_btn":"計画","pl_new":"新しい計画","pl_tpl":"テンプレート","pl_start":"開始","pl_end":"終了","pl_lane":"カレンダー上の帯","pl_top":"上(数字の上)","pl_bot":"下(数字の下)","pl_dur":"イベントの長さ","pl_rep":"繰り返し間隔(日)","pl_until":"繰り返し期限","pl_ext":"次の月まで延長","pl_save":"保存","pl_del":"削除","pl_hint":"日付の上を指でなぞると線を引けます。2秒後にメニューが開きます。","t_vac":"休暇","t_22":"勤務2日・休み2日","t_52":"勤務5/2","t_24":"24時間勤務・3日休み","t_dn":"日勤・夜勤・明け・休み","t_mens":"生理周期","t_custom":"自分のスケジュール","s_day":"日勤","s_night":"夜勤","s_rest":"明け","m_period":"生理","m_fertile":"妊娠しやすい日","pl_avg":"繰り返しの平均"},"ko":{"pl_btn":"계획","pl_new":"새 계획","pl_tpl":"템플릿","pl_start":"시작","pl_end":"종료","pl_lane":"달력의 띠","pl_top":"위 (숫자 위)","pl_bot":"아래 (숫자 아래)","pl_dur":"이벤트 기간","pl_rep":"반복 간격(일)","pl_until":"반복 종료일","pl_ext":"다음 달까지 연장","pl_save":"저장","pl_del":"삭제","pl_hint":"날짜 위로 손가락을 밀어 선을 그리세요. 2초 후 메뉴가 열립니다.","t_vac":"휴가","t_22":"근무 2일·휴무 2일","t_52":"근무 5/2","t_24":"24시간 근무, 3일 휴무","t_dn":"주간, 야간, 휴식, 휴무","t_mens":"생리 주기","t_custom":"내 일정","s_day":"주간","s_night":"야간","s_rest":"휴식","m_period":"생리","m_fertile":"가임기","pl_avg":"반복 평균"},"zh":{"pl_btn":"规划","pl_new":"新规划","pl_tpl":"模板","pl_start":"开始","pl_end":"结束","pl_lane":"日历上的色带","pl_top":"上方(数字上面)","pl_bot":"下方(数字下面)","pl_dur":"事件时长","pl_rep":"每隔(天)重复","pl_until":"重复至","pl_ext":"延长到下个月","pl_save":"保存","pl_del":"删除","pl_hint":"用手指划过日期即可画线。2秒后将打开菜单。","t_vac":"休假","t_22":"上2天休2天","t_52":"上班5/2","t_24":"值班24小时休3天","t_dn":"白班、夜班、休息、休假","t_mens":"月经周期","t_custom":"自定义排班","s_day":"白班","s_night":"夜班","s_rest":"休息","m_period":"经期","m_fertile":"易孕期","pl_avg":"重复平均值"},"sw":{"pl_btn":"Mpango","pl_new":"Mpango mpya","pl_tpl":"Kiolezo","pl_start":"Mwanzo","pl_end":"Mwisho","pl_lane":"Utepe kwenye kalenda","pl_top":"Juu (juu ya nambari)","pl_bot":"Chini (chini ya nambari)","pl_dur":"Muda wa tukio","pl_rep":"Rudia kila (siku)","pl_until":"Rudia hadi","pl_ext":"Ongeza hadi mwezi ujao","pl_save":"Hifadhi","pl_del":"Futa","pl_hint":"Telezesha kidole juu ya siku ili kuchora mstari. Baada ya sekunde 2 menyu itafunguka.","t_vac":"Likizo","t_22":"Kazi siku 2, pumziko siku 2","t_52":"Kazi 5/2","t_24":"Zamu ya saa 24, siku 3 za mapumziko","t_dn":"Mchana, usiku, pumziko, siku ya mapumziko","t_mens":"Mzunguko wa hedhi","t_custom":"Ratiba yangu","s_day":"Mchana","s_night":"Usiku","s_rest":"Pumziko","m_period":"Hedhi","m_fertile":"Siku za rutuba","pl_avg":"Wastani wa marudio"}};
+Object.keys(PLAN_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, PLAN_I18N[l]); });
+// "Day planner" button is now just "Day"
+const DAYW_I18N = {"ru":"День","es":"Día","en":"Day","ca":"Dia","gl":"Día","eu":"Eguna","fr":"Jour","de":"Tag","it":"Giorno","pt":"Dia","ro":"Zi","uk":"День","pl":"Dzień","cs":"Den","sk":"Deň","sl":"Dan","hr":"Dan","sr":"Дан","bg":"Ден","sq":"Dita","el":"Ημέρα","tr":"Gün","az":"Gün","ka":"დღე","hy":"Օր","nl":"Dag","da":"Dag","nb":"Dag","sv":"Dag","fi":"Päivä","et":"Päev","lv":"Diena","lt":"Diena","hu":"Nap","ar":"يوم","he":"יום","fa":"روز","ur":"دن","hi":"दिन","bn":"দিন","pa":"ਦਿਨ","id":"Hari","ms":"Hari","tl":"Araw","vi":"Ngày","th":"วัน","ja":"日","ko":"일","zh":"日","sw":"Siku"};
+Object.keys(DAYW_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, {vw_day: DAYW_I18N[l]}); });
+// sync strings
+const SYNC_I18N = {"ru":{"sy_title":"Синхронизация телефон ↔ компьютер","sy_hint":"Создайте файл на одном устройстве, отправьте его себе (почта, мессенджер, Google Диск) и загрузите на другом. Напоминания, планы и дни рождения объединятся без дублей.","sy_make":"Создать файл синхронизации","sy_load":"Загрузить файл синхронизации","sy_code":"Код синхронизации (его можно вставить в сообщение)","sy_copy":"Копировать код","sy_apply":"Применить код","sy_done":"Готово: новых {a}, обновлено {u}, удалено {d}, дней рождения {b}","sy_bad":"Это не файл синхронизации","sy_copied":"Код скопирован"},"es":{"sy_title":"Sincronización móvil ↔ ordenador","sy_hint":"Crea un archivo en un dispositivo, envíatelo (correo, mensajería, Google Drive) y cárgalo en el otro. Recordatorios, planes y cumpleaños se unen sin duplicados.","sy_make":"Crear archivo de sincronización","sy_load":"Cargar archivo de sincronización","sy_code":"Código de sincronización (puedes pegarlo en un mensaje)","sy_copy":"Copiar código","sy_apply":"Aplicar código","sy_done":"Hecho: nuevos {a}, actualizados {u}, eliminados {d}, cumpleaños {b}","sy_bad":"No es un archivo de sincronización","sy_copied":"Código copiado"},"en":{"sy_title":"Phone ↔ computer sync","sy_hint":"Create a file on one device, send it to yourself (email, messenger, Google Drive) and load it on the other. Reminders, plans and birthdays are merged without duplicates.","sy_make":"Create sync file","sy_load":"Load sync file","sy_code":"Sync code (you can paste it into a message)","sy_copy":"Copy code","sy_apply":"Apply code","sy_done":"Done: {a} new, {u} updated, {d} removed, {b} birthdays","sy_bad":"This is not a sync file","sy_copied":"Code copied"},"ca":{"sy_title":"Sincronització mòbil ↔ ordinador","sy_hint":"Crea un fitxer en un dispositiu, envia't-lo (correu, missatgeria, Google Drive) i carrega'l a l'altre. Recordatoris, plans i aniversaris s'uneixen sense duplicats.","sy_make":"Crea fitxer de sincronització","sy_load":"Carrega fitxer de sincronització","sy_code":"Codi de sincronització (el pots enganxar en un missatge)","sy_copy":"Copia el codi","sy_apply":"Aplica el codi","sy_done":"Fet: nous {a}, actualitzats {u}, eliminats {d}, aniversaris {b}","sy_bad":"No és un fitxer de sincronització","sy_copied":"Codi copiat"},"gl":{"sy_title":"Sincronización móbil ↔ ordenador","sy_hint":"Crea un ficheiro nun dispositivo, envíatelo (correo, mensaxaría, Google Drive) e cárgao no outro. Lembretes, plans e aniversarios únense sen duplicados.","sy_make":"Crear ficheiro de sincronización","sy_load":"Cargar ficheiro de sincronización","sy_code":"Código de sincronización (podes pegalo nunha mensaxe)","sy_copy":"Copiar código","sy_apply":"Aplicar código","sy_done":"Feito: novos {a}, actualizados {u}, eliminados {d}, aniversarios {b}","sy_bad":"Non é un ficheiro de sincronización","sy_copied":"Código copiado"},"eu":{"sy_title":"Sinkronizazioa telefonoa ↔ ordenagailua","sy_hint":"Sortu fitxategi bat gailu batean, bidali zeure buruari (posta, mezularitza, Google Drive) eta kargatu bestean. Gogorarazpenak, planak eta urtebetetzeak bikoizketarik gabe batzen dira.","sy_make":"Sortu sinkronizazio-fitxategia","sy_load":"Kargatu sinkronizazio-fitxategia","sy_code":"Sinkronizazio-kodea (mezu batean txerta dezakezu)","sy_copy":"Kopiatu kodea","sy_apply":"Aplikatu kodea","sy_done":"Eginda: berriak {a}, eguneratuak {u}, ezabatuak {d}, urtebetetzeak {b}","sy_bad":"Hau ez da sinkronizazio-fitxategia","sy_copied":"Kodea kopiatu da"},"fr":{"sy_title":"Synchronisation téléphone ↔ ordinateur","sy_hint":"Créez un fichier sur un appareil, envoyez-le-vous (e-mail, messagerie, Google Drive) et chargez-le sur l'autre. Rappels, plans et anniversaires sont fusionnés sans doublons.","sy_make":"Créer un fichier de synchronisation","sy_load":"Charger un fichier de synchronisation","sy_code":"Code de synchronisation (à coller dans un message)","sy_copy":"Copier le code","sy_apply":"Appliquer le code","sy_done":"Terminé : {a} nouveaux, {u} mis à jour, {d} supprimés, {b} anniversaires","sy_bad":"Ce n'est pas un fichier de synchronisation","sy_copied":"Code copié"},"de":{"sy_title":"Synchronisierung Handy ↔ Computer","sy_hint":"Erstelle eine Datei auf einem Gerät, schicke sie dir selbst (E-Mail, Messenger, Google Drive) und lade sie auf dem anderen. Erinnerungen, Pläne und Geburtstage werden ohne Duplikate zusammengeführt.","sy_make":"Sync-Datei erstellen","sy_load":"Sync-Datei laden","sy_code":"Sync-Code (kann in eine Nachricht eingefügt werden)","sy_copy":"Code kopieren","sy_apply":"Code anwenden","sy_done":"Fertig: {a} neu, {u} aktualisiert, {d} entfernt, {b} Geburtstage","sy_bad":"Das ist keine Sync-Datei","sy_copied":"Code kopiert"},"it":{"sy_title":"Sincronizzazione telefono ↔ computer","sy_hint":"Crea un file su un dispositivo, invialo a te stesso (e-mail, messaggistica, Google Drive) e caricalo sull'altro. Promemoria, piani e compleanni vengono uniti senza duplicati.","sy_make":"Crea file di sincronizzazione","sy_load":"Carica file di sincronizzazione","sy_code":"Codice di sincronizzazione (puoi incollarlo in un messaggio)","sy_copy":"Copia il codice","sy_apply":"Applica il codice","sy_done":"Fatto: {a} nuovi, {u} aggiornati, {d} rimossi, {b} compleanni","sy_bad":"Non è un file di sincronizzazione","sy_copied":"Codice copiato"},"pt":{"sy_title":"Sincronização telemóvel ↔ computador","sy_hint":"Crie um ficheiro num dispositivo, envie-o a si próprio (e-mail, mensagens, Google Drive) e carregue-o no outro. Lembretes, planos e aniversários são unidos sem duplicados.","sy_make":"Criar ficheiro de sincronização","sy_load":"Carregar ficheiro de sincronização","sy_code":"Código de sincronização (pode colá-lo numa mensagem)","sy_copy":"Copiar código","sy_apply":"Aplicar código","sy_done":"Concluído: {a} novos, {u} atualizados, {d} removidos, {b} aniversários","sy_bad":"Não é um ficheiro de sincronização","sy_copied":"Código copiado"},"ro":{"sy_title":"Sincronizare telefon ↔ computer","sy_hint":"Creează un fișier pe un dispozitiv, trimite-l ție (e-mail, mesagerie, Google Drive) și încarcă-l pe celălalt. Memento-urile, planurile și zilele de naștere se îmbină fără dubluri.","sy_make":"Creează fișier de sincronizare","sy_load":"Încarcă fișier de sincronizare","sy_code":"Cod de sincronizare (îl poți lipi într-un mesaj)","sy_copy":"Copiază codul","sy_apply":"Aplică codul","sy_done":"Gata: {a} noi, {u} actualizate, {d} șterse, {b} zile de naștere","sy_bad":"Nu este un fișier de sincronizare","sy_copied":"Cod copiat"},"uk":{"sy_title":"Синхронізація телефон ↔ комп’ютер","sy_hint":"Створіть файл на одному пристрої, надішліть його собі (пошта, месенджер, Google Диск) і завантажте на іншому. Нагадування, плани та дні народження об’єднаються без дублікатів.","sy_make":"Створити файл синхронізації","sy_load":"Завантажити файл синхронізації","sy_code":"Код синхронізації (його можна вставити в повідомлення)","sy_copy":"Копіювати код","sy_apply":"Застосувати код","sy_done":"Готово: нових {a}, оновлено {u}, видалено {d}, днів народження {b}","sy_bad":"Це не файл синхронізації","sy_copied":"Код скопійовано"},"pl":{"sy_title":"Synchronizacja telefon ↔ komputer","sy_hint":"Utwórz plik na jednym urządzeniu, wyślij go sobie (e-mail, komunikator, Dysk Google) i wczytaj na drugim. Przypomnienia, plany i urodziny łączą się bez duplikatów.","sy_make":"Utwórz plik synchronizacji","sy_load":"Wczytaj plik synchronizacji","sy_code":"Kod synchronizacji (można wkleić do wiadomości)","sy_copy":"Kopiuj kod","sy_apply":"Zastosuj kod","sy_done":"Gotowe: nowych {a}, zaktualizowanych {u}, usuniętych {d}, urodzin {b}","sy_bad":"To nie jest plik synchronizacji","sy_copied":"Kod skopiowany"},"cs":{"sy_title":"Synchronizace telefon ↔ počítač","sy_hint":"Vytvořte soubor na jednom zařízení, pošlete si ho (e-mail, messenger, Disk Google) a načtěte ho na druhém. Připomínky, plány a narozeniny se sloučí bez duplicit.","sy_make":"Vytvořit soubor synchronizace","sy_load":"Načíst soubor synchronizace","sy_code":"Kód synchronizace (lze vložit do zprávy)","sy_copy":"Kopírovat kód","sy_apply":"Použít kód","sy_done":"Hotovo: nových {a}, aktualizováno {u}, odstraněno {d}, narozenin {b}","sy_bad":"Toto není soubor synchronizace","sy_copied":"Kód zkopírován"},"sk":{"sy_title":"Synchronizácia telefón ↔ počítač","sy_hint":"Vytvorte súbor na jednom zariadení, pošlite si ho (e-mail, messenger, Disk Google) a načítajte ho na druhom. Pripomienky, plány a narodeniny sa zlúčia bez duplicít.","sy_make":"Vytvoriť súbor synchronizácie","sy_load":"Načítať súbor synchronizácie","sy_code":"Kód synchronizácie (možno ho vložiť do správy)","sy_copy":"Kopírovať kód","sy_apply":"Použiť kód","sy_done":"Hotovo: nových {a}, aktualizovaných {u}, odstránených {d}, narodenín {b}","sy_bad":"Toto nie je súbor synchronizácie","sy_copied":"Kód skopírovaný"},"sl":{"sy_title":"Sinhronizacija telefon ↔ računalnik","sy_hint":"Ustvarite datoteko na eni napravi, pošljite si jo (e-pošta, sporočilnik, Google Drive) in jo naložite na drugi. Opomniki, načrti in rojstni dnevi se združijo brez dvojnikov.","sy_make":"Ustvari datoteko za sinhronizacijo","sy_load":"Naloži datoteko za sinhronizacijo","sy_code":"Koda za sinhronizacijo (lahko jo prilepite v sporočilo)","sy_copy":"Kopiraj kodo","sy_apply":"Uporabi kodo","sy_done":"Končano: novih {a}, posodobljenih {u}, odstranjenih {d}, rojstnih dni {b}","sy_bad":"To ni datoteka za sinhronizacijo","sy_copied":"Koda kopirana"},"hr":{"sy_title":"Sinkronizacija telefon ↔ računalo","sy_hint":"Izradite datoteku na jednom uređaju, pošaljite je sebi (e-pošta, messenger, Google Drive) i učitajte na drugom. Podsjetnici, planovi i rođendani spajaju se bez duplikata.","sy_make":"Izradi datoteku za sinkronizaciju","sy_load":"Učitaj datoteku za sinkronizaciju","sy_code":"Kod za sinkronizaciju (može se zalijepiti u poruku)","sy_copy":"Kopiraj kod","sy_apply":"Primijeni kod","sy_done":"Gotovo: novih {a}, ažuriranih {u}, uklonjenih {d}, rođendana {b}","sy_bad":"Ovo nije datoteka za sinkronizaciju","sy_copied":"Kod kopiran"},"sr":{"sy_title":"Синхронизација телефон ↔ рачунар","sy_hint":"Направите датотеку на једном уређају, пошаљите је себи (имејл, месинџер, Google Drive) и учитајте на другом. Подсетници, планови и рођендани се спајају без дупликата.","sy_make":"Направи датотеку за синхронизацију","sy_load":"Учитај датотеку за синхронизацију","sy_code":"Код за синхронизацију (може се налепити у поруку)","sy_copy":"Копирај код","sy_apply":"Примени код","sy_done":"Готово: нових {a}, ажурираних {u}, уклоњених {d}, рођендана {b}","sy_bad":"Ово није датотека за синхронизацију","sy_copied":"Код копиран"},"bg":{"sy_title":"Синхронизация телефон ↔ компютър","sy_hint":"Създайте файл на едното устройство, изпратете го на себе си (имейл, месинджър, Google Drive) и го заредете на другото. Напомнянията, плановете и рождените дни се обединяват без дубликати.","sy_make":"Създай файл за синхронизация","sy_load":"Зареди файл за синхронизация","sy_code":"Код за синхронизация (може да се постави в съобщение)","sy_copy":"Копирай кода","sy_apply":"Приложи кода","sy_done":"Готово: нови {a}, обновени {u}, изтрити {d}, рождени дни {b}","sy_bad":"Това не е файл за синхронизация","sy_copied":"Кодът е копиран"},"sq":{"sy_title":"Sinkronizimi telefon ↔ kompjuter","sy_hint":"Krijo një skedar në një pajisje, dërgoje te vetja (email, mesazhe, Google Drive) dhe ngarkoje në tjetrën. Kujtesat, planet dhe ditëlindjet bashkohen pa dyfishime.","sy_make":"Krijo skedar sinkronizimi","sy_load":"Ngarko skedar sinkronizimi","sy_code":"Kodi i sinkronizimit (mund ta ngjitësh në mesazh)","sy_copy":"Kopjo kodin","sy_apply":"Zbato kodin","sy_done":"U krye: {a} të reja, {u} të përditësuara, {d} të hequra, {b} ditëlindje","sy_bad":"Ky nuk është skedar sinkronizimi","sy_copied":"Kodi u kopjua"},"el":{"sy_title":"Συγχρονισμός τηλέφωνο ↔ υπολογιστής","sy_hint":"Δημιουργήστε ένα αρχείο στη μία συσκευή, στείλτε το στον εαυτό σας (email, μηνύματα, Google Drive) και φορτώστε το στην άλλη. Υπενθυμίσεις, προγράμματα και γενέθλια συγχωνεύονται χωρίς διπλότυπα.","sy_make":"Δημιουργία αρχείου συγχρονισμού","sy_load":"Φόρτωση αρχείου συγχρονισμού","sy_code":"Κωδικός συγχρονισμού (μπορείτε να τον επικολλήσετε σε μήνυμα)","sy_copy":"Αντιγραφή κωδικού","sy_apply":"Εφαρμογή κωδικού","sy_done":"Έτοιμο: {a} νέα, {u} ενημερωμένα, {d} διαγραμμένα, {b} γενέθλια","sy_bad":"Αυτό δεν είναι αρχείο συγχρονισμού","sy_copied":"Ο κωδικός αντιγράφηκε"},"tr":{"sy_title":"Telefon ↔ bilgisayar senkronizasyonu","sy_hint":"Bir cihazda dosya oluşturun, kendinize gönderin (e-posta, mesajlaşma, Google Drive) ve diğerinde yükleyin. Hatırlatmalar, planlar ve doğum günleri çift kayıt olmadan birleşir.","sy_make":"Senkronizasyon dosyası oluştur","sy_load":"Senkronizasyon dosyası yükle","sy_code":"Senkronizasyon kodu (mesaja yapıştırabilirsiniz)","sy_copy":"Kodu kopyala","sy_apply":"Kodu uygula","sy_done":"Tamam: {a} yeni, {u} güncellendi, {d} silindi, {b} doğum günü","sy_bad":"Bu bir senkronizasyon dosyası değil","sy_copied":"Kod kopyalandı"},"az":{"sy_title":"Telefon ↔ kompüter sinxronlaşdırması","sy_hint":"Bir cihazda fayl yaradın, özünüzə göndərin (e-poçt, mesajlaşma, Google Drive) və digərində yükləyin. Xatırlatmalar, planlar və ad günləri təkrarsız birləşdirilir.","sy_make":"Sinxronlaşdırma faylı yarat","sy_load":"Sinxronlaşdırma faylı yüklə","sy_code":"Sinxronlaşdırma kodu (mesaja yapışdıra bilərsiniz)","sy_copy":"Kodu kopyala","sy_apply":"Kodu tətbiq et","sy_done":"Hazırdır: {a} yeni, {u} yenilənib, {d} silinib, {b} ad günü","sy_bad":"Bu sinxronlaşdırma faylı deyil","sy_copied":"Kod kopyalandı"},"ka":{"sy_title":"სინქრონიზაცია ტელეფონი ↔ კომპიუტერი","sy_hint":"შექმენით ფაილი ერთ მოწყობილობაზე, გაუგზავნეთ საკუთარ თავს (ელფოსტა, მესენჯერი, Google Drive) და ატვირთეთ მეორეზე. შეხსენებები, გეგმები და დაბადების დღეები გაერთიანდება დუბლირების გარეშე.","sy_make":"სინქრონიზაციის ფაილის შექმნა","sy_load":"სინქრონიზაციის ფაილის ატვირთვა","sy_code":"სინქრონიზაციის კოდი (შეგიძლიათ შეტყობინებაში ჩასვათ)","sy_copy":"კოდის კოპირება","sy_apply":"კოდის გამოყენება","sy_done":"მზადაა: ახალი {a}, განახლებული {u}, წაშლილი {d}, დაბადების დღე {b}","sy_bad":"ეს არ არის სინქრონიზაციის ფაილი","sy_copied":"კოდი დაკოპირდა"},"hy":{"sy_title":"Համաժամացում հեռախոս ↔ համակարգիչ","sy_hint":"Ստեղծեք ֆայլ մի սարքում, ուղարկեք ինքներդ ձեզ (էլ. փոստ, մեսենջեր, Google Drive) և բեռնեք մյուսում։ Հիշեցումները, պլաններն ու ծննդյան օրերը միավորվում են առանց կրկնօրինակների։","sy_make":"Ստեղծել համաժամացման ֆայլ","sy_load":"Բեռնել համաժամացման ֆայլ","sy_code":"Համաժամացման կոդ (կարելի է տեղադրել հաղորդագրության մեջ)","sy_copy":"Պատճենել կոդը","sy_apply":"Կիրառել կոդը","sy_done":"Պատրաստ է՝ նոր {a}, թարմացված {u}, ջնջված {d}, ծննդյան օր {b}","sy_bad":"Սա համաժամացման ֆայլ չէ","sy_copied":"Կոդը պատճենվեց"},"nl":{"sy_title":"Synchronisatie telefoon ↔ computer","sy_hint":"Maak een bestand op het ene apparaat, stuur het naar jezelf (e-mail, messenger, Google Drive) en laad het op het andere. Herinneringen, plannen en verjaardagen worden zonder dubbelen samengevoegd.","sy_make":"Synchronisatiebestand maken","sy_load":"Synchronisatiebestand laden","sy_code":"Synchronisatiecode (te plakken in een bericht)","sy_copy":"Code kopiëren","sy_apply":"Code toepassen","sy_done":"Klaar: {a} nieuw, {u} bijgewerkt, {d} verwijderd, {b} verjaardagen","sy_bad":"Dit is geen synchronisatiebestand","sy_copied":"Code gekopieerd"},"da":{"sy_title":"Synkronisering telefon ↔ computer","sy_hint":"Opret en fil på den ene enhed, send den til dig selv (e-mail, messenger, Google Drev) og indlæs den på den anden. Påmindelser, planer og fødselsdage flettes uden dubletter.","sy_make":"Opret synkroniseringsfil","sy_load":"Indlæs synkroniseringsfil","sy_code":"Synkroniseringskode (kan indsættes i en besked)","sy_copy":"Kopiér kode","sy_apply":"Anvend kode","sy_done":"Færdig: {a} nye, {u} opdateret, {d} fjernet, {b} fødselsdage","sy_bad":"Det er ikke en synkroniseringsfil","sy_copied":"Kode kopieret"},"nb":{"sy_title":"Synkronisering telefon ↔ datamaskin","sy_hint":"Lag en fil på den ene enheten, send den til deg selv (e-post, meldingsapp, Google Disk) og last den inn på den andre. Påminnelser, planer og bursdager slås sammen uten duplikater.","sy_make":"Lag synkroniseringsfil","sy_load":"Last inn synkroniseringsfil","sy_code":"Synkroniseringskode (kan limes inn i en melding)","sy_copy":"Kopier kode","sy_apply":"Bruk kode","sy_done":"Ferdig: {a} nye, {u} oppdatert, {d} fjernet, {b} bursdager","sy_bad":"Dette er ikke en synkroniseringsfil","sy_copied":"Kode kopiert"},"sv":{"sy_title":"Synkronisering telefon ↔ dator","sy_hint":"Skapa en fil på den ena enheten, skicka den till dig själv (e-post, meddelandeapp, Google Drive) och läs in den på den andra. Påminnelser, planer och födelsedagar slås ihop utan dubbletter.","sy_make":"Skapa synkroniseringsfil","sy_load":"Läs in synkroniseringsfil","sy_code":"Synkroniseringskod (kan klistras in i ett meddelande)","sy_copy":"Kopiera kod","sy_apply":"Använd kod","sy_done":"Klart: {a} nya, {u} uppdaterade, {d} borttagna, {b} födelsedagar","sy_bad":"Det här är ingen synkroniseringsfil","sy_copied":"Kod kopierad"},"fi":{"sy_title":"Synkronointi puhelin ↔ tietokone","sy_hint":"Luo tiedosto yhdellä laitteella, lähetä se itsellesi (sähköposti, viestisovellus, Google Drive) ja lataa se toisella. Muistutukset, suunnitelmat ja syntymäpäivät yhdistetään ilman kaksoiskappaleita.","sy_make":"Luo synkronointitiedosto","sy_load":"Lataa synkronointitiedosto","sy_code":"Synkronointikoodi (voi liittää viestiin)","sy_copy":"Kopioi koodi","sy_apply":"Käytä koodia","sy_done":"Valmis: uusia {a}, päivitettyjä {u}, poistettuja {d}, syntymäpäiviä {b}","sy_bad":"Tämä ei ole synkronointitiedosto","sy_copied":"Koodi kopioitu"},"et":{"sy_title":"Sünkroonimine telefon ↔ arvuti","sy_hint":"Looge ühes seadmes fail, saatke see endale (e-post, sõnumirakendus, Google Drive) ja laadige teises. Meeldetuletused, plaanid ja sünnipäevad ühendatakse ilma dubleerimiseta.","sy_make":"Loo sünkroonimisfail","sy_load":"Laadi sünkroonimisfail","sy_code":"Sünkroonimiskood (saab sõnumisse kleepida)","sy_copy":"Kopeeri kood","sy_apply":"Rakenda kood","sy_done":"Valmis: uusi {a}, uuendatud {u}, eemaldatud {d}, sünnipäevi {b}","sy_bad":"See pole sünkroonimisfail","sy_copied":"Kood kopeeritud"},"lv":{"sy_title":"Sinhronizācija tālrunis ↔ dators","sy_hint":"Izveidojiet failu vienā ierīcē, nosūtiet to sev (e-pasts, ziņojumapp, Google Drive) un ielādējiet otrā. Atgādinājumi, plāni un dzimšanas dienas tiek apvienoti bez dublikātiem.","sy_make":"Izveidot sinhronizācijas failu","sy_load":"Ielādēt sinhronizācijas failu","sy_code":"Sinhronizācijas kods (var ielīmēt ziņojumā)","sy_copy":"Kopēt kodu","sy_apply":"Lietot kodu","sy_done":"Gatavs: jauni {a}, atjaunināti {u}, noņemti {d}, dzimšanas dienas {b}","sy_bad":"Šis nav sinhronizācijas fails","sy_copied":"Kods nokopēts"},"lt":{"sy_title":"Sinchronizavimas telefonas ↔ kompiuteris","sy_hint":"Sukurkite failą viename įrenginyje, nusiųskite sau (el. paštas, žinučių programa, Google Drive) ir įkelkite kitame. Priminimai, planai ir gimtadieniai sujungiami be dublikatų.","sy_make":"Sukurti sinchronizavimo failą","sy_load":"Įkelti sinchronizavimo failą","sy_code":"Sinchronizavimo kodas (galima įklijuoti į žinutę)","sy_copy":"Kopijuoti kodą","sy_apply":"Taikyti kodą","sy_done":"Atlikta: naujų {a}, atnaujinta {u}, pašalinta {d}, gimtadienių {b}","sy_bad":"Tai nėra sinchronizavimo failas","sy_copied":"Kodas nukopijuotas"},"hu":{"sy_title":"Szinkronizálás telefon ↔ számítógép","sy_hint":"Hozz létre egy fájlt az egyik eszközön, küldd el magadnak (e-mail, üzenetküldő, Google Drive), és töltsd be a másikon. Az emlékeztetők, tervek és születésnapok duplikáció nélkül egyesülnek.","sy_make":"Szinkronfájl létrehozása","sy_load":"Szinkronfájl betöltése","sy_code":"Szinkronkód (beilleszthető üzenetbe)","sy_copy":"Kód másolása","sy_apply":"Kód alkalmazása","sy_done":"Kész: {a} új, {u} frissítve, {d} törölve, {b} születésnap","sy_bad":"Ez nem szinkronfájl","sy_copied":"Kód kimásolva"},"ar":{"sy_title":"المزامنة بين الهاتف والكمبيوتر","sy_hint":"أنشئ ملفًا على أحد الجهازين وأرسله إلى نفسك (بريد، تطبيق مراسلة، Google Drive) ثم حمّله على الآخر. تُدمج التذكيرات والخطط وأعياد الميلاد دون تكرار.","sy_make":"إنشاء ملف المزامنة","sy_load":"تحميل ملف المزامنة","sy_code":"رمز المزامنة (يمكن لصقه في رسالة)","sy_copy":"نسخ الرمز","sy_apply":"تطبيق الرمز","sy_done":"تم: {a} جديد، {u} محدّث، {d} محذوف، {b} أعياد ميلاد","sy_bad":"هذا ليس ملف مزامنة","sy_copied":"تم نسخ الرمز"},"he":{"sy_title":"סנכרון טלפון ↔ מחשב","sy_hint":"צרו קובץ במכשיר אחד, שלחו אותו לעצמכם (אימייל, מסנג׳ר, Google Drive) וטענו אותו במכשיר השני. תזכורות, תוכניות ויָמֵי הולדת יאוחדו ללא כפילויות.","sy_make":"יצירת קובץ סנכרון","sy_load":"טעינת קובץ סנכרון","sy_code":"קוד סנכרון (אפשר להדביק בהודעה)","sy_copy":"העתקת הקוד","sy_apply":"החלת הקוד","sy_done":"בוצע: {a} חדשים, {u} עודכנו, {d} הוסרו, {b} ימי הולדת","sy_bad":"זה לא קובץ סנכרון","sy_copied":"הקוד הועתק"},"fa":{"sy_title":"همگام‌سازی تلفن ↔ رایانه","sy_hint":"در یک دستگاه فایلی بسازید، برای خودتان بفرستید (ایمیل، پیام‌رسان، Google Drive) و در دستگاه دیگر بارگذاری کنید. یادآورها، برنامه‌ها و تولدها بدون تکرار ادغام می‌شوند.","sy_make":"ساخت فایل همگام‌سازی","sy_load":"بارگذاری فایل همگام‌سازی","sy_code":"کد همگام‌سازی (می‌توانید در پیام جای‌گذاری کنید)","sy_copy":"کپی کد","sy_apply":"اعمال کد","sy_done":"انجام شد: {a} جدید، {u} به‌روز، {d} حذف، {b} تولد","sy_bad":"این فایل همگام‌سازی نیست","sy_copied":"کد کپی شد"},"ur":{"sy_title":"فون ↔ کمپیوٹر ہم آہنگی","sy_hint":"ایک ڈیوائس پر فائل بنائیں، خود کو بھیجیں (ای میل، میسنجر، Google Drive) اور دوسرے پر لوڈ کریں۔ یاد دہانیاں، منصوبے اور سالگرہیں بغیر تکرار کے ضم ہو جاتی ہیں۔","sy_make":"ہم آہنگی فائل بنائیں","sy_load":"ہم آہنگی فائل لوڈ کریں","sy_code":"ہم آہنگی کوڈ (پیغام میں چسپاں کیا جا سکتا ہے)","sy_copy":"کوڈ کاپی کریں","sy_apply":"کوڈ لاگو کریں","sy_done":"مکمل: {a} نئے، {u} اپڈیٹ، {d} حذف، {b} سالگرہیں","sy_bad":"یہ ہم آہنگی فائل نہیں ہے","sy_copied":"کوڈ کاپی ہو گیا"},"hi":{"sy_title":"फ़ोन ↔ कंप्यूटर सिंक","sy_hint":"एक डिवाइस पर फ़ाइल बनाएँ, उसे खुद को भेजें (ईमेल, मैसेंजर, Google Drive) और दूसरे पर लोड करें। रिमाइंडर, योजनाएँ और जन्मदिन बिना दोहराव के मिल जाते हैं।","sy_make":"सिंक फ़ाइल बनाएँ","sy_load":"सिंक फ़ाइल लोड करें","sy_code":"सिंक कोड (संदेश में चिपका सकते हैं)","sy_copy":"कोड कॉपी करें","sy_apply":"कोड लागू करें","sy_done":"हो गया: {a} नए, {u} अपडेट, {d} हटाए, {b} जन्मदिन","sy_bad":"यह सिंक फ़ाइल नहीं है","sy_copied":"कोड कॉपी हो गया"},"bn":{"sy_title":"ফোন ↔ কম্পিউটার সিঙ্ক","sy_hint":"এক ডিভাইসে ফাইল তৈরি করুন, নিজেকে পাঠান (ইমেল, মেসেঞ্জার, Google Drive) এবং অন্যটিতে লোড করুন। রিমাইন্ডার, পরিকল্পনা ও জন্মদিন ডুপ্লিকেট ছাড়াই একত্র হয়।","sy_make":"সিঙ্ক ফাইল তৈরি করুন","sy_load":"সিঙ্ক ফাইল লোড করুন","sy_code":"সিঙ্ক কোড (বার্তায় পেস্ট করা যায়)","sy_copy":"কোড কপি করুন","sy_apply":"কোড প্রয়োগ করুন","sy_done":"সম্পন্ন: নতুন {a}, আপডেট {u}, মুছে ফেলা {d}, জন্মদিন {b}","sy_bad":"এটি সিঙ্ক ফাইল নয়","sy_copied":"কোড কপি হয়েছে"},"pa":{"sy_title":"ਫ਼ੋਨ ↔ ਕੰਪਿਊਟਰ ਸਿੰਕ","sy_hint":"ਇੱਕ ਡਿਵਾਈਸ ਤੇ ਫ਼ਾਈਲ ਬਣਾਓ, ਆਪਣੇ ਆਪ ਨੂੰ ਭੇਜੋ (ਈਮੇਲ, ਮੈਸੇਂਜਰ, Google Drive) ਅਤੇ ਦੂਜੇ ਤੇ ਲੋਡ ਕਰੋ। ਰੀਮਾਈਂਡਰ, ਯੋਜਨਾਵਾਂ ਅਤੇ ਜਨਮ ਦਿਨ ਬਿਨਾਂ ਦੁਹਰਾਓ ਦੇ ਮਿਲ ਜਾਂਦੇ ਹਨ।","sy_make":"ਸਿੰਕ ਫ਼ਾਈਲ ਬਣਾਓ","sy_load":"ਸਿੰਕ ਫ਼ਾਈਲ ਲੋਡ ਕਰੋ","sy_code":"ਸਿੰਕ ਕੋਡ (ਸੁਨੇਹੇ ਵਿੱਚ ਪੇਸਟ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ)","sy_copy":"ਕੋਡ ਕਾਪੀ ਕਰੋ","sy_apply":"ਕੋਡ ਲਾਗੂ ਕਰੋ","sy_done":"ਹੋ ਗਿਆ: ਨਵੇਂ {a}, ਅੱਪਡੇਟ {u}, ਹਟਾਏ {d}, ਜਨਮ ਦਿਨ {b}","sy_bad":"ਇਹ ਸਿੰਕ ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ","sy_copied":"ਕੋਡ ਕਾਪੀ ਹੋ ਗਿਆ"},"id":{"sy_title":"Sinkronisasi ponsel ↔ komputer","sy_hint":"Buat berkas di satu perangkat, kirim ke diri sendiri (email, pesan, Google Drive) dan muat di perangkat lain. Pengingat, rencana, dan ulang tahun digabung tanpa duplikat.","sy_make":"Buat berkas sinkronisasi","sy_load":"Muat berkas sinkronisasi","sy_code":"Kode sinkronisasi (bisa ditempel ke pesan)","sy_copy":"Salin kode","sy_apply":"Terapkan kode","sy_done":"Selesai: {a} baru, {u} diperbarui, {d} dihapus, {b} ulang tahun","sy_bad":"Ini bukan berkas sinkronisasi","sy_copied":"Kode disalin"},"ms":{"sy_title":"Segerak telefon ↔ komputer","sy_hint":"Cipta fail pada satu peranti, hantar kepada diri sendiri (e-mel, pesanan, Google Drive) dan muatkan pada peranti lain. Peringatan, pelan dan hari jadi digabungkan tanpa pendua.","sy_make":"Cipta fail segerak","sy_load":"Muat fail segerak","sy_code":"Kod segerak (boleh ditampal dalam mesej)","sy_copy":"Salin kod","sy_apply":"Guna kod","sy_done":"Selesai: {a} baharu, {u} dikemas kini, {d} dibuang, {b} hari jadi","sy_bad":"Ini bukan fail segerak","sy_copied":"Kod disalin"},"tl":{"sy_title":"Pag-sync ng telepono ↔ computer","sy_hint":"Gumawa ng file sa isang device, ipadala sa sarili (email, messenger, Google Drive) at i-load sa isa pa. Pinagsasama ang mga paalala, plano at kaarawan nang walang doble.","sy_make":"Gumawa ng sync file","sy_load":"I-load ang sync file","sy_code":"Sync code (maaaring i-paste sa mensahe)","sy_copy":"Kopyahin ang code","sy_apply":"Ilapat ang code","sy_done":"Tapos na: {a} bago, {u} na-update, {d} inalis, {b} kaarawan","sy_bad":"Hindi ito sync file","sy_copied":"Nakopya ang code"},"vi":{"sy_title":"Đồng bộ điện thoại ↔ máy tính","sy_hint":"Tạo tệp trên một thiết bị, gửi cho chính mình (email, ứng dụng nhắn tin, Google Drive) rồi tải lên thiết bị kia. Lời nhắc, kế hoạch và sinh nhật được gộp mà không trùng lặp.","sy_make":"Tạo tệp đồng bộ","sy_load":"Tải tệp đồng bộ","sy_code":"Mã đồng bộ (có thể dán vào tin nhắn)","sy_copy":"Sao chép mã","sy_apply":"Áp dụng mã","sy_done":"Xong: {a} mới, {u} cập nhật, {d} đã xóa, {b} sinh nhật","sy_bad":"Đây không phải tệp đồng bộ","sy_copied":"Đã sao chép mã"},"th":{"sy_title":"ซิงก์โทรศัพท์ ↔ คอมพิวเตอร์","sy_hint":"สร้างไฟล์บนอุปกรณ์เครื่องหนึ่ง ส่งให้ตัวเอง (อีเมล แอปแชท Google Drive) แล้วโหลดบนอีกเครื่อง การเตือน แผน และวันเกิดจะรวมกันโดยไม่ซ้ำ","sy_make":"สร้างไฟล์ซิงก์","sy_load":"โหลดไฟล์ซิงก์","sy_code":"รหัสซิงก์ (วางในข้อความได้)","sy_copy":"คัดลอกรหัส","sy_apply":"ใช้รหัส","sy_done":"เสร็จแล้ว: ใหม่ {a} อัปเดต {u} ลบ {d} วันเกิด {b}","sy_bad":"นี่ไม่ใช่ไฟล์ซิงก์","sy_copied":"คัดลอกรหัสแล้ว"},"ja":{"sy_title":"スマホ ↔ パソコンの同期","sy_hint":"片方の端末でファイルを作成し、自分宛てに送って(メール、メッセージアプリ、Google ドライブ)もう片方で読み込みます。リマインダー、計画、誕生日は重複なく統合されます。","sy_make":"同期ファイルを作成","sy_load":"同期ファイルを読み込む","sy_code":"同期コード(メッセージに貼り付け可能)","sy_copy":"コードをコピー","sy_apply":"コードを適用","sy_done":"完了:新規 {a} 件、更新 {u} 件、削除 {d} 件、誕生日 {b} 件","sy_bad":"同期ファイルではありません","sy_copied":"コードをコピーしました"},"ko":{"sy_title":"휴대폰 ↔ 컴퓨터 동기화","sy_hint":"한 기기에서 파일을 만들어 자신에게 보내고(이메일, 메신저, Google 드라이브) 다른 기기에서 불러오세요. 알림, 계획, 생일이 중복 없이 합쳐집니다.","sy_make":"동기화 파일 만들기","sy_load":"동기화 파일 불러오기","sy_code":"동기화 코드 (메시지에 붙여넣기 가능)","sy_copy":"코드 복사","sy_apply":"코드 적용","sy_done":"완료: 새 항목 {a}, 업데이트 {u}, 삭제 {d}, 생일 {b}","sy_bad":"동기화 파일이 아닙니다","sy_copied":"코드를 복사했습니다"},"zh":{"sy_title":"手机 ↔ 电脑同步","sy_hint":"在一台设备上创建文件,发给自己(邮件、即时通讯、Google 云端硬盘),再在另一台上载入。提醒、计划和生日会合并且不会重复。","sy_make":"创建同步文件","sy_load":"载入同步文件","sy_code":"同步代码(可粘贴到消息中)","sy_copy":"复制代码","sy_apply":"应用代码","sy_done":"完成:新增 {a},更新 {u},删除 {d},生日 {b}","sy_bad":"这不是同步文件","sy_copied":"代码已复制"},"sw":{"sy_title":"Usawazishaji simu ↔ kompyuta","sy_hint":"Tengeneza faili kwenye kifaa kimoja, jitumie (barua pepe, ujumbe, Google Drive) kisha ipakie kwenye kingine. Vikumbusho, mipango na siku za kuzaliwa huunganishwa bila nakala.","sy_make":"Tengeneza faili ya usawazishaji","sy_load":"Pakia faili ya usawazishaji","sy_code":"Msimbo wa usawazishaji (unaweza kubandika kwenye ujumbe)","sy_copy":"Nakili msimbo","sy_apply":"Tumia msimbo","sy_done":"Imekamilika: mpya {a}, zilizosasishwa {u}, zilizoondolewa {d}, siku za kuzaliwa {b}","sy_bad":"Hii si faili ya usawazishaji","sy_copied":"Msimbo umenakiliwa"}};
+Object.keys(SYNC_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, SYNC_I18N[l]); });
+const THEME_I18N = {"ru":{"th_title":"Оформление","th_dark":"Тёмный режим","th_bg":"Цвет фона","th_reset":"Сбросить цвет"},"es":{"th_title":"Apariencia","th_dark":"Modo oscuro","th_bg":"Color de fondo","th_reset":"Restablecer color"},"en":{"th_title":"Appearance","th_dark":"Dark mode","th_bg":"Background color","th_reset":"Reset color"},"ca":{"th_title":"Aparença","th_dark":"Mode fosc","th_bg":"Color de fons","th_reset":"Restableix el color"},"gl":{"th_title":"Aparencia","th_dark":"Modo escuro","th_bg":"Cor de fondo","th_reset":"Restablecer cor"},"eu":{"th_title":"Itxura","th_dark":"Modu iluna","th_bg":"Atzeko kolorea","th_reset":"Berrezarri kolorea"},"fr":{"th_title":"Apparence","th_dark":"Mode sombre","th_bg":"Couleur de fond","th_reset":"Réinitialiser la couleur"},"de":{"th_title":"Darstellung","th_dark":"Dunkelmodus","th_bg":"Hintergrundfarbe","th_reset":"Farbe zurücksetzen"},"it":{"th_title":"Aspetto","th_dark":"Modalità scura","th_bg":"Colore di sfondo","th_reset":"Ripristina colore"},"pt":{"th_title":"Aparência","th_dark":"Modo escuro","th_bg":"Cor de fundo","th_reset":"Repor cor"},"ro":{"th_title":"Aspect","th_dark":"Mod întunecat","th_bg":"Culoarea fundalului","th_reset":"Resetează culoarea"},"uk":{"th_title":"Оформлення","th_dark":"Темний режим","th_bg":"Колір фону","th_reset":"Скинути колір"},"pl":{"th_title":"Wygląd","th_dark":"Tryb ciemny","th_bg":"Kolor tła","th_reset":"Resetuj kolor"},"cs":{"th_title":"Vzhled","th_dark":"Tmavý režim","th_bg":"Barva pozadí","th_reset":"Obnovit barvu"},"sk":{"th_title":"Vzhľad","th_dark":"Tmavý režim","th_bg":"Farba pozadia","th_reset":"Obnoviť farbu"},"sl":{"th_title":"Videz","th_dark":"Temni način","th_bg":"Barva ozadja","th_reset":"Ponastavi barvo"},"hr":{"th_title":"Izgled","th_dark":"Tamni način","th_bg":"Boja pozadine","th_reset":"Vrati boju"},"sr":{"th_title":"Изглед","th_dark":"Тамни режим","th_bg":"Боја позадине","th_reset":"Врати боју"},"bg":{"th_title":"Външен вид","th_dark":"Тъмен режим","th_bg":"Цвят на фона","th_reset":"Нулирай цвета"},"sq":{"th_title":"Pamja","th_dark":"Modaliteti i errët","th_bg":"Ngjyra e sfondit","th_reset":"Rivendos ngjyrën"},"el":{"th_title":"Εμφάνιση","th_dark":"Σκούρα λειτουργία","th_bg":"Χρώμα φόντου","th_reset":"Επαναφορά χρώματος"},"tr":{"th_title":"Görünüm","th_dark":"Koyu mod","th_bg":"Arka plan rengi","th_reset":"Rengi sıfırla"},"az":{"th_title":"Görünüş","th_dark":"Qaranlıq rejim","th_bg":"Fon rəngi","th_reset":"Rəngi sıfırla"},"ka":{"th_title":"გარეგნობა","th_dark":"ბნელი რეჟიმი","th_bg":"ფონის ფერი","th_reset":"ფერის დაბრუნება"},"hy":{"th_title":"Տեսք","th_dark":"Մութ ռեժիմ","th_bg":"Ֆոնի գույն","th_reset":"Վերականգնել գույնը"},"nl":{"th_title":"Weergave","th_dark":"Donkere modus","th_bg":"Achtergrondkleur","th_reset":"Kleur herstellen"},"da":{"th_title":"Udseende","th_dark":"Mørk tilstand","th_bg":"Baggrundsfarve","th_reset":"Nulstil farve"},"nb":{"th_title":"Utseende","th_dark":"Mørk modus","th_bg":"Bakgrunnsfarge","th_reset":"Tilbakestill farge"},"sv":{"th_title":"Utseende","th_dark":"Mörkt läge","th_bg":"Bakgrundsfärg","th_reset":"Återställ färg"},"fi":{"th_title":"Ulkoasu","th_dark":"Tumma tila","th_bg":"Taustaväri","th_reset":"Palauta väri"},"et":{"th_title":"Välimus","th_dark":"Tume režiim","th_bg":"Taustavärv","th_reset":"Lähtesta värv"},"lv":{"th_title":"Izskats","th_dark":"Tumšais režīms","th_bg":"Fona krāsa","th_reset":"Atiestatīt krāsu"},"lt":{"th_title":"Išvaizda","th_dark":"Tamsusis režimas","th_bg":"Fono spalva","th_reset":"Atstatyti spalvą"},"hu":{"th_title":"Megjelenés","th_dark":"Sötét mód","th_bg":"Háttérszín","th_reset":"Szín visszaállítása"},"ar":{"th_title":"المظهر","th_dark":"الوضع الداكن","th_bg":"لون الخلفية","th_reset":"إعادة تعيين اللون"},"he":{"th_title":"מראה","th_dark":"מצב כהה","th_bg":"צבע רקע","th_reset":"איפוס צבע"},"fa":{"th_title":"ظاهر","th_dark":"حالت تیره","th_bg":"رنگ پس‌زمینه","th_reset":"بازنشانی رنگ"},"ur":{"th_title":"ظاہری شکل","th_dark":"ڈارک موڈ","th_bg":"پس منظر کا رنگ","th_reset":"رنگ ری سیٹ کریں"},"hi":{"th_title":"दिखावट","th_dark":"डार्क मोड","th_bg":"पृष्ठभूमि का रंग","th_reset":"रंग रीसेट करें"},"bn":{"th_title":"চেহারা","th_dark":"ডার্ক মোড","th_bg":"পটভূমির রং","th_reset":"রং রিসেট করুন"},"pa":{"th_title":"ਦਿੱਖ","th_dark":"ਡਾਰਕ ਮੋਡ","th_bg":"ਪਿਛੋਕੜ ਦਾ ਰੰਗ","th_reset":"ਰੰਗ ਰੀਸੈੱਟ ਕਰੋ"},"id":{"th_title":"Tampilan","th_dark":"Mode gelap","th_bg":"Warna latar","th_reset":"Setel ulang warna"},"ms":{"th_title":"Penampilan","th_dark":"Mod gelap","th_bg":"Warna latar belakang","th_reset":"Set semula warna"},"tl":{"th_title":"Hitsura","th_dark":"Dark mode","th_bg":"Kulay ng background","th_reset":"I-reset ang kulay"},"vi":{"th_title":"Giao diện","th_dark":"Chế độ tối","th_bg":"Màu nền","th_reset":"Đặt lại màu"},"th":{"th_title":"ลักษณะ","th_dark":"โหมดมืด","th_bg":"สีพื้นหลัง","th_reset":"รีเซ็ตสี"},"ja":{"th_title":"外観","th_dark":"ダークモード","th_bg":"背景色","th_reset":"色をリセット"},"ko":{"th_title":"화면 설정","th_dark":"다크 모드","th_bg":"배경색","th_reset":"색상 초기화"},"zh":{"th_title":"外观","th_dark":"深色模式","th_bg":"背景颜色","th_reset":"重置颜色"},"sw":{"th_title":"Mwonekano","th_dark":"Hali ya giza","th_bg":"Rangi ya mandharinyuma","th_reset":"Weka upya rangi"}};
+Object.keys(THEME_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, THEME_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -10602,9 +10765,9 @@ function setPref(id, patch){ prefs[id] = {...getPref(id), ...patch}; savePrefs()
 
 let reminders = [];
 try{ reminders = JSON.parse(localStorage.getItem('customReminders')||'[]'); }catch(e){ reminders = []; }
-function saveReminders(){ HOL_VER++; try{ localStorage.setItem('customReminders', JSON.stringify(reminders)); }catch(e){} try{ if(typeof renderCalendar==='function') renderCalendar(); }catch(e){} if(SECTIONS_READY) syncSections(['local','super']); }
+function saveReminders(){ try{ syncStamp(); }catch(e){} HOL_VER++; try{ localStorage.setItem('customReminders', JSON.stringify(reminders)); }catch(e){} try{ if(typeof renderCalendar==='function') renderCalendar(); }catch(e){} if(SECTIONS_READY) syncSections(['local','super']); }
 
-const todayISO = new Date().toISOString().slice(0,10);
+const todayISO = (()=>{ const n = new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); })();
 let calDate = (()=>{ const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); })(); // current month
 
 // ---------- region select population + persistence ----------
@@ -10703,6 +10866,13 @@ function tierColor(tier){
 }
 
 let friendBirthdays = [];
+var syncBdays = (function(){ try{ const a = JSON.parse(localStorage.getItem('festivosSyncBdays')||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } })();
+function bdayKey(b){ return (b.name||'').trim().toLowerCase()+'|'+b.month+'|'+b.day; }
+function mergeSyncBdays(){
+  const seen = new Set(friendBirthdays.map(bdayKey)); let n = 0;
+  syncBdays.forEach(b=>{ if(!seen.has(bdayKey(b))){ friendBirthdays.push(b); seen.add(bdayKey(b)); n++; } });
+  return n;
+}
 function birthdayAge(b, iso){ return (b && b.year && b.year>1900) ? (+iso.slice(0,4) - b.year) : 0; }
 // called by MainActivity.onResume: new contacts appear without pressing anything
 window.onAppResume = function(){
@@ -10717,6 +10887,7 @@ function loadBirthdaysFromBridge(){
         const k = (b.name||'').trim().toLowerCase()+'|'+b.month+'|'+b.day;
         if(seen.has(k)) return false; seen.add(k); return true;
       });
+      mergeSyncBdays();
       if(contactsBtn) contactsBtn.textContent = t('contacts_count',{n:friendBirthdays.length});
       renderCalendar();
       if(SECTIONS_READY) syncSections(['cumple']);
@@ -10744,6 +10915,7 @@ window.onContactsPermissionResult = function(granted){
   else{ showToast(t('toast_contacts_denied')); }
 };
 
+mergeSyncBdays();
 
 // ---------- tabs ----------
 document.querySelectorAll('nav.tabs button').forEach(btn=>{
@@ -10788,7 +10960,8 @@ function renderCalendar(){
     if(bday) dots += '<span class="dot birthday" title="'+esc(t('bday_name',{name:bday.name}))+'"></span>';
     if(remindersOnDay(iso, true).length) dots += '<span class="dot mine"></span>';
     { const iw = intlOnDay(iso); if(iw.length) dots += '<span class="dot intl" title="'+esc(iw.map(d=>intlText(d[0]).name).join(' · '))+'"></span>'; }
-    el.innerHTML = '<span class="num">'+d+'</span>' + dots;
+    el.innerHTML = '<span class="num">'+d+'</span>' + dots + planStripsHtml(iso, dateObj.getDay(), d, daysInMonth);
+    el.dataset.iso = iso;
     el.onclick = ()=>openDaySheet(iso);
     grid.appendChild(el);
   }
@@ -10797,7 +10970,7 @@ function renderCalendar(){
     const c = prefs.__city, e = c && CITY_HOLIDAYS[c];
     note.textContent = (e && !e.h.some(x=> x.date.startsWith(y+'-'))) ? t('local_pending',{y}) : '';
   }
-  if(calView==='year') renderYear();
+  if(calView==='year') renderYear(); else if(calView==='list') renderListView(); else if(calView==='day') renderDay();
 }
 (function renderLegend(){
   const el = document.getElementById('calLegend'); if(!el) return;
@@ -10829,6 +11002,7 @@ document.getElementById('nextMonth').onclick = ()=> shiftMonth(1);
   const start = (x, y)=>{ x0 = x; y0 = y; t0 = Date.now(); };
   const end = (x, y)=>{
     if(x0===null) return;
+    if(planDraw){ x0 = null; return; }   // drawing a plan: the finger does not turn pages
     const dx = x - x0, dy = y - y0, dt = Date.now() - t0; x0 = null;
     if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)*1.5 || dt > 800) return;
     // page zoomed in with two fingers: a one-finger move pans the picture, it does not change the month
@@ -10895,7 +11069,7 @@ function renderYear(){
       if(remindersOnDay(iso, true).length) dots += '<i class="m"></i>';
       if(intlOnDay(iso).length) dots += '<i class="n"></i>';
       if(bdays.has((m+1)+'-'+d)) dots += '<i class="b"></i>';
-      html += '<div class="'+cls+'" data-iso="'+iso+'"'+(hol?' style="background:'+tierColor(hol.tier)+'"':'')+' title="'+esc(hol ? hol.name : '')+'">'+d+dots+'</div>';
+      html += '<div class="'+cls+'" data-iso="'+iso+'"'+(hol?' style="background:'+tierColor(hol.tier)+'"':'')+' title="'+esc(hol ? hol.name : '')+'">'+d+dots+planYearHtml(iso)+'</div>';
     }
     html += '</div></div>';
   }
@@ -10903,15 +11077,744 @@ function renderYear(){
   const c = prefs.__city, e = c && CITY_HOLIDAYS[c];
   document.getElementById('yearNote').textContent = (e && !e.h.some(x=> x.date.startsWith(y+'-'))) ? t('local_pending',{y}) : '';
 }
+// ---------- colour + duration of a reminder ----------
+const REM_COLORS = ['#1e88e5','#e53935','#fb8c00','#fdd835','#43a047','#00acc1','#8e24aa','#d81b60','#6d4c41','#546e7a'];
+const REM_DEF_COLOR = REM_COLORS[0];
+const DUR_OPTIONS = [0,15,30,45,60,90,120,180,240,360,480];
+function remColor(r){ return r && /^#[0-9a-f]{6}$/i.test(r.color||'') ? r.color : REM_DEF_COLOR; }
+function inkOn(hex){ const n = parseInt(hex.slice(1),16), r = n>>16, g = (n>>8)&255, b = n&255; return (0.299*r + 0.587*g + 0.114*b) > 160 ? '#1a1a1a' : '#fff'; }
+function unitFmt(n, unit){ try{ return new Intl.NumberFormat(LOCALE, {style:'unit', unit, unitDisplay:'short'}).format(n); }catch(e){ return n + (unit==='hour' ? ' h' : ' min'); } }
+function durLabel(m){ const h = Math.floor(m/60), mi = m%60; return [h ? unitFmt(h,'hour') : '', mi ? unitFmt(mi,'minute') : ''].filter(Boolean).join(' '); }
+function hm2min(s){ const a = String(s||'09:00').split(':').map(Number); return (a[0]||0)*60 + (a[1]||0); }
+function min2hm(n){ n = ((n % 1440) + 1440) % 1440; return String(Math.floor(n/60)).padStart(2,'0') + ':' + String(n%60).padStart(2,'0'); }
+// "09:00 – 10:30" under the duration field of the form
+function remUpdEnd(){
+  const el = document.getElementById('fDurEnd'), sel = document.getElementById('fDur'), tm = document.getElementById('fTime');
+  if(!el || !sel || !tm) return;
+  const d = +sel.value;
+  el.textContent = d ? tm.value + ' – ' + min2hm(hm2min(tm.value) + d) : '';
+}
+
+// everything the calendar knows about one day, for the list and the planner
+function dayItems(iso){
+  const d = new Date(iso+'T00:00:00');
+  return {
+    hol: activeHolidays().filter(h=>h.date===iso),
+    bd: (friendBirthdays||[]).filter(b=>b.month===d.getMonth()+1 && b.day===d.getDate()),
+    rem: remindersOnDay(iso, false).slice().sort((a,b)=> (a.time||'').localeCompare(b.time||'')),
+    intl: intlOnDay(iso),
+  };
+}
+
+// ---------- "Week": the month as a list of days with short reminder texts ----------
+function listRowHtml(iso, d){
+  const dow = d.getDay(), it = dayItems(iso);
+  let chips = '';
+  [0,1].forEach(l=>{ const p = planAt(iso,l); if(p) chips += '<span class="li" style="background:'+p.color+';color:'+inkOn(p.color)+'">'+esc(p.title)+'</span>'; });
+  it.hol.forEach(h=>{ chips += '<span class="li" style="background:'+tierColor(h.tier)+';color:'+(h.tier==='local' ? '#1a1a1a' : '#fff')+'">'+esc(h.name)+'</span>'; });
+  it.rem.forEach(r=>{ const c = remColor(r); chips += '<span class="li" style="background:'+c+';color:'+inkOn(c)+'">'+esc((r.time ? r.time+' ' : '')+r.title)+'</span>'; });
+  it.bd.forEach(b=>{ chips += '<span class="li b">🎂 '+esc(b.name)+'</span>'; });
+  it.intl.forEach(def=>{ chips += '<span class="li n">'+def[4]+' '+esc(intlText(def[0]).name)+'</span>'; });
+  return '<div class="lr'+(dow===0 ? ' su' : dow===6 ? ' sa' : '')+(iso===todayISO ? ' today' : '')+'" data-iso="'+iso+'"><span class="ln">'+d.getDate()+'</span><span class="lw">'+esc(DOWS[(dow+6)%7])+'</span><span class="lt">'+chips+'</span></div>';
+}
+function renderListView(){
+  const lv = document.getElementById('listView'); if(!lv || lv.hidden) return;
+  const two = document.documentElement.clientWidth >= 680;
+  const y0 = calDate.getFullYear(), m0 = calDate.getMonth(), p2 = n=> String(n).padStart(2,'0');
+  const months = [new Date(y0, m0, 1)]; if(two) months.push(new Date(y0, m0+1, 1));
+  document.getElementById('listLabel').textContent = two
+    ? (months[0].getFullYear()===months[1].getFullYear() ? ucFirst(fdate(months[0],{month:'long'})) : monthYear(months[0])) + ' – ' + monthYear(months[1])
+    : monthYear(months[0]);
+  let html = '';
+  months.forEach(md=>{
+    const y = md.getFullYear(), m = md.getMonth(), dim = new Date(y, m+1, 0).getDate();
+    html += '<div class="lcol"><div class="lmt">'+esc(ucFirst(fdate(md,{month:'long'})))+'</div>';
+    for(let d=1; d<=dim; d++) html += listRowHtml(y+'-'+p2(m+1)+'-'+p2(d), new Date(y, m, d));
+    html += '</div>';
+  });
+  document.getElementById('listCols').innerHTML = html;
+}
+document.getElementById('listCols').addEventListener('click', e=>{
+  const r = e.target.closest('.lr'); if(r) openDaySheet(r.dataset.iso);
+});
+document.getElementById('prevList').onclick = ()=>{ calDate = new Date(calDate.getFullYear(), calDate.getMonth()-1, 1); renderCalendar(); };
+document.getElementById('nextList').onclick = ()=>{ calDate = new Date(calDate.getFullYear(), calDate.getMonth()+1, 1); renderCalendar(); };
+
+// ---------- "Day planner": the day hour by hour, blocks as tall as the event is long ----------
+const PL_H = 52;            // pixels per hour
+let plDate = todayISO, plScrolledFor = '';
+function plShift(n){ const d = new Date(plDate+'T00:00:00'); d.setDate(d.getDate()+n); plDate = isoOf(d); renderDay(); }
+function renderDay(){
+  const dv = document.getElementById('dayView'); if(!dv || dv.hidden) return;
+  const d = new Date(plDate+'T00:00:00');
+  document.getElementById('plLabel').textContent = ucFirst(fdate(d, {weekday:'long', day:'numeric', month:'long'}));
+  document.getElementById('plToday').textContent = ucFirst(t('rel_today'));
+  document.getElementById('plHint').textContent = t('pl_hint');
+  const it = dayItems(plDate);
+  let ad = '';
+  if(planOn()) plans.forEach(p=>{ if(planHit(p, plDate) && !(p.ts && p.te)) ad += '<span class="pl-ad" data-pid="'+esc(p.id)+'" style="background:'+p.color+';color:'+inkOn(p.color)+'">'+esc(p.title)+'</span>'; });
+  it.hol.forEach(h=>{ ad += '<span class="pl-ad" style="background:'+tierColor(h.tier)+';color:'+(h.tier==='local' ? '#1a1a1a' : '#fff')+'">'+esc(h.name)+'</span>'; });
+  it.intl.forEach(def=>{ ad += '<span class="pl-ad" style="background:'+INTL_COLOR+';color:#2b1a4a">'+def[4]+' '+esc(intlText(def[0]).name)+'</span>'; });
+  it.bd.forEach(b=>{ ad += '<span class="pl-ad" style="background:var(--azul);color:#fff">🎂 '+esc(b.name)+'</span>'; });
+  document.getElementById('plAllday').innerHTML = ad ? '<span class="pl-ad-l">'+esc(t('pl_allday'))+'</span>'+ad : '';
+  // events: side by side when they overlap
+  const evs = it.rem.map(r=>{ const s = Math.min(1439, hm2min(r.time)); return {r, s, e: Math.min(1440, s + (r.duration || 30))}; });
+  if(planOn()) plans.forEach(p=>{
+    if(p.ts && p.te && planHit(p, plDate)){ const s = Math.min(1439, hm2min(p.ts)); evs.push({r:{id:p.id, title:p.title, color:p.color}, pid:p.id, s, e:Math.max(s + 15, Math.min(1440, hm2min(p.te)))}); }
+  });
+  evs.sort((a,b)=> a.s-b.s || b.e-a.e);
+  let cluster = [], cEnd = 0, colEnds = [];
+  const flush = ()=>{ const cols = cluster.reduce((m,x)=>Math.max(m, x.col+1), 1); cluster.forEach(x=>{ x.cols = cols; }); };
+  evs.forEach(x=>{
+    if(cluster.length && x.s >= cEnd){ flush(); cluster = []; colEnds = []; cEnd = 0; }
+    let c = colEnds.findIndex(v=> v <= x.s); if(c < 0){ c = colEnds.length; colEnds.push(0); }
+    colEnds[c] = x.e; x.col = c; cluster.push(x); cEnd = Math.max(cEnd, x.e);
+  });
+  flush();
+  let html = '';
+  for(let hh=0; hh<24; hh++) html += '<div class="pl-h" style="top:'+(hh*PL_H)+'px"><span>'+String(hh).padStart(2,'0')+':00</span></div>';
+  html += '<div class="pl-evs">';
+  evs.forEach(x=>{
+    const c = remColor(x.r), hgt = Math.max(20, (x.e-x.s)*PL_H/60 - 2);
+    html += '<div class="pl-ev'+(hgt>=48 ? ' tall' : '')+(x.pid ? ' planev' : '')+'" data-id="'+esc(x.r.id)+'"'+(x.pid ? ' data-pid="'+esc(x.pid)+'"' : '')+' style="top:'+(x.s*PL_H/60)+'px;height:'+hgt+'px;inset-inline-start:calc('+(x.col*100/x.cols)+'% + 1px);width:calc('+(100/x.cols)+'% - 3px);background:'+c+';color:'+inkOn(c)+'">'
+      + '<b>'+esc(x.r.title)+'</b>'+(hgt>=36 ? '<small>'+min2hm(x.s)+' – '+min2hm(x.e)+'</small>' : '')+'</div>';
+  });
+  html += '</div>';
+  const now = new Date(), nowMin = now.getHours()*60 + now.getMinutes();
+  if(plDate===todayISO) html += '<div class="pl-now" style="top:'+(nowMin*PL_H/60)+'px"></div>';
+  const grid = document.getElementById('plGrid');
+  grid.style.height = (24*PL_H)+'px';
+  grid.innerHTML = html;
+  if(plScrolledFor !== plDate){
+    plScrolledFor = plDate;
+    const target = plDate===todayISO ? nowMin - 90 : evs.length ? evs[0].s - 45 : 7*60 - 15;
+    document.getElementById('plScroll').scrollTop = Math.max(0, target*PL_H/60);
+  }
+}
+document.getElementById('plGrid').addEventListener('click', e=>{
+  const ev = e.target.closest('.pl-ev');
+  if(ev && ev.dataset.pid){ const p = plans.find(x=>x.id===ev.dataset.pid); if(p) openPlanForm(p); return; }
+  if(ev){ const r = reminders.find(x=>x.id===ev.dataset.id); if(r) openReminderForm(r, null, ()=>closeSheet()); return; }
+  const y = e.clientY - document.getElementById('plGrid').getBoundingClientRect().top;
+  const hh = Math.max(0, Math.min(23, Math.floor(y / PL_H)));
+  openReminderForm(null, {id:'rem_'+Date.now(), title:'', note:'', date:plDate, time:min2hm(hh*60), duration:60, color:REM_DEF_COLOR,
+    recurrence:'none', advances:['d0'], type:'recordatorio'}, ()=>closeSheet());
+});
+document.getElementById('plAllday').addEventListener('click', e=>{ const c = e.target.closest('[data-pid]'), p = c && plans.find(x=>x.id===c.dataset.pid); if(p) openPlanForm(p); else openDaySheet(plDate); });
+document.getElementById('plPrev').onclick = ()=> plShift(-1);
+document.getElementById('plNext').onclick = ()=> plShift(1);
+document.getElementById('plToday').onclick = ()=>{ plDate = todayISO; plScrolledFor = ''; renderDay(); };
+
+// ---------- planning: coloured strips drawn on the calendar ----------
+var PLAN_KEY = 'festivosPlans';
+var plans = (function(){ try{ const a = JSON.parse(localStorage.getItem(PLAN_KEY)||'[]'); return Array.isArray(a) ? a.filter(p=>p && p.start && p.end) : []; }catch(e){ return []; } })();
+function savePlans(){ try{ syncStamp(); }catch(e){} try{ localStorage.setItem(PLAN_KEY, JSON.stringify(plans)); }catch(e){} }
+var planDraw = false, planLane = 0, planColor = '#1e88e5', planTimer = null, planSel = null;
+function planOn(){ return prefs.__plShow !== false; }
+function dnum(iso){ const a = iso.split('-'); return Date.UTC(+a[0], +a[1]-1, +a[2]) / 864e5; }
+function addDays(iso, n){ return new Date((dnum(iso) + n) * 864e5).toISOString().slice(0,10); }
+function addMonthsISO(iso, n){
+  const a = iso.split('-').map(Number), d = new Date(Date.UTC(a[0], a[1]-1+n, 1));
+  const dim = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(a[2], dim)); return d.toISOString().slice(0,10);
+}
+// a plan covers [start..end]; with "every" it repeats as a cycle (every N days) until "until"
+function planHit(p, iso){
+  const off = dnum(iso) - dnum(p.start); if(off < 0) return false;
+  const len = dnum(p.end) - dnum(p.start) + 1;
+  if(!(p.every > 0)) return off < len;
+  if(p.until && iso > p.until) return false;
+  return off % Math.max(p.every, len) < len;
+}
+function planAt(iso, lane){
+  if(!planOn()) return null;
+  for(const p of plans) if((p.lane|0) === lane && planHit(p, iso)) return p;
+  return null;
+}
+// strips of one month cell (lane 0 above the number, lane 1 below); the text runs along the strip
+function planStripsHtml(iso, dow, d, dim){
+  if(!plans.length || !planOn()) return '';
+  let h = '';
+  [0,1].forEach(lane=>{
+    const p = planAt(iso, lane); if(!p) return;
+    const rowStart = dow===1 || d===1, rowEnd = dow===0 || d===dim;
+    const prev = !rowStart && planAt(addDays(iso,-1), lane) === p;
+    const next = !rowEnd && planAt(addDays(iso,1), lane) === p;
+    let run = 1;
+    if(!prev){ for(let j=1; d+j<=dim && (dow+j)%7 !== 1 && planAt(addDays(iso,j), lane) === p; j++) run++; }
+    const rs = prev ? 0 : 4, re = next ? 0 : 4;
+    h += '<i class="pst '+(lane ? 'b' : 't')+'" data-pid="'+esc(p.id)+'" style="background:'+p.color+';color:'+inkOn(p.color)+';inset-inline-start:'+(prev?-2:0)+'px;inset-inline-end:'+(next?-2:0)+'px;'
+      + 'border-start-start-radius:'+rs+'px;border-end-start-radius:'+rs+'px;border-start-end-radius:'+re+'px;border-end-end-radius:'+re+'px'
+      + '"></i>'
+      + (prev ? '' : '<b class="pstx '+(lane ? 'b' : 't')+'" style="color:'+inkOn(p.color)+';width:calc('+run+'00% + '+(run-1)*4+'px - 5px)">'+esc(p.title)+'</b>');
+  });
+  return h;
+}
+function planYearHtml(iso){
+  if(!plans.length || !planOn()) return '';
+  let h = '';
+  [0,1].forEach(lane=>{ const p = planAt(iso, lane); if(p) h += '<u class="'+(lane?'b':'t')+'" style="background:'+p.color+'"></u>'; });
+  return h;
+}
+
+// ---- unit helpers for the duration block ----
+function dtf(k){
+  const en = {day:'day', hour:'hour', weekOfYear:'week', month:'month', year:'year'};
+  try{ return ucFirst(new Intl.DisplayNames(LOCALE, {type:'dateTimeField'}).of(k)); }catch(e){ return ucFirst(en[k]); }
+}
+function nfmt(x){ try{ return new Intl.NumberFormat(LOCALE, {maximumFractionDigits:1}).format(x); }catch(e){ return String(Math.round(x*10)/10); } }
+function monthsBetween(a, b){            // whole calendar months + days between a and b (b exclusive)
+  const pa = a.split('-').map(Number), pb = b.split('-').map(Number);
+  let m = (pb[0]-pa[0])*12 + (pb[1]-pa[1]);
+  if(addMonthsISO(a, m) > b) m--;
+  m = Math.max(0, m);
+  return {m, d: dnum(b) - dnum(addMonthsISO(a, m))};
+}
+function joinU(parts){ return parts.filter(Boolean).join(' '); }
+
+// ---- templates ----
+var PLAN_TPL = {
+  vac:  {name:'t_vac',  len:0, every:0, color:'#43a047', lane:0},
+  t22:  {name:'t_22',   len:2, every:4, color:'#1e88e5', lane:0},
+  t52:  {name:'t_52',   len:5, every:7, color:'#1e88e5', lane:0},
+  t24:  {name:'t_24',   len:1, every:4, color:'#fb8c00', lane:0},
+  tdn:  {name:'s_day',  len:1, every:4, color:'#fdd835', lane:0, extra:[{name:'s_night', off:1, len:1, color:'#3949ab', lane:0}, {name:'s_rest', off:2, len:1, color:'#78909c', lane:0}], label:'t_dn'},
+  tmens:{name:'m_period', len:5, every:28, color:'#e53935', lane:0, extra:[{name:'m_fertile', off:10, len:5, color:'#ab47bc', lane:1}], label:'t_mens'},
+  custom:{name:'t_custom', len:0, every:0, color:'#1e88e5', lane:0, noTitle:true},
+};
+
+function planCancel(p){
+  (p.alarmIds || []).forEach(id=>{ try{ if(window.AndroidBridge && AndroidBridge.cancelCustomReminder) AndroidBridge.cancelCustomReminder(id); }catch(e){} });
+  p.alarmIds = [];
+}
+function planSchedule(p){
+  planCancel(p);
+  if(p.alarm === false || !window.AndroidBridge || !AndroidBridge.scheduleCustomReminder) return;
+  const len = Math.max(1, dnum(p.end) - dnum(p.start) + 1), step = p.every > 0 ? Math.max(p.every, len) : 0;
+  const last = step ? (p.until || p.end) : p.start;
+  let d = p.start, n = 0;
+  while(d <= last && n < 80){
+    if(d >= todayISO){
+      (p.advances || ['d0']).forEach(k=>{
+        const o = ADVANCE_OPTIONS.find(x=> x.k === k); if(!o) return;
+        const id = 'plan_' + p.id + '_' + d + '_' + k + (p.silent ? '~q' : '');
+        try{ AndroidBridge.scheduleCustomReminder(id, p.title, p.note || '', d, p.time || '09:00', 'none', o.days); p.alarmIds.push(id); }catch(e){}
+      });
+      n++;
+    }
+    if(!step) break;
+    d = addDays(d, step);
+  }
+}
+function openPlanForm(existing, pre){
+  const isNew = !existing;
+  const st = existing ? JSON.parse(JSON.stringify(existing))
+    : {id:'pl_'+Date.now(), title:'', note:'', start:pre.start, end:pre.end, color:planColor, lane:planLane, every:0, until:'', gid:'', ts:pre.ts || '', te:pre.te || '', time:pre.ts || '09:00'};
+  let tpl = '', titleTouched = !isNew;
+  const sheet = document.getElementById('sheet'), $ = id=> document.getElementById(id);
+  const DUR = [['days','day'],['hours','hour'],['weeks','weekOfYear'],['months','month'],['years','year']];
+  sheet.innerHTML = `
+    <button class="close" onclick="closeSheet()">✕</button>
+    <h2>${esc(t(isNew ? 'pl_new' : 'pl_btn'))}</h2>
+    <label class="switch-row" style="--c:var(--rojo)">${t('sec_switch')}
+      <span class="switch"><input type="checkbox" id="plAlarm"><span></span></span></label>
+    <label class="silent-row"><input type="checkbox" id="plSilent"> <span>🔇 ${esc(t('sec_silent'))}</span></label>
+    ${isNew ? `<div class="field"><label for="plTpl">${esc(t('pl_tpl'))}</label><select id="plTpl"><option value="">—</option>${Object.keys(PLAN_TPL).map(k=>`<option value="${k}">${esc(t(PLAN_TPL[k].label || PLAN_TPL[k].name))}</option>`).join('')}</select></div>` : ''}
+    <div class="field"><label for="plTitle">${esc(t('f_title'))}</label><div class="vin"><input type="text" id="plTitle"><button type="button" class="vmic" data-for="plTitle" aria-label="🎤 ${esc(t('f_title'))}" title="🎤">🎤</button></div></div>
+    <div class="field two"><div><label for="plStart">${esc(t('pl_start'))}</label><input type="date" id="plStart"></div><div><label for="plEnd">${esc(t('pl_end'))}</label><input type="date" id="plEnd"></div></div>
+    <div class="field two"><div><label for="plTs">${esc(t('pl_start'))} · ${esc(t('f_time'))}</label><input type="time" id="plTs"></div><div><label for="plTe">${esc(t('pl_end'))} · ${esc(t('f_time'))}</label><input type="time" id="plTe"></div></div>
+    <div class="field"><label>${esc(t('pl_lane'))}</label><div class="type-row" id="plLaneRow"><button type="button" data-l="0">${esc(t('pl_top'))}</button><button type="button" data-l="1">${esc(t('pl_bot'))}</button></div></div>
+    <div class="field"><label>${esc(t('f_color'))}</label><div class="swatches" id="plColors">${REM_COLORS.map(c=>`<button type="button" class="sw" data-c="${c}" style="--sw:${c}" aria-label="${c}"></button>`).join('')}</div></div>
+    <div class="field"><label for="plNote">${esc(t('f_note'))}</label><div class="vin"><textarea id="plNote"></textarea><button type="button" class="vmic" data-for="plNote" aria-label="🎤 ${esc(t('f_note'))}" title="🎤">🎤</button></div></div>
+    <div class="field"><label>${esc(t('pl_dur'))}</label>
+      ${DUR.map(([k,u])=>`<div class="pdr"><label for="plD_${k}">${esc(dtf(u))}</label><input type="number" step="any" min="0" id="plD_${k}"><span class="pdc" id="plC_${k}"></span></div>`).join('')}
+    </div>
+    <div class="field"><label for="plEvery">${esc(t('pl_rep'))}</label><input type="number" min="0" max="366" id="plEvery">
+      <label for="plUntil" style="margin-top:8px">${esc(t('pl_until'))}</label><input type="date" id="plUntil">
+      <button type="button" class="pl-ext" id="plExt">${esc(t('pl_ext'))}</button>
+      <p class="pl-avg" id="plAvg"></p></div>
+    <div id="plAlarmBox">
+    <div class="field"><label>${esc(t('f_time'))}</label><input type="time" id="plTime"></div>
+    <div class="field"><label>${esc(t('f_adv'))}</label><div class="chip-group" id="plAdv">${ADVANCE_OPTIONS.map(o=>`<label><input type="checkbox" value="${o.k}"> ${o.label}</label>`).join('')}</div></div>
+    </div>
+    <button class="save-btn" id="plSave">${esc(t('pl_save'))}</button>
+    ${isNew ? '' : `<button class="del-btn" id="plDel">${esc(t('pl_del'))}</button>`}`;
+  const len = ()=> Math.max(1, dnum(st.end) - dnum(st.start) + 1);
+  const sync = skip=>{
+    const n = len(), set = (k, v)=>{ if(skip !== k) $('plD_'+k).value = v; };
+    const dayH = st.ts && st.te && st.te > st.ts ? (hm2min(st.te) - hm2min(st.ts)) / 60 : 24;
+    set('days', n); set('hours', +(n*dayH).toFixed(2)); set('weeks', +(n/7).toFixed(2)); set('months', +(n/30.4375).toFixed(2)); set('years', +(n/365.25).toFixed(3));
+    $('plStart').value = st.start; $('plEnd').value = st.end;
+    const mb = monthsBetween(st.start, addDays(st.end, 1)), yb = {y: Math.floor(mb.m/12), m: mb.m % 12};
+    $('plC_days').textContent = '= ' + joinU([n >= 7 ? unitFmt(Math.floor(n/7), 'week') : '', n % 7 || n < 7 ? unitFmt(n % 7 || n, 'day') : '']).trim();
+    $('plC_hours').textContent = unitFmt(+dayH.toFixed(2), 'hour') + ' × ' + unitFmt(n, 'day');
+    $('plTs').value = st.ts || ''; $('plTe').value = st.te || '';
+    $('plC_weeks').textContent = fdate(new Date(st.start+'T00:00:00'), {day:'numeric', month:'short'}) + ' – ' + fdate(new Date(st.end+'T00:00:00'), {day:'numeric', month:'short', year:'numeric'});
+    $('plC_months').textContent = '= ' + (joinU([mb.m ? unitFmt(mb.m, 'month') : '', mb.d || !mb.m ? unitFmt(mb.d, 'day') : '']) || unitFmt(0, 'day'));
+    $('plC_years').textContent = '= ' + (joinU([yb.y ? unitFmt(yb.y, 'year') : '', yb.m || !yb.y ? unitFmt(yb.m, 'month') : '']) || unitFmt(0, 'month'));
+    // average load of a repeating plan: per week / month / year, and the total until the end date
+    const av = $('plAvg'), ev = Math.max(st.every || 0, n);
+    $('plExt').hidden = !(st.every > 0);
+    if(st.every > 0){
+      const f = n / ev, line = (x, u)=> unitFmt(Math.round(x*10)/10, 'day') + ' (' + unitFmt(Math.round(x*dayH*10)/10, 'hour') + ') / ' + dtf(u);
+      let total = 0; const last = st.until || addMonthsISO(st.end, 3);
+      for(let i = 0, d = st.start; d <= last && i < 3700; i++, d = addDays(d, 1)) if(planHit(Object.assign({}, st, {until:last}), d)) total++;
+      av.innerHTML = '<b>' + esc(t('pl_avg')) + ':</b><br>' + [line(f*7, 'weekOfYear'), line(f*30.4375, 'month'), line(f*365.25, 'year')].map(esc).join('<br>') + '<br>Σ ' + esc(unitFmt(total, 'day')) + ' (' + esc(unitFmt(Math.round(total*dayH*10)/10, 'hour')) + ')';
+    } else av.textContent = '';
+  };
+  const paintSel = ()=>{
+    sheet.querySelectorAll('#plColors .sw').forEach(b=> b.classList.toggle('sel', b.dataset.c.toLowerCase() === st.color.toLowerCase()));
+    sheet.querySelectorAll('#plLaneRow button').forEach(b=> b.classList.toggle('sel', +b.dataset.l === (st.lane|0)));
+  };
+  $('plTitle').value = st.title; $('plNote').value = st.note || ''; $('plEvery').value = st.every || 0; $('plUntil').value = st.until || '';
+  sync(); paintSel();
+  const segs = pre && pre.segs && pre.segs.length > 1 ? pre.segs : null;
+  if(segs){
+    // several pieces: one plan per piece; the dates are shown as a list instead of the date / time / duration / repeat fields
+    ['plTpl', 'plStart', 'plTs', 'plD_days', 'plEvery'].forEach(id=>{ const f = $(id) && $(id).closest('.field'); if(f) f.style.display = 'none'; });
+    const total = segs.reduce((a, g)=> a + dnum(g.end) - dnum(g.start) + 1, 0);
+    const fd = iso=> fdate(new Date(iso + 'T00:00:00'), {day:'numeric', month:'short'});
+    $('plTitle').closest('.field').insertAdjacentHTML('afterend', '<div class="field"><label>' + esc(t('pl_dur')) + ' · ' + segs.length + ' ×</label><div class="pl-segs">'
+      + segs.map(g=> '<span>' + esc(g.start === g.end ? fd(g.start) : fd(g.start) + ' – ' + fd(g.end)) + (g.ts ? ' · ' + g.ts + '–' + g.te : '') + ' · ' + esc(unitFmt(dnum(g.end) - dnum(g.start) + 1, 'day')) + '</span>').join('')
+      + '</div><p class="dur-end">Σ ' + esc(unitFmt(total, 'day')) + '</p></div>');
+  }
+  $('plSilent').checked = !!st.silent; $('plAlarm').checked = st.alarm !== false; $('plTime').value = st.time || '09:00';
+  sheet.querySelectorAll('#plAdv input').forEach(cb=>{ cb.checked = (st.advances || ['d0']).includes(cb.value); });
+  const showAlarm = ()=>{ $('plAlarmBox').style.opacity = $('plAlarm').checked ? '' : '.45'; $('plAlarmBox').style.pointerEvents = $('plAlarm').checked ? '' : 'none'; };
+  $('plAlarm').onchange = showAlarm; showAlarm();
+  $('plTitle').oninput = ()=>{ titleTouched = true; };
+  sheet.querySelectorAll('.vmic').forEach(btn=> btn.onclick = ()=>{
+    const field = $(btn.dataset.for);
+    startVoice((p, raw)=>{
+      const text = ((p && p.title) ? p.title : raw).trim();
+      field.value = field.id === 'plTitle' || !field.value.trim() ? text : field.value.trim() + ' ' + text;
+      field.dispatchEvent(new Event('input', {bubbles:true}));
+    });
+  });
+  sheet.querySelectorAll('#plColors .sw').forEach(b=> b.onclick = ()=>{ st.color = b.dataset.c; paintSel(); });
+  sheet.querySelectorAll('#plLaneRow button').forEach(b=> b.onclick = ()=>{ st.lane = +b.dataset.l; paintSel(); });
+  const timeCh = ()=>{
+    st.ts = $('plTs').value || ''; st.te = $('plTe').value || '';
+    if(st.ts && !st.te) st.te = min2hm(Math.min(1439, hm2min(st.ts) + 60));
+    if(st.ts && st.te <= st.ts) st.te = min2hm(Math.min(1439, hm2min(st.ts) + 60));
+    if(st.ts) $('plTime').value = st.ts;
+    sync();
+  };
+  $('plTs').onchange = timeCh; $('plTe').onchange = timeCh;
+  $('plStart').onchange = ()=>{ if($('plStart').value){ st.start = $('plStart').value; if(st.end < st.start) st.end = st.start; sync(); } };
+  $('plEnd').onchange = ()=>{ if($('plEnd').value){ st.end = $('plEnd').value; if(st.end < st.start) st.start = st.end; sync(); } };
+  const conv = {days:1, hours:1/24, weeks:7, months:30.4375, years:365.25};
+  DUR.forEach(([k])=> $('plD_'+k).oninput = ()=>{
+    const v = parseFloat($('plD_'+k).value); if(!(v > 0)) return;
+    if(k === 'hours' && st.ts){
+      st.te = min2hm(Math.min(1439, hm2min(st.ts) + Math.round(v / len() * 60))); sync(k); return;
+    }
+    const n = Math.max(1, Math.round(v * conv[k]));
+    st.end = addDays(st.start, n - 1); sync(k);
+  });
+  $('plEvery').oninput = ()=>{
+    st.every = Math.max(0, Math.min(366, parseInt($('plEvery').value, 10) || 0));
+    if(st.every > 0 && !$('plUntil').value){ st.until = addMonthsISO(st.end, 3); $('plUntil').value = st.until; }
+    sync();
+  };
+  $('plUntil').onchange = ()=>{ st.until = $('plUntil').value; sync(); };
+  $('plExt').onclick = ()=>{ st.until = addMonthsISO(st.until || addDays(st.start, 28), 1); $('plUntil').value = st.until; sync(); };
+  if(isNew) $('plTpl').onchange = ()=>{
+    const k = $('plTpl').value, T = PLAN_TPL[k]; tpl = k; if(!T) return;
+    if(!titleTouched || !$('plTitle').value || true){ if(!T.noTitle){ $('plTitle').value = t(T.name); } }
+    if(T.len) st.end = addDays(st.start, T.len - 1);
+    st.every = T.every; st.color = T.color; st.lane = T.lane; st.until = T.every ? addMonthsISO(st.start, 3) : '';
+    $('plEvery').value = st.every; $('plUntil').value = st.until; sync(); paintSel();
+  };
+  $('plSave').onclick = ()=>{
+    st.ts = $('plTs').value || ''; st.te = st.ts ? ($('plTe').value || '') : '';
+    st.title = ($('plTitle').value.trim()) || (tpl && PLAN_TPL[tpl] && !PLAN_TPL[tpl].noTitle ? t(PLAN_TPL[tpl].name) : t('pl_btn'));
+    st.note = $('plNote').value.trim(); st.silent = $('plSilent').checked; st.alarm = $('plAlarm').checked; st.time = $('plTime').value || '09:00';
+    st.advances = Array.from(sheet.querySelectorAll('#plAdv input:checked')).map(c=>c.value); if(!st.advances.length) st.advances = ['d0'];
+    if(st.every > 0){ st.every = Math.max(st.every, len()); if(!st.until) st.until = addMonthsISO(st.end, 3); } else { st.every = 0; st.until = ''; }
+    if(isNew){
+      plans.push(st);
+      if(segs){
+        st.gid = st.id;
+        segs.slice(1).forEach((g, i)=> plans.push(Object.assign({}, st, {id:st.id+'_s'+i, start:g.start, end:g.end, ts:g.ts || '', te:g.te || '', alarmIds:[]})));
+      }
+      const T = PLAN_TPL[tpl];
+      if(T && T.extra){
+        st.gid = st.id;
+        T.extra.forEach((x, i)=>{ const s0 = addDays(st.start, x.off);
+          plans.push({id:st.id+'_'+i, title:t(x.name), note:'', ts:st.ts, te:st.te, silent:st.silent, alarm:st.alarm, time:st.time, advances:st.advances.slice(), start:s0, end:addDays(s0, x.len - 1), color:x.color, lane:x.lane, every:st.every, until:st.until, gid:st.id}); });
+      }
+    } else {
+      const i = plans.findIndex(p=>p.id === st.id); if(i >= 0) plans[i] = st;
+      if(st.gid) plans.forEach(p=>{ if(p.gid === st.gid && p.id !== st.id) p.until = st.until; });   // the whole schedule is extended together
+    }
+    plans.filter(p=> p.id === st.id || (st.gid && p.gid === st.gid)).forEach(planSchedule);
+    if(!planOn()){ prefs.__plShow = true; savePrefs(); $('planShow') && ($('planShow').checked = true); }
+    planColor = st.color; planLane = st.lane|0; syncPlanBar();
+    savePlans(); closeSheet(); renderCalendar();
+  };
+  if(!isNew) $('plDel').onclick = ()=>{ planCancel(plans.find(p=>p.id === st.id) || st); plans = plans.filter(p=>p.id !== st.id); savePlans(); closeSheet(); renderCalendar(); };
+  document.getElementById('overlay').classList.add('active'); sheet.scrollTop = 0;
+}
+
+// ---- controls: checkbox (show / hide), button (draw / swipe), colour + lane bar ----
+function syncPlanBar(){
+  document.querySelectorAll('#plLanes button').forEach(b=> b.classList.toggle('sel', +b.dataset.l === planLane));
+  document.querySelectorAll('#plBarSw .sw').forEach(b=> b.classList.toggle('sel', b.dataset.c.toLowerCase() === planColor.toLowerCase()));
+}
+function planRanges(){
+  if(!planSel) return [];
+  const r = planSel.done.slice();
+  if(planSel.cur) r.push({lo: planSel.a < planSel.b ? planSel.a : planSel.b, hi: planSel.a < planSel.b ? planSel.b : planSel.a});
+  return r;
+}
+function planPaintSel(){
+  document.querySelectorAll('.pls-t, .pls-b, .pls-y, .pls-r').forEach(c=> c.classList.remove('pls-t', 'pls-b', 'pls-y', 'pls-r'));
+  document.querySelectorAll('.plSelHour').forEach(n=> n.remove());
+  if(!planSel) return;
+  const rs = planRanges();
+  if(planSel.kind === 'day'){
+    rs.forEach(r=>{
+      const d = document.createElement('div'); d.className = 'plSelHour';
+      d.style.cssText = '--pc:' + planColor + ';top:' + (r.lo*PL_H/60) + 'px;height:' + ((r.hi + 60 - r.lo)*PL_H/60) + 'px';
+      document.getElementById('plGrid').appendChild(d);
+    });
+    return;
+  }
+  const sel = {month:['#calGrid .day[data-iso]', planLane ? 'pls-b' : 'pls-t'], year:['#yearGrid .yd[data-iso]', 'pls-y'], list:['#listCols .lr[data-iso]', 'pls-r']}[planSel.kind];
+  document.querySelectorAll(sel[0]).forEach(c=>{
+    if(rs.some(r=> c.dataset.iso >= r.lo && c.dataset.iso <= r.hi)){ c.classList.add(sel[1]); c.style.setProperty('--pc', planColor); }
+  });
+}
+// pieces that touch or overlap become one piece
+function planMerge(kind, rs){
+  rs = rs.slice().sort((x, y)=> x.lo < y.lo ? -1 : x.lo > y.lo ? 1 : 0);
+  const out = [];
+  rs.forEach(r=>{
+    const last = out[out.length - 1];
+    const touch = last && (kind === 'day' ? r.lo <= last.hi + 60 : r.lo <= addDays(last.hi, 1));
+    if(touch){ if(r.hi > last.hi) last.hi = r.hi; } else out.push({lo:r.lo, hi:r.hi});
+  });
+  return out;
+}
+// 2 s after the last piece the plan menu opens with all the pieces
+function planArm(){
+  clearTimeout(planTimer);
+  planTimer = setTimeout(()=>{
+    if(!planSel || !planDraw) return;
+    const s = planSel; planSel = null; planPaintSel();
+    const segs = s.done.map(r=> s.kind === 'day'
+      ? {start:plDate, end:plDate, ts:min2hm(r.lo), te:r.hi + 60 >= 1440 ? '23:59' : min2hm(r.hi + 60)}
+      : {start:r.lo, end:r.hi});
+    if(!segs.length) return;
+    openPlanForm(null, segs.length === 1 ? segs[0] : Object.assign({}, segs[0], {segs}));
+  }, 2000);
+}
+function setPlanDraw(on){
+  planDraw = !!on; clearTimeout(planTimer); planSel = null;
+  ['calGrid', 'yearGrid', 'listCols', 'plGrid'].forEach(id=> document.getElementById(id).classList.toggle('drawing', planDraw));
+  document.getElementById('planBtn').classList.toggle('on', planDraw);
+  document.getElementById('plBar').hidden = !planDraw;
+  if(planDraw){
+    if(!planOn()){ prefs.__plShow = true; savePrefs(); document.getElementById('planShow').checked = true; renderCalendar(); }
+    syncPlanBar();
+  }
+  planPaintSel();
+}
+(function planInit(){
+  const sh = document.getElementById('planShow'), pb = document.getElementById('planBtn'), g = document.getElementById('calGrid');
+  pb.textContent = '✏️ ' + t('pl_btn'); sh.title = t('pl_btn'); sh.setAttribute('aria-label', t('pl_btn'));
+  document.getElementById('plBarHint').textContent = t('pl_hint');
+  const lb = document.querySelectorAll('#plLanes button'); lb[0].textContent = '▔ ' + t('pl_top'); lb[1].textContent = '▁ ' + t('pl_bot');
+  lb.forEach(b=> b.onclick = ()=>{ planLane = +b.dataset.l; syncPlanBar(); planPaintSel(); });
+  document.getElementById('plBarSw').innerHTML = REM_COLORS.map(c=>`<button type="button" class="sw" data-c="${c}" style="--sw:${c}" aria-label="${c}"></button>`).join('');
+  document.querySelectorAll('#plBarSw .sw').forEach(b=> b.onclick = ()=>{ planColor = b.dataset.c; syncPlanBar(); planPaintSel(); });
+  sh.checked = planOn();
+  sh.onchange = ()=>{ prefs.__plShow = sh.checked; savePrefs(); if(!sh.checked) setPlanDraw(false); renderCalendar(); };
+  pb.onclick = ()=> setPlanDraw(!planDraw);
+  // tap on a strip = edit that plan
+  g.addEventListener('click', e=>{
+    if(planDraw){ e.stopPropagation(); e.preventDefault(); return; }
+    const s = e.target.closest('.pst'); if(!s) return;
+    e.stopPropagation(); e.preventDefault();
+    const p = plans.find(x=> x.id === s.dataset.pid); if(p) openPlanForm(p);
+  }, true);
+  // drawing: press on a day / hour, drag over the others; 2 s after the finger lifts the plan menu opens.
+  // Touch in the long list and in the day planner needs a short hold first, so that a plain swipe still scrolls.
+  const ROOTS = [['calGrid', 'month'], ['yearGrid', 'year'], ['listCols', 'list'], ['plGrid', 'day']];
+  const SEL = {month:'.day[data-iso]', year:'.yd[data-iso]', list:'.lr[data-iso]'};
+  ROOTS.forEach(([id, kind])=>{
+    const el = document.getElementById(id);
+    const pick = (x, y)=>{
+      if(kind === 'day'){ const r = el.getBoundingClientRect(); return Math.max(0, Math.min(23, Math.floor((y - r.top) / PL_H))) * 60; }
+      const n = document.elementFromPoint(x, y), c = n && n.closest ? n.closest(SEL[kind]) : null;
+      return c && el.contains(c) ? c.dataset.iso : null;
+    };
+    let drawing = false, holdT = null, sx = 0, sy = 0, lx = 0, ly = 0, raf = 0;
+    const scroller = kind === 'day' ? document.getElementById('plScroll') : null;
+    const edge = ()=>{                                   // dragging near the top / bottom edge scrolls
+      if(!drawing || (kind !== 'day' && kind !== 'list')){ raf = 0; return; }
+      let dir = 0;
+      if(scroller){ const r = scroller.getBoundingClientRect(); dir = ly < r.top + 36 ? -1 : ly > r.bottom - 36 ? 1 : 0; if(dir) scroller.scrollTop += dir * 9; }
+      else { dir = ly < 90 ? -1 : ly > window.innerHeight - 90 ? 1 : 0; if(dir) window.scrollBy(0, dir * 9); }
+      if(dir && planSel){ const v = pick(lx, ly); if(v !== null && v !== planSel.b){ planSel.b = v; planPaintSel(); } }
+      raf = requestAnimationFrame(edge);
+    };
+    const begin = e=>{
+      const v = pick(e.clientX, e.clientY); if(v === null) return false;
+      clearTimeout(planTimer);
+      const prev = planSel && planSel.kind === kind ? planSel : {kind, done:[]};
+      // a press on a piece that is already drawn removes that piece
+      const hit = prev.done.findIndex(r=> v >= r.lo && v <= r.hi);
+      if(hit >= 0){
+        prev.done.splice(hit, 1); prev.cur = false; planSel = prev.done.length ? prev : null; planPaintSel();
+        if(planSel) planArm();
+        return false;
+      }
+      drawing = true; planSel = Object.assign(prev, {a:v, b:v, cur:true}); planPaintSel();
+      try{ el.setPointerCapture(e.pointerId); }catch(_){}
+      lx = e.clientX; ly = e.clientY; if(!raf) raf = requestAnimationFrame(edge);
+      return true;
+    };
+    el.addEventListener('pointerdown', e=>{
+      if(!planDraw || e.button > 0) return;
+      if(e.pointerType === 'touch' && (kind === 'list' || kind === 'day')){
+        sx = e.clientX; sy = e.clientY; clearTimeout(holdT);
+        holdT = setTimeout(()=>{ if(begin(e) && navigator.vibrate) try{ navigator.vibrate(15); }catch(_){} }, 300);
+        return;
+      }
+      if(begin(e)) e.preventDefault();
+    });
+    el.addEventListener('pointermove', e=>{
+      if(holdT && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)){ clearTimeout(holdT); holdT = null; }
+      if(!drawing) return;
+      lx = e.clientX; ly = e.clientY;
+      const v = pick(lx, ly); if(v !== null && v !== planSel.b){ planSel.b = v; planPaintSel(); }
+    });
+    el.addEventListener('touchmove', e=>{ if(drawing && e.cancelable) e.preventDefault(); }, {passive:false});
+    const up = ()=>{
+      clearTimeout(holdT); holdT = null;
+      if(!drawing) return; drawing = false;
+      if(planSel && planSel.cur){
+        const lo = planSel.a < planSel.b ? planSel.a : planSel.b, hi = planSel.a < planSel.b ? planSel.b : planSel.a;
+        planSel.done = planMerge(kind, planSel.done.concat([{lo, hi}])); planSel.cur = false; planPaintSel();
+      }
+      planArm();
+    };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    // while drawing a tap must not open the day / reminder form underneath
+    if(kind !== 'month') el.addEventListener('click', e=>{ if(planDraw){ e.stopPropagation(); e.preventDefault(); } }, true);
+  });
+  renderCalendar();
+})();
+
+// ---------- sync phone <-> computer (one file or one text code, no services) ----------
+var SYNC_META_KEY = 'festivosSyncMeta';
+function syncMeta(){
+  try{ const m = JSON.parse(localStorage.getItem(SYNC_META_KEY)||'{}'); m.rem = m.rem||{}; m.pl = m.pl||{}; m.del = Array.isArray(m.del) ? m.del : []; return m; }
+  catch(e){ return {rem:{}, pl:{}, del:[]}; }
+}
+function syncMetaSave(m){ try{ localStorage.setItem(SYNC_META_KEY, JSON.stringify(m)); }catch(e){} }
+function syncHash(o){
+  const c = Object.assign({}, o); delete c.alarmIds; delete c.upd;
+  const s = JSON.stringify(c); let x = 5381; for(let i=0; i<s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0;
+  return String(x);
+}
+// remembers when every reminder / plan was last changed and which ones were deleted (for the merge)
+function syncStamp(){
+  const m = syncMeta(), now = Date.now(); let ch = false;
+  let lists; try{ lists = [['rem', reminders], ['pl', typeof plans !== 'undefined' ? plans : []]]; }catch(e){ return; }
+  lists.forEach(([k, list])=>{
+    const seen = new Set();
+    list.forEach(it=>{ seen.add(it.id); const hh = syncHash(it), e = m[k][it.id]; if(!e || e.h !== hh){ m[k][it.id] = {h:hh, u:now}; ch = true; } });
+    Object.keys(m[k]).forEach(id=>{ if(!seen.has(id)){ delete m[k][id]; m.del.push({k, id, t:now}); ch = true; } });
+  });
+  const keep = m.del.filter(d=> d.t > now - 120*864e5); if(keep.length !== m.del.length){ m.del = keep; ch = true; }
+  if(ch) syncMetaSave(m);
+}
+var SY_D = /^\d{4}-\d{2}-\d{2}$/, SY_T = /^\d{2}:\d{2}$/, SY_ID = /^[\p{L}\p{N}_.~-]{1,100}$/u;
+function syAdv(a){ const r = (Array.isArray(a) ? a : []).filter(k=> ADVANCE_OPTIONS.some(o=> o.k === k)); return r.length ? r : ['d0']; }
+function cleanRem(r){
+  if(!r || typeof r !== 'object' || !SY_ID.test(String(r.id)) || !SY_D.test(r.date||'')) return null;
+  const o = {id:String(r.id), title:String(r.title||'').slice(0,300), note:String(r.note||'').slice(0,2000), date:r.date, time:SY_T.test(r.time||'') ? r.time : '09:00',
+    recurrence:['none','weekly','monthly','yearly'].includes(r.recurrence) ? r.recurrence : 'none', advances:syAdv(r.advances),
+    type:['recordatorio','cumpleanos','nota','festivo-local'].includes(r.type) ? r.type : 'recordatorio'};
+  if(Array.isArray(r.days)) o.days = r.days.map(Number).filter(n=> n >= 0 && n <= 6);
+  if(/^#[0-9a-f]{6}$/i.test(r.color||'')) o.color = r.color;
+  if(+r.duration > 0 && +r.duration <= 1440) o.duration = +r.duration | 0;
+  if(r.silent) o.silent = true; if(r.alarm === false) o.alarm = false;
+  return o;
+}
+function cleanPlan(p){
+  if(!p || typeof p !== 'object' || !SY_ID.test(String(p.id)) || !SY_D.test(p.start||'') || !SY_D.test(p.end||'') || p.end < p.start) return null;
+  const o = {id:String(p.id), title:String(p.title||'').slice(0,300), note:String(p.note||'').slice(0,2000), start:p.start, end:p.end,
+    color:/^#[0-9a-f]{6}$/i.test(p.color||'') ? p.color : '#1e88e5', lane:(p.lane|0) === 1 ? 1 : 0, every:Math.max(0, Math.min(366, +p.every|0)),
+    until:SY_D.test(p.until||'') ? p.until : '', gid:SY_ID.test(String(p.gid||'')) ? String(p.gid) : '', ts:SY_T.test(p.ts||'') ? p.ts : '', te:SY_T.test(p.te||'') ? p.te : '',
+    time:SY_T.test(p.time||'') ? p.time : '09:00', advances:syAdv(p.advances), alarmIds:[]};
+  if(p.silent) o.silent = true; if(p.alarm === false) o.alarm = false;
+  return o;
+}
+function syncBuild(){
+  syncStamp();
+  const m = syncMeta();
+  const withUpd = (k, it)=>{ const c = Object.assign({}, it, {upd:(m[k][it.id] && m[k][it.id].u) || 0}); delete c.alarmIds; return c; };
+  return {app:'festivos-sync', v:1, created:Date.now(), from:window.__festivosPlatform || 'web',
+    reminders:reminders.map(r=> withUpd('rem', r)), plans:plans.map(p=> withUpd('pl', p)),
+    birthdays:(friendBirthdays||[]).map(b=>({name:b.name, month:b.month, day:b.day, year:b.year||0})), del:m.del};
+}
+// merge: the newer change of the same item wins; an item deleted after its last change is deleted; nothing is duplicated
+function syncApply(d){
+  const res = {a:0, u:0, d:0, b:0}, m = syncMeta(), now = Date.now();
+  const kinds = {
+    rem:{list:reminders, remote:d.reminders, clean:cleanRem, cancel:cancelAllAdvances, sched:scheduleAllAdvances},
+    pl:{list:plans, remote:d.plans, clean:cleanPlan, cancel:planCancel, sched:planSchedule},
+  };
+  Object.keys(kinds).forEach(k=>{
+    const K = kinds[k], list = K.list, changed = [];
+    (Array.isArray(K.remote) ? K.remote : []).slice(0, 5000).forEach(raw=>{
+      const c = K.clean(raw); if(!c) return;
+      const ru = Math.max(0, +raw.upd || 0), i = list.findIndex(x=> x.id === c.id), e = m[k][c.id];
+      if(i < 0){
+        const dead = m.del.filter(x=> x.k === k && x.id === c.id).reduce((a, x)=> Math.max(a, x.t), 0);
+        if(dead && dead >= ru) return;
+        list.push(c); m[k][c.id] = {h:syncHash(c), u:ru || now}; res.a++; changed.push(c);
+      } else if(ru > ((e && e.u) || 0)){
+        if(e && e.h === syncHash(c)){ e.u = ru; return; }
+        K.cancel(list[i]); list[i] = c; m[k][c.id] = {h:syncHash(c), u:ru}; res.u++; changed.push(c);
+      }
+    });
+    (Array.isArray(d.del) ? d.del : []).forEach(x=>{
+      if(!x || x.k !== k) return;
+      const i = list.findIndex(y=> y.id === x.id);
+      if(i >= 0 && (+x.t || 0) > ((m[k][x.id] && m[k][x.id].u) || 0)){
+        K.cancel(list[i]); list.splice(i, 1); delete m[k][x.id]; m.del.push({k, id:String(x.id), t:+x.t}); res.d++;
+      }
+    });
+    changed.forEach(c=>{ try{ K.sched(c); }catch(e){} });
+  });
+  syncMetaSave(m);
+  // birthdays from the other device (contacts there): added to the ones of this device
+  const seen = new Set(friendBirthdays.map(bdayKey));
+  (Array.isArray(d.birthdays) ? d.birthdays : []).slice(0, 5000).forEach(b=>{
+    if(!b || !b.name || !(b.month >= 1 && b.month <= 12) || !(b.day >= 1 && b.day <= 31)) return;
+    const c = {name:String(b.name).slice(0, 80), month:b.month|0, day:b.day|0, year:(+b.year > 1900 ? +b.year : 0)};
+    if(seen.has(bdayKey(c))) return; seen.add(bdayKey(c));
+    friendBirthdays.push(c); syncBdays.push(c); res.b++;
+  });
+  try{ localStorage.setItem('festivosSyncBdays', JSON.stringify(syncBdays)); }catch(e){}
+  saveReminders(); savePlans();
+  if(typeof renderReminders === 'function') renderReminders();
+  if(res.b){ if(contactsBtn) contactsBtn.textContent = t('contacts_count', {n:friendBirthdays.length}); renderCalendar(); if(SECTIONS_READY) syncSections(['cumple']); }
+  return res;
+}
+function syncCode(json){ return 'FSYNC1:' + btoa(unescape(encodeURIComponent(json))); }
+function syncParse(txt){
+  txt = String(txt||'').trim();
+  if(txt.startsWith('FSYNC1:')) txt = decodeURIComponent(escape(atob(txt.slice(7).replace(/\s+/g, ''))));
+  const d = JSON.parse(txt); if(!d || d.app !== 'festivos-sync') throw new Error('x');
+  return d;
+}
+function syncImportText(txt){
+  let d; try{ d = syncParse(txt); }catch(e){ showToast(t('sy_bad')); return false; }
+  const r = syncApply(d);
+  showToast('✅ ' + t('sy_done', {a:r.a, u:r.u, d:r.d, b:r.b}), 6000);
+  return true;
+}
+window.onSyncFile = txt=> syncImportText(txt);           // Android: the picked file arrives here
+(function syncInit(){
+  const $ = id=> document.getElementById(id);
+  $('syncExport').onclick = async ()=>{
+    const json = JSON.stringify(syncBuild()), p2 = n=> String(n).padStart(2,'0'), n = new Date();
+    const name = 'calendario-sync-' + n.getFullYear() + p2(n.getMonth()+1) + p2(n.getDate()) + '-' + p2(n.getHours()) + p2(n.getMinutes()) + '.json';
+    $('syncCode').value = syncCode(json);
+    try{
+      if(window.AndroidBridge && AndroidBridge.shareSyncFile){ AndroidBridge.shareSyncFile(name, json); return; }
+      const file = new File([json], name, {type:'application/json'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], {type:'application/json'})); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    }catch(e){}
+  };
+  $('syncLoad').onclick = ()=>{ if(window.AndroidBridge && AndroidBridge.pickSyncFile) AndroidBridge.pickSyncFile(); else $('syncFile').click(); };
+  $('syncFile').onchange = async e=>{
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if(!f) return; if(f.size > 3e6){ showToast(t('sy_bad')); return; }
+    syncImportText(await f.text());
+  };
+  $('syncApply').onclick = ()=>{ if(syncImportText($('syncCode').value)) $('syncCode').value = ''; };
+  $('syncCopy').onclick = async ()=>{
+    if(!$('syncCode').value){ $('syncCode').value = syncCode(JSON.stringify(syncBuild())); }
+    try{ await navigator.clipboard.writeText($('syncCode').value); }
+    catch(e){ $('syncCode').select(); try{ document.execCommand('copy'); }catch(_){} }
+    showToast(t('sy_copied'));
+  };
+})();
+
+// ---------- appearance: dark mode button + any background colour ----------
+var BG_PRESETS = ['#faf9f7','#ffffff','#fff3e0','#e8f5e9','#e3f2fd','#f3e5f5','#fce4ec','#fff9c4','#eceff1','#263238','#1b2a41','#141311'];
+function hexRgb(c){ const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function rgbHex(a){ return '#' + a.map(v=> Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
+function mixHex(a, b, k){ const x = hexRgb(a), y = hexRgb(b); return rgbHex(x.map((v, i)=> v*(1-k) + y[i]*k)); }
+function lumHex(c){ const r = hexRgb(c); return (0.299*r[0] + 0.587*r[1] + 0.114*r[2]) / 255; }
+function isDarkNow(){
+  const th = prefs.__theme || 'auto';
+  return th === 'dark' || (th === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function applyTheme(){
+  const root = document.documentElement, th = prefs.__theme || 'auto', c = /^#[0-9a-f]{6}$/i.test(prefs.__bgColor||'') ? prefs.__bgColor : '';
+  if(th === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', th);
+  ['--bg','--card','--paper','--ink','--muted','--border'].forEach(v=> root.style.removeProperty(v));
+  if(c){
+    const dark = lumHex(c) < 0.5;
+    root.style.setProperty('--bg', c);
+    root.style.setProperty('--card', dark ? mixHex(c, '#ffffff', .08) : mixHex(c, '#ffffff', .65));
+    root.style.setProperty('--paper', dark ? mixHex(c, '#ffffff', .05) : mixHex(c, '#ffffff', .8));
+    root.style.setProperty('--ink', dark ? '#f2f0ec' : '#1a1a1a');
+    root.style.setProperty('--muted', dark ? '#c4c0b8' : '#5c5c5c');
+    root.style.setProperty('--border', mixHex(c, dark ? '#ffffff' : '#000000', .18));
+  }
+  const db = document.getElementById('themeDark');
+  if(db){ db.classList.toggle('on', isDarkNow() && !c || (c && lumHex(c) < 0.5)); }
+  const pk = document.getElementById('bgPick'); if(pk) pk.value = c || (isDarkNow() ? '#141311' : '#faf9f7');
+  document.querySelectorAll('#bgSw button').forEach(b=> b.classList.toggle('sel', b.dataset.c.toLowerCase() === (c || '').toLowerCase()));
+}
+(function themeInit(){
+  const sw = document.getElementById('bgSw');
+  sw.innerHTML = BG_PRESETS.map(c=>`<button type="button" data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('');
+  sw.querySelectorAll('button').forEach(b=> b.onclick = ()=>{ prefs.__bgColor = b.dataset.c; savePrefs(); applyTheme(); });
+  document.getElementById('bgPick').oninput = e=>{ prefs.__bgColor = e.target.value; savePrefs(); applyTheme(); };
+  document.getElementById('bgReset').onclick = ()=>{ delete prefs.__bgColor; savePrefs(); applyTheme(); };
+  // one button: dark <-> light (a chosen background colour is dropped so that the mode is really applied)
+  document.getElementById('themeDark').onclick = ()=>{
+    const dark = document.getElementById('themeDark').classList.contains('on');
+    prefs.__theme = dark ? 'light' : 'dark'; delete prefs.__bgColor; savePrefs(); applyTheme();
+  };
+  applyTheme();
+})();
+
 function setCalView(v, save){
-  calView = v==='year' ? 'year' : 'month';
-  document.getElementById('monthView').hidden = calView==='year';
-  document.getElementById('yearView').hidden = calView!=='year';
-  document.getElementById('yearBtn').textContent = t(calView==='year' ? 'cal_month' : 'cal_year');
+  calView = (v==='year' || v==='list' || v==='day') ? v : 'month';
+  const ids = {month:'monthView', year:'yearView', list:'listView', day:'dayView'};
+  Object.keys(ids).forEach(k=>{ document.getElementById(ids[k]).hidden = k!==calView; });
+  document.querySelectorAll('#viewSw button').forEach(b=> b.classList.toggle('on', b.dataset.v===calView));
   if(save){ prefs.__calView = calView; savePrefs(); }
   if(calView==='year'){ yearShown = calDate.getFullYear(); renderYear(); }
+  if(calView==='list') renderListView();
+  if(calView==='day'){
+    const n = new Date();
+    plDate = (calDate.getFullYear()===n.getFullYear() && calDate.getMonth()===n.getMonth()) ? todayISO : isoOf(calDate);
+    plScrolledFor = ''; renderDay();
+  }
 }
-document.getElementById('yearBtn').onclick = ()=> setCalView(calView==='year' ? 'month' : 'year', true);
+{
+  const L = {month:t('cal_month'), year:t('cal_year'), list:'📋 '+t('vw_week'), day:'🕒 '+t('vw_day')};
+  document.querySelectorAll('#viewSw button').forEach(b=>{
+    b.textContent = L[b.dataset.v];
+    // the button of the shown view brings back the month
+    b.onclick = ()=> setCalView(b.dataset.v==='month' || b.dataset.v===calView ? 'month' : b.dataset.v, true);
+  });
+}
+{ let rt2 = null; window.addEventListener('resize', ()=>{ if(calView!=='list' && calView!=='day') return; clearTimeout(rt2); rt2 = setTimeout(()=>{ renderListView(); renderDay(); }, 120); }); }
 document.getElementById('prevYear').onclick = ()=>{ yearShown--; renderYear(); };
 document.getElementById('nextYear').onclick = ()=>{ yearShown++; renderYear(); };
 document.getElementById('yearGrid').addEventListener('click', e=>{
@@ -10926,8 +11829,8 @@ document.getElementById('yearGrid').addEventListener('click', e=>{
   }
 });
 { let rt = null; window.addEventListener('resize', ()=>{ if(calView!=='year') return; clearTimeout(rt); rt = setTimeout(renderYear, 120); }); }
-{ const ct = document.querySelector('nav.tabs button[data-tab="calendario"]'); if(ct) ct.addEventListener('click', ()=>{ if(calView==='year') setTimeout(renderYear, 0); }); }
-setCalView(prefs.__calView==='year' ? 'year' : 'month', false);
+{ const ct = document.querySelector('nav.tabs button[data-tab="calendario"]'); if(ct) ct.addEventListener('click', ()=>{ if(calView==='year') setTimeout(renderYear, 0); else if(calView==='list') setTimeout(renderListView, 0); else if(calView==='day') setTimeout(()=>{ plScrolledFor = ''; renderDay(); }, 0); }); }
+setCalView(['year','list','day'].includes(prefs.__calView) ? prefs.__calView : 'month', false);
 
 // ---------- tap on a reminder notification (called by MainActivity) ----------
 // {id, date, title}: own reminder -> its edit form; holiday / birthday / shops -> that day's sheet with the full text
@@ -11172,7 +12075,8 @@ function renderReminders(){
       : r.recurrence==='yearly' ? t('rl_year') : t('rl_once');
     const typeIcon = r.type==='cumpleanos' ? '🎂' : r.type==='nota' ? '🗒️' : '⏰';
     card.innerHTML = `<div class="rtitle">${typeIcon} ${esc(r.title)}</div>
-      <div class="rmeta">${fdate(new Date(r.date+'T00:00:00'),{day:'numeric',month:'long'})}${r.time?' · '+r.time:''} · ${recLabel}</div>`;
+      <div class="rmeta">${fdate(new Date(r.date+'T00:00:00'),{day:'numeric',month:'long'})}${r.time?' · '+r.time+(r.duration?' – '+min2hm(hm2min(r.time)+r.duration):''):''} · ${recLabel}${r.silent?' · 🔇':''}</div>`;
+    if(r.color) card.style.borderInlineStart = '5px solid '+remColor(r);
     card.onclick = ()=> openReminderForm(r);
     if(r.id===flashRemId){ card.classList.add('flash'); setTimeout(()=>card.scrollIntoView({block:'nearest', behavior:'smooth'}), 50); }
     wrap.appendChild(card);
@@ -11193,22 +12097,26 @@ function daysLabel(days){ return WD_ORDER.filter(d=>days.includes(d)).map(d=>WEE
 function firstOnOrAfter(iso, wd){ const d = new Date(iso+'T00:00:00'); while(d.getDay()!==wd) d.setDate(d.getDate()+1); return isoOf(d); }
 function scheduleAllAdvances(r){
   if(!window.AndroidBridge || !AndroidBridge.scheduleCustomReminder) return;
+  if(r.alarm === false) return;          // "Reminders of this section" switched off
   (r.advances||[]).forEach(k=>{
     const opt = ADVANCE_OPTIONS.find(o=>o.k===k);
     if(!opt) return;
     const wd = remDays(r);
+    const sx = r.silent ? '~q' : '';
     if(wd.length){
-      wd.forEach(d=> AndroidBridge.scheduleCustomReminder(r.id+'_'+k+'_w'+d, r.title, r.note||'', firstOnOrAfter(r.date, d), r.time||'09:00', 'weekly', opt.days));
+      wd.forEach(d=> AndroidBridge.scheduleCustomReminder(r.id+'_'+k+'_w'+d+sx, r.title, r.note||'', firstOnOrAfter(r.date, d), r.time||'09:00', 'weekly', opt.days));
     } else {
-      AndroidBridge.scheduleCustomReminder(r.id+'_'+k, r.title, r.note||'', r.date, r.time||'09:00', r.recurrence||'none', opt.days);
+      AndroidBridge.scheduleCustomReminder(r.id+'_'+k+sx, r.title, r.note||'', r.date, r.time||'09:00', r.recurrence||'none', opt.days);
     }
   });
 }
 function cancelAllAdvances(r){
   if(!window.AndroidBridge || !AndroidBridge.cancelCustomReminder) return;
   ADVANCE_OPTIONS.forEach(o=>{
-    AndroidBridge.cancelCustomReminder(r.id+'_'+o.k);
-    for(let d=0; d<7; d++) AndroidBridge.cancelCustomReminder(r.id+'_'+o.k+'_w'+d);
+    ['', '~q'].forEach(sx=>{
+      AndroidBridge.cancelCustomReminder(r.id+'_'+o.k+sx);
+      for(let d=0; d<7; d++) AndroidBridge.cancelCustomReminder(r.id+'_'+o.k+'_w'+d+sx);
+    });
   });
 }
 
@@ -11221,6 +12129,9 @@ function openReminderForm(existing, prefill, back){
   sheet.innerHTML = `
     <button class="close" onclick="closeSheet()">✕</button>
     <h2>${existing ? t('f_edit') : t('f_new')}</h2>
+    <label class="switch-row" style="--c:var(--rojo)">${t('sec_switch')}
+      <span class="switch"><input type="checkbox" id="fAlarm"><span></span></span></label>
+    <label class="silent-row"><input type="checkbox" id="fSilent"> <span>🔇 ${esc(t('sec_silent'))}</span></label>
     <div class="field"><label>${t('f_type')}</label>
       <div class="type-row" id="typeRow">
         <button data-t="recordatorio">${t('t_rem')}</button>
@@ -11241,9 +12152,17 @@ function openReminderForm(existing, prefill, back){
         </div>
       </div>
       <input type="hidden" id="fTime"></div>
+    <div class="field"><label for="fDur">${t('f_dur')}</label>
+      <select id="fDur">${DUR_OPTIONS.map(m=>`<option value="${m}">${m ? esc(durLabel(m)) : esc(t('f_dur_none'))}</option>`).join('')}</select>
+      <p class="dur-end" id="fDurEnd"></p>
+    </div>
+    <div class="field"><label>${t('f_color')}</label>
+      <div class="swatches" id="fColors">${REM_COLORS.map(c=>`<button type="button" class="sw" data-c="${c}" style="--sw:${c}" aria-label="${c}"></button>`).join('')}</div>
+    </div>
     <div class="field"><label>${t('f_rec')}</label>
       <select id="fRecurrence">
         <option value="none">${t('rec_none')}</option>
+        <option value="again">${t('rec_again')}</option>
         <option value="weekly">${t('rec_week')}</option>
         <option value="monthly">${t('rec_month')}</option>
         <option value="yearly">${t('rec_year')}</option>
@@ -11271,10 +12190,23 @@ function openReminderForm(existing, prefill, back){
     const mins = Array.from({length:60},(_,i)=>String(i).padStart(2,'0'));
     const fT = document.getElementById('fTime');
     const [h0, m0] = (r.time||'09:00').split(':').map(Number);
-    buildWheel(document.getElementById('fwH'), hours, h0||0, i=>{ fT.value = hours[i]+':'+fT.value.slice(3); });
-    buildWheel(document.getElementById('fwM'), mins, m0||0, i=>{ fT.value = fT.value.slice(0,3)+mins[i]; });
+    buildWheel(document.getElementById('fwH'), hours, h0||0, i=>{ fT.value = hours[i]+':'+fT.value.slice(3); remUpdEnd(); });
+    buildWheel(document.getElementById('fwM'), mins, m0||0, i=>{ fT.value = fT.value.slice(0,3)+mins[i]; remUpdEnd(); });
   }
   document.getElementById('fRecurrence').value = r.recurrence||'none';
+  document.getElementById('fSilent').checked = !!r.silent;
+  document.getElementById('fAlarm').checked = r.alarm !== false;
+  // duration and colour (shown as blocks in the day planner)
+  let selColor = remColor(r);
+  {
+    const dsel = document.getElementById('fDur'), dv = r.duration || 0;
+    if(![...dsel.options].some(o=>+o.value===dv)){ const o = document.createElement('option'); o.value = dv; o.textContent = durLabel(dv); dsel.appendChild(o); }
+    dsel.value = String(dv);
+    dsel.addEventListener('change', remUpdEnd);
+    const paintColors = ()=> sheet.querySelectorAll('#fColors .sw').forEach(b=> b.classList.toggle('sel', b.dataset.c.toLowerCase()===selColor.toLowerCase()));
+    sheet.querySelectorAll('#fColors .sw').forEach(b=> b.onclick = ()=>{ selColor = b.dataset.c; paintColors(); });
+    paintColors(); remUpdEnd();
+  }
   // weekday squares: choosing days makes the reminder weekly; "every week" in the list picks the date's weekday
   const wdays = new Set(remDays(r));
   {
@@ -11322,16 +12254,28 @@ function openReminderForm(existing, prefill, back){
       date: document.getElementById('fDate').value, time: document.getElementById('fTime').value,
       recurrence: document.getElementById('fRecurrence').value,
       advances: advances.length ? advances : ['d0'], type: selType,
+      color: selColor, duration: +document.getElementById('fDur').value || 0,
+      silent: document.getElementById('fSilent').checked,
+      alarm: document.getElementById('fAlarm').checked,
     };
     if(saved.recurrence==='weekly'){
       if(!wdays.size) wdays.add(new Date(saved.date+'T00:00:00').getDay());
       saved.days = WD_ORDER.filter(d=>wdays.has(d));
     }
+    // "Once more" is saved as a one-off reminder; a copy opens right away for the next one
+    const again = saved.recurrence==='again';
+    if(again) saved.recurrence = 'none';
     const idx = reminders.findIndex(x=>x.id===saved.id);
     if(existing) cancelAllAdvances(existing);
     if(idx>=0) reminders[idx]=saved; else reminders.push(saved);
     saveReminders(); scheduleAllAdvances(saved); renderReminders();
-    if(remFormBack){ const b = remFormBack; remFormBack = null; b(); } else closeSheet();
+    if(again){
+      const b = remFormBack; remFormBack = null;
+      openReminderForm(null, {id:'rem_'+Date.now(), title:saved.title, note:saved.note, date:saved.date, time:saved.time,
+        recurrence:'again', advances:saved.advances.slice(), type:saved.type, color:saved.color, duration:saved.duration, silent:saved.silent, alarm:saved.alarm}, b);
+      sheet.scrollTop = 0;
+    }
+    else if(remFormBack){ const b = remFormBack; remFormBack = null; b(); } else closeSheet();
     showToast(t('toast_rem_saved'));
   };
   // 🎤 in Title / Note: the words go into that field; a date, time or repeat said in the phrase is set in the form
@@ -11350,7 +12294,7 @@ function openReminderForm(existing, prefill, back){
         const [hh, mm] = p.time.split(':').map(Number);
         document.getElementById('fTime').value = p.time;
         document.getElementById('fwH').scrollTo({top: hh*40}); document.getElementById('fwM').scrollTo({top: mm*40});
-        said.push(p.time);
+        said.push(p.time); remUpdEnd();
       }
       if(p && p.recurrence && p.recurrence!=='none'){
         const rs = document.getElementById('fRecurrence'); rs.value = p.recurrence; rs.dispatchEvent(new Event('change'));
@@ -11579,7 +12523,7 @@ window.onVoiceResult = function(text, spokenLang){
   try{ r = voiceParse(String(text), L); }catch(e){ r = null; }
   if(!r && L!==LANG_EFF){ try{ r = voiceParse(String(text), LANG_EFF); }catch(e){ r = null; } }
   // dictation into the open form
-  if(target && document.getElementById('saveReminderBtn')){ target(r, String(text)); return; }
+  if(target && (document.getElementById('saveReminderBtn') || document.getElementById('plSave'))){ target(r, String(text)); return; }
   if(r){ delete r._dateSet; delete r._timeSet; }
   if(!r || !r.title){ openReminderForm(null, r || undefined); showToast(t('toast_voice_check')); return; }
   // one click = saved: no form to check. A one-off time that already passed today moves to tomorrow,
