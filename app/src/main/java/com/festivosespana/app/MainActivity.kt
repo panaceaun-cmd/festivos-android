@@ -78,6 +78,43 @@ class MainActivity : AppCompatActivity() {
         notifySoundChanged()
     }
 
+    // Sync file from the other device (email / messenger / Drive attachment): its text goes to the page
+    private val syncFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        var text = ""
+        if (uri != null) {
+            try {
+                contentResolver.openInputStream(uri)?.use { stream ->
+                    val bytes = stream.readBytes()
+                    if (bytes.size <= 3_000_000) text = String(bytes, Charsets.UTF_8)
+                }
+            } catch (e: Exception) {}
+        }
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("if(window.onSyncFile) window.onSyncFile(${org.json.JSONObject.quote(text)})", null)
+        }
+    }
+
+    /** Writes the sync file to the app cache and opens the system share sheet (mail, messengers, Drive...). */
+    private fun shareSyncFile(name: String, content: String) {
+        try {
+            val dir = java.io.File(cacheDir, "sync").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "calendario-sync.json" }
+            val file = java.io.File(dir, safe)
+            file.writeText(content, Charsets.UTF_8)
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, safe)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, safe))
+        } catch (e: Exception) {
+            Toast.makeText(this, "✕", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun displayName(uri: Uri): String {
         try {
             contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -341,6 +378,12 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun pickSoundFile() { activity.runOnUiThread { activity.soundFileLauncher.launch(arrayOf("audio/*")) } }
+
+        @JavascriptInterface
+        fun pickSyncFile() { activity.runOnUiThread { activity.syncFileLauncher.launch(arrayOf("*/*")) } }
+
+        @JavascriptInterface
+        fun shareSyncFile(name: String, content: String) { activity.runOnUiThread { activity.shareSyncFile(name, content) } }
 
         @JavascriptInterface
         fun previewSound() { activity.runOnUiThread { ReminderSound.preview(activity) } }
