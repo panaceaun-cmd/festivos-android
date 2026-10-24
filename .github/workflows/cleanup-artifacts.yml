@@ -1,0 +1,21 @@
+name: "🧹 Clean old artifacts"
+# Manual run only: deletes ALL stored build artifacts to free GitHub Actions storage.
+on:
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  clean:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete every artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # list all artifact ids (paginated) and delete them one by one
+          ids=$(gh api --paginate "repos/${{ github.repository }}/actions/artifacts?per_page=100" --jq '.artifacts[].id')
+          n=0
+          for id in $ids; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" --silent && n=$((n+1))
+          done
+          echo "Deleted $n artifacts"
