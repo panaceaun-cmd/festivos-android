@@ -20,6 +20,9 @@ permissions:
 
 jobs:
   build:
+    # the job also asks for write access itself, so it works whatever the repository default is
+    permissions:
+      contents: write
     # 24.04 image ships with the Android SDK preinstalled (ANDROID_HOME is set)
     runs-on: ubuntu-24.04
     env:
