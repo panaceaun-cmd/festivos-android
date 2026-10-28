@@ -15,6 +15,9 @@ on:
       - 'gradle.properties'
       - '.github/workflows/build-aab.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     # 24.04 image ships with the Android SDK preinstalled (ANDROID_HOME is set)
@@ -39,12 +42,6 @@ jobs:
           gradle assembleQa --stacktrace
           cp app/build/outputs/apk/qa/app-qa.apk Calendario-Espanol-Android.apk
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v5
-        with:
-          name: Calendario-Android-APK
-          path: Calendario-Espanol-Android.apk
-
       - name: Decode keystore
         if: env.HAS_KEYSTORE == 'true'
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
@@ -60,9 +57,12 @@ jobs:
           gradle bundleRelease --stacktrace
           cp app/build/outputs/bundle/release/app-release.aab Calendario-Espanol-Android-GooglePlay.aab
 
-      - name: Upload AAB
-        if: env.HAS_KEYSTORE == 'true'
-        uses: actions/upload-artifact@v5
-        with:
-          name: Calendario-Android-GooglePlay-AAB
-          path: Calendario-Espanol-Android-GooglePlay.aab
+      # a Release instead of an artifact: release files do not use the Actions storage quota
+      - name: Publish to Release (android-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest Calendario-Espanol-Android.apk $( [ -f Calendario-Espanol-Android-GooglePlay.aab ] && echo Calendario-Espanol-Android-GooglePlay.aab ) --target "${{ github.sha }}" --prerelease \
+            --title "Android (build ${{ github.run_number }})" \
+            --notes "Automatic build #${{ github.run_number }} of commit ${{ github.sha }}. Replaced by the next build."
