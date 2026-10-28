@@ -192,9 +192,9 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .cal-legend span{display:flex; align-items:center; gap:8px; min-width:0; overflow-wrap:anywhere;}
 .cal-legend i{flex:0 0 auto; display:inline-block;}
 .cal-legend .ld{width:15px; height:15px; border-radius:50%;}
-.cal-legend .lr{width:16px; height:16px; border-radius:50%; border:3px solid #000; box-sizing:border-box; background:var(--card);}
-:root[data-theme="dark"] .cal-legend .lr{box-shadow:0 0 0 1px rgba(255,255,255,.55);}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cal-legend .lr{box-shadow:0 0 0 1px rgba(255,255,255,.55);} }
+.cal-legend .lcl{flex:0 0 16px; width:16px; height:16px; min-width:16px; border-radius:50%; border:3px solid #000; box-sizing:border-box; background:var(--card);}
+:root[data-theme="dark"] .cal-legend .lcl{box-shadow:0 0 0 1px rgba(255,255,255,.55);}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cal-legend .lcl{box-shadow:0 0 0 1px rgba(255,255,255,.55);} }
 .cal-legend .ls{width:16px; height:16px; border-radius:4px;}
 .cal-legend .lt{width:16px; height:16px; border-radius:4px; box-sizing:border-box; border:2px solid var(--ink); background:var(--card);}
 .day.closed-risk::before{
@@ -10982,7 +10982,7 @@ function renderCalendar(){
   el.innerHTML = [
     it('<i class="ld" style="background:#1e9e45"></i>', t('leg_rem')),
     it('<i class="ld" style="background:var(--azul)"></i>', t('leg_bday')),
-    it('<i class="lr"></i>', t('leg_closed')),
+    it('<i class="lcl"></i>', t('leg_closed')),
     it('<i class="ls" style="background:'+tierColor('nacional')+'"></i>', ucFirst(t('tier_nacional'))),
     it('<i class="ls" style="background:'+tierColor('regional')+'"></i>', ucFirst(t('tier_regional'))),
     it('<i class="ls" style="background:'+tierColor('local')+'"></i>', ucFirst(t('tier_local'))),
@@ -11805,6 +11805,17 @@ window.onSyncFile = txt=> syncImportText(txt);           // Android: the picked 
     if(!f) return; if(f.size > 3e6){ showToast(t('sy_bad')); return; }
     syncImportText(await f.text());
   };
+  // a sync file can be dragged onto the code field or pasted into it (Ctrl+V of a copied file)
+  const takeFile = async f=>{
+    if(!f) return; if(f.size > 3e6){ showToast(t('sy_bad')); return; }
+    const txt = await f.text(); $('syncCode').value = txt.length < 4000 ? txt : '';
+    if(syncImportText(txt)) $('syncCode').value = '';
+  };
+  const sc = $('syncCode');
+  ['dragenter','dragover'].forEach(ev=> sc.addEventListener(ev, e=>{ if(e.dataTransfer && [...(e.dataTransfer.types||[])].includes('Files')){ e.preventDefault(); sc.style.outline = '2px dashed var(--azul, #1565c0)'; } }));
+  ['dragleave','drop'].forEach(ev=> sc.addEventListener(ev, ()=>{ sc.style.outline = ''; }));
+  sc.addEventListener('drop', e=>{ const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f){ e.preventDefault(); takeFile(f); } });
+  sc.addEventListener('paste', e=>{ const f = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0]; if(f){ e.preventDefault(); takeFile(f); } });
   $('syncApply').onclick = ()=>{ if(syncImportText($('syncCode').value)) $('syncCode').value = ''; };
   $('syncCopy').onclick = async ()=>{
     if(!$('syncCode').value){ $('syncCode').value = syncCode(JSON.stringify(syncBuild())); }
@@ -13233,7 +13244,7 @@ function sndBind(p, o){
     $('Dur').value = v.dur || ''; $('Rep').value = v.rep; $('Gap').value = v.gap;
     if(item) $('Follow').classList.toggle('sel', follow);
     ['Default','System','File'].forEach(k=> $(k).classList.toggle('sel', !follow && v.kind === k.toLowerCase()));
-    $('Own').style.display = follow && !locked ? 'none' : '';
+    // volume, seconds, repeats and the test button are always shown (as in the settings); touching them makes the melody the item's own
   };
   const changed = ()=>{ if(item && o.onChange) o.onChange(sndNorm(v)); };
   $('Open').onclick = ()=>{ const b = $('Box'); b.hidden = !b.hidden; $('Open').classList.toggle('open', !b.hidden); };
@@ -13264,13 +13275,15 @@ function sndBind(p, o){
   $('File').onclick = ()=> pick('file');
   $('Vol').oninput = ()=>{ $('VolVal').textContent = $('Vol').value + '%'; };
   $('Vol').onchange = ()=>{
+    if(item) own();
     v.vol = +$('Vol').value;
-    if(item){ own(); changed(); sndPreview(v); } else { B.setSoundVolume(v.vol); B.previewSound(); }
+    if(item){ paint(); changed(); sndPreview(v); } else { B.setSoundVolume(v.vol); B.previewSound(); }
   };
   const timing = ()=>{
+    if(item) own();
     v.dur = $('Dur').value === '' ? 0 : sndNum($('Dur').value, 1, durMax, 0); v.rep = sndNum($('Rep').value, 1, 100, 1); v.gap = sndNum($('Gap').value, 1, 100, 5);
     $('Dur').value = v.dur || ''; $('Rep').value = v.rep; $('Gap').value = v.gap;
-    if(item){ own(); changed(); } else if(B.setSoundTiming) B.setSoundTiming(v.dur, v.rep, v.gap);
+    if(item){ paint(); changed(); } else if(B.setSoundTiming) B.setSoundTiming(v.dur, v.rep, v.gap);
   };
   ['Dur','Rep','Gap'].forEach(k=> $(k).onchange = timing);
   $('Test').onclick = ()=>{ if(item) sndPreview(Object.assign({}, v, {mode:'own'})); else B.previewSound(); };
