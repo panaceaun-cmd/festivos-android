@@ -12746,7 +12746,16 @@ const SEC_DEFAULT = {on:true, time:'09:00', days:1, same:true, sundays:false, si
 // silent reminders carry this marker at the end of their id (read by the Android, iPhone and Windows apps)
 const SILENT_MARK = '~q';
 const bellOf = st=> st.silent ? '🔇' : '🔔';
-function getSec(id){ return {...SEC_DEFAULT, ...(((prefs.__sec)||{})[id]||{})}; }
+// days before the holiday at which the section reminds (0 = the day itself); same choices as in a reminder
+const SEC_ADV_DAYS = [0, 1, 2, 3, 7, 30];
+function secAdvOf(st){
+  if(Array.isArray(st.adv)) return st.adv.map(Number).filter(n=> SEC_ADV_DAYS.includes(n));
+  // older saved value: one number of days (0-31) + "same day" switch -> nearest listed choice
+  const out = []; if(st.same !== false) out.push(0);
+  const d = +st.days; if(d > 0) out.push(SEC_ADV_DAYS.slice(1).reduce((a, b)=> Math.abs(b - d) < Math.abs(a - d) ? b : a));
+  return out;
+}
+function getSec(id){ const st = {...SEC_DEFAULT, ...(((prefs.__sec)||{})[id]||{})}; st.adv = secAdvOf(st); return st; }
 function setSec(id, patch){ prefs.__sec = prefs.__sec || {}; prefs.__sec[id] = {...getSec(id), ...patch}; savePrefs(); }
 function secDef(id){ return SECTIONS.find(s=>s.id===id); }
 function secSummary(st){
@@ -12756,9 +12765,9 @@ function secSummary(st){
   return p+' · '+st.time;
 }
 function secParts(st){
-  const a = st.days>0 ? (st.days===1 ? t('sum_1day') : t('sum_ndays',{n:st.days})) : '';
-  const b = st.same ? t('sum_same') : '';
-  return a && b ? t('sum_both',{a,b}) : (a || b);
+  const key = {0:'adv_d0', 1:'adv_d1', 2:'adv_d2', 3:'adv_d3', 7:'adv_w1', 30:'adv_m1'};
+  const list = secAdvOf(st).slice().sort((a, b)=> a - b).map(n=> n === 0 ? t('sum_same') : t(key[n]).toLocaleLowerCase(LOCALE));
+  return list.join(LIST_SEP);
 }
 function secBtnSummary(st){
   // compact text for the top buttons: time first so it is always visible
@@ -12854,14 +12863,14 @@ function plannedAlarms(sec){
   // every alarm the section wants: {id, title, note, date, time, recurrence, adv}
   const st = getSec(sec), out = [];
   if(!st.on) return out;
-  const advs = []; if(st.days>0) advs.push(st.days); if(st.same) advs.push(0);
+  const advs = secAdvOf(st).slice().sort((a, b)=> b - a);
   sectionItems(sec).filter(it=>it.schedule && (it.recurrence!=='none' || it.date>=todayISO)).forEach(it=>{
     advs.forEach(adv=>{ const tx = alarmTexts(sec, it, adv);
-      out.push({id:secAlarmId(sec, it.key, adv===0?'s':'b'), title:tx.title, note:tx.note, date:it.date, time:st.time, recurrence:it.recurrence, adv}); });
+      out.push({id:secAlarmId(sec, it.key, adv===0?'s':'b'+adv), title:tx.title, note:tx.note, date:it.date, time:st.time, recurrence:it.recurrence, adv}); });
   });
   if(sec==='super' && st.sundays){
     const sun = nextSundayISO();
-    advs.forEach(adv=> out.push({id:'sec_super_sunday_'+(adv===0?'s':'b'), title:'🛒 '+t('n_sun_title'),
+    advs.forEach(adv=> out.push({id:'sec_super_sunday_'+(adv===0?'s':'b'+adv), title:'🛒 '+t('n_sun_title'),
       note: adv===0 ? t('n_sun_today') : t('n_sun_when',{when: adv===1 ? t('n_tomorrow') : t('n_in',{n:adv, date:fdate(new Date(sun+'T00:00:00'),{day:'numeric',month:'long'})})}),
       date:sun, time:st.time, recurrence:'weekly', adv}));
   }
@@ -12968,7 +12977,6 @@ function openSectionSheet(sec){
   const sheet = document.getElementById('sheet');
   const hours = Array.from({length:24},(_,i)=>String(i).padStart(2,'0'));
   const mins = Array.from({length:60},(_,i)=>String(i).padStart(2,'0'));
-  const days = Array.from({length:31},(_,i)=>String(i));
   sheet.innerHTML = `
     <button class="close" onclick="closeSheet()">✕</button>
     <div class="sec-head${sec==='super'?' black':''}" style="--c:${s.color}"><div class="sq"></div><h2>${s.emoji} ${s.title}</h2></div>
@@ -12981,10 +12989,10 @@ function openSectionSheet(sec){
         <div class="wheel-col"><div class="wl">${t('w_hour')}</div><div class="wheel-frame"><div class="wheel" id="wH"></div></div></div>
         <div class="colon">:</div>
         <div class="wheel-col"><div class="wl">${t('w_min')}</div><div class="wheel-frame"><div class="wheel" id="wM"></div></div></div>
-        <div class="gap"></div>
-        <div class="wheel-col"><div class="wl">${t('w_days')}</div><div class="wheel-frame"><div class="wheel" id="wD"></div></div></div>
       </div>
-      <label class="opt"><input type="checkbox" id="secSame" ${st.same?'checked':''}> ${t('opt_same')}</label>
+      <div class="field" style="margin-top:12px"><label>${t('f_adv')}</label>
+        <div class="chip-group" id="secAdv">${ADVANCE_OPTIONS.map(o=>`<label><input type="checkbox" value="${o.days}" ${st.adv.includes(o.days)?'checked':''}> ${o.label}</label>`).join('')}</div>
+      </div>
       ${sec==='super' ? `<label class="opt"><input type="checkbox" id="secSun" ${st.sundays?'checked':''}> ${t('opt_sundays')}</label>` : ''}
       <div class="alarm-sum" id="alarmSum"></div>
     </div>
@@ -13003,10 +13011,9 @@ function openSectionSheet(sec){
   const [hh, mm] = st.time.split(':').map(Number);
   buildWheel(document.getElementById('wH'), hours, hh, i=>{ setSec(sec,{time:hours[i]+':'+getSec(sec).time.slice(3)}); refresh(true); });
   buildWheel(document.getElementById('wM'), mins, mm, i=>{ setSec(sec,{time:getSec(sec).time.slice(0,3)+mins[i]}); refresh(true); });
-  buildWheel(document.getElementById('wD'), days, st.days, i=>{ setSec(sec,{days:i}); refresh(true); });
   sndMount(document.getElementById('secSndHost'), st.snd, v=>{ setSec(sec, {snd: v.mode === 'own' ? v : null}); refresh(true); });
   document.getElementById('secOn').onchange = e=>{ setSec(sec,{on:e.target.checked}); refresh(true); };
-  document.getElementById('secSame').onchange = e=>{ setSec(sec,{same:e.target.checked}); refresh(true); };
+  document.getElementById('secAdv').onchange = ()=>{ setSec(sec,{adv: [...document.querySelectorAll('#secAdv input:checked')].map(c=>+c.value)}); refresh(true); };
   document.getElementById('secSilent').onchange = e=>{ setSec(sec,{silent:e.target.checked}); refresh(true); };
   const sun = document.getElementById('secSun'); if(sun) sun.onchange = e=>{ setSec(sec,{sundays:e.target.checked}); refresh(true); };
   document.getElementById('alarmSum').textContent = bellOf(st)+' ' + secSummary(st);
