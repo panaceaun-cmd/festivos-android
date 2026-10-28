@@ -12600,7 +12600,7 @@ window.onVoiceResult = function(text, spokenLang){
   if(target && (document.getElementById('saveReminderBtn') || document.getElementById('plSave'))){ target(r, String(text)); return; }
   if(r){ delete r._dateSet; delete r._timeSet; }
   if(!r || !r.title){ openReminderForm(null, r || undefined); showToast(t('toast_voice_check')); return; }
-  // one click = saved: no form to check. A one-off time that already passed today moves to tomorrow,
+  // one click = saved (then opened for editing, see below). A one-off time that already passed today moves to tomorrow,
   // so the alarm still rings ("call mum at 9" said at 10:00).
   const now = new Date();
   const at = new Date(r.date+'T'+(r.time||'09:00')+':00');
@@ -12614,6 +12614,8 @@ window.onVoiceResult = function(text, spokenLang){
   flashRemId = r.id; renderReminders(); flashRemId = null;
   const when = fdate(new Date(r.date+'T00:00:00'),{day:'numeric',month:'long'}) + (r.time ? ' · '+r.time : '');
   showToast('✅ '+t('toast_rem_saved')+': '+r.title+' · '+when, 5000);
+  // one click = saved AND opened: the new reminder appears in the edit form for corrections
+  try{ openReminderForm(r); }catch(e){}
 };
 
 
