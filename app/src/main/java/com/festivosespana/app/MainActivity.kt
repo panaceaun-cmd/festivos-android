@@ -73,9 +73,42 @@ class MainActivity : AppCompatActivity() {
             try {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (e: Exception) {}
-            ReminderSound.setSound(this, "file", uri.toString(), displayName(uri))
+            val name = displayName(uri)
+            // own copy: a file from Google Drive or an SD card keeps playing when the original is not reachable
+            val copy = SoundFiles.importAudio(this, uri, name)
+            ReminderSound.setSound(this, "file", copy ?: uri.toString(), name)
         }
         notifySoundChanged()
+    }
+
+    // Melody of one reminder / plan / section: the page waits for window.onItemSoundPicked(token, {kind, uri, name})
+    private var itemSoundToken = ""
+    private fun sendItemSound(kind: String, uri: String?, name: String) {
+        if (!::webView.isInitialized) return
+        val tok = itemSoundToken
+        itemSoundToken = ""
+        val obj = if (uri == null) "null" else org.json.JSONObject().put("kind", kind).put("uri", uri).put("name", name).toString()
+        webView.evaluateJavascript("if(window.onItemSoundPicked) window.onItemSoundPicked(${org.json.JSONObject.quote(tok)}, $obj)", null)
+    }
+
+    private val itemFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) { sendItemSound("file", null, ""); return@registerForActivityResult }
+        val name = displayName(uri)
+        val copy = SoundFiles.importAudio(this, uri, name)
+        if (copy == null) {
+            Toast.makeText(this, "♪ ✕ (max 25 MB)", Toast.LENGTH_LONG).show()
+            sendItemSound("file", null, "")
+        } else sendItemSound("file", copy, name)
+    }
+
+    private val itemRingtoneLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        @Suppress("DEPRECATION")
+        val uri: Uri? = if (result.resultCode == RESULT_OK) result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI) else null
+        if (uri == null) { sendItemSound("system", null, ""); return@registerForActivityResult }
+        val name = try { RingtoneManager.getRingtone(this, uri)?.getTitle(this) } catch (e: Exception) { null }
+        sendItemSound("system", uri.toString(), name ?: "♪")
     }
 
     // Sync file from the other device (email / messenger / Drive attachment): its text goes to the page
@@ -124,13 +157,26 @@ class MainActivity : AppCompatActivity() {
         return uri.lastPathSegment ?: "♪"
     }
 
-    private fun launchRingtonePicker(title: String) {
-        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
-            if (title.isNotBlank()) putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, title)
+    private fun ringtoneIntent(title: String) = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
+        if (title.isNotBlank()) putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, title)
+    }
+
+    private fun launchItemSoundPicker(token: String, kind: String, title: String) {
+        itemSoundToken = token
+        try {
+            if (kind == "system") itemRingtoneLauncher.launch(ringtoneIntent(title))
+            else itemFileLauncher.launch(arrayOf("audio/*"))
+        } catch (e: Exception) {
+            Toast.makeText(this, "♪ ✕", Toast.LENGTH_SHORT).show()
+            sendItemSound(kind, null, "")
         }
+    }
+
+    private fun launchRingtonePicker(title: String) {
+        val intent = ringtoneIntent(title)
         try { ringtoneLauncher.launch(intent) } catch (e: Exception) {
             Toast.makeText(this, "♪ ✕", Toast.LENGTH_SHORT).show()
         }
@@ -270,6 +316,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // "remind again until the app is opened": opening the app ends the repeats and a melody that is still playing
+        ReminderRepeat.cancelAll(this)
         // Reload birthdays every time the app comes back (new or edited contacts appear by themselves)
         if (::webView.isInitialized) {
             webView.evaluateJavascript("if(window.onAppResume) window.onAppResume()", null)
@@ -387,6 +435,27 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun previewSound() { activity.runOnUiThread { ReminderSound.preview(activity) } }
+
+        /** Seconds to play (0 = once), repeats and minutes between them, for the melody from the settings. */
+        @JavascriptInterface
+        fun setSoundTiming(durSec: Int, repeats: Int, gapMin: Int) { ReminderSound.setTiming(activity, durSec, repeats, gapMin) }
+
+        /** Own melody of a reminder / plan / section: alarms whose id starts with [prefix] use it; json "" removes it. */
+        @JavascriptInterface
+        fun setItemSound(prefix: String, json: String) { ReminderSound.setItem(activity, prefix, json) }
+
+        /** kind "file" (any audio file, also from Google Drive) or "system" (phone ringtones); answer: window.onItemSoundPicked(token, ...) */
+        @JavascriptInterface
+        fun pickItemSound(token: String, kind: String, title: String) {
+            activity.runOnUiThread { activity.launchItemSoundPicker(token, kind, title) }
+        }
+
+        @JavascriptInterface
+        fun previewItemSound(json: String) {
+            activity.runOnUiThread {
+                ReminderSound.parseCfg(json, ReminderSound.globalCfg(activity))?.let { ReminderSound.preview(activity, it) }
+            }
+        }
 
         @JavascriptInterface
         fun scheduleCustomReminder(id: String, title: String, note: String, dateISO: String, time: String, recurrence: String, advanceDays: Int) {

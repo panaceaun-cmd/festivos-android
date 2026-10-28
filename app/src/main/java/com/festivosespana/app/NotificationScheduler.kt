@@ -29,7 +29,7 @@ object NotificationScheduler {
      * battery - a 09:00 reminder arrived at 09:45. Exact alarms need SCHEDULE_EXACT_ALARM (Android 12) or
      * USE_EXACT_ALARM (Android 13+, calendar apps); if the system still refuses, the inexact alarm is used.
      */
-    private fun setAlarm(am: AlarmManager, triggerAt: Long, pi: PendingIntent) {
+    internal fun setAlarm(am: AlarmManager, triggerAt: Long, pi: PendingIntent) {
         var exactAllowed = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             exactAllowed = am.canScheduleExactAlarms()

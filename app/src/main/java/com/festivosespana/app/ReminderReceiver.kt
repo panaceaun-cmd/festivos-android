@@ -17,7 +17,11 @@ class ReminderReceiver : BroadcastReceiver() {
         val daysBefore = intent.getIntExtra("daysBefore", 0)
         val note = intent.getStringExtra("note") ?: ""
         // "Silent mode" of a section: the page marks the alarm id with "~q" -> pop-up only, no sound, no vibration
-        val silent = (intent.getStringExtra("customId") ?: "").endsWith("~q")
+        val alarmId = intent.getStringExtra("customId") ?: ""
+        val silent = alarmId.endsWith("~q")
+        // own melody of this reminder / plan / section (volume, seconds, repeats), or the one from the settings
+        val cfg = ReminderSound.cfgFor(context, alarmId)
+        val attempt = intent.getIntExtra("attempt", 0)
 
         val body = when {
             mode == "custom" && note.isNotBlank() -> note
@@ -70,13 +74,26 @@ class ReminderReceiver : BroadcastReceiver() {
 
         NotificationManagerCompat.from(context).notify(notifId, notification)
 
-        // Play the reminder sound; goAsync keeps the receiver alive until playback ends (max 8 s).
+        // Play the reminder sound. Up to 8 s: goAsync keeps the receiver alive until playback ends.
+        // Longer melodies (up to 300 s) are played by a foreground service; if the system refuses to start it, the first 8 s play here.
         if (!silent) {
-            val pending = goAsync()
-            ReminderSound.play(context.applicationContext) { pending.finish() }
+            var inService = false
+            if (cfg.durSec > 8 && cfg.vol > 0) {
+                inService = try { SoundService.start(context.applicationContext, cfg, name); true } catch (e: Exception) { false }
+            }
+            if (!inService) {
+                val pending = goAsync()
+                ReminderSound.play(context.applicationContext, cfg.copy(durSec = minOf(cfg.durSec, 8))) { pending.finish() }
+            }
         }
 
-        if (mode == "custom") {
+        // "Remind again": the next repeat, until the user opens the app (see MainActivity.onResume)
+        if (cfg.rep > 1 && attempt + 1 < cfg.rep) {
+            ReminderRepeat.schedule(context.applicationContext, intent, "$alarmId|$name|$daysBefore", attempt + 1, cfg.gapMin)
+        }
+
+        // a repeat only repeats; the next regular occurrence of a recurring reminder is armed by the first firing
+        if (mode == "custom" && attempt == 0) {
             val customId = intent.getStringExtra("customId") ?: return
             val anchorDateISO = intent.getStringExtra("anchorDateISO") ?: return
             val time = intent.getStringExtra("time") ?: "09:00"
