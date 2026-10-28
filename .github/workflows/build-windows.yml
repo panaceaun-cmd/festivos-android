@@ -16,6 +16,9 @@ on:
       - 'app/src/main/assets/index.html'
       - '.github/workflows/build-windows.yml'
 
+permissions:
+  contents: write
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -145,8 +148,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'installer build failed' }
           Get-ChildItem desktop/dist | Format-Table Name, Length
 
-      - name: Upload installer
-        uses: actions/upload-artifact@v5
-        with:
-          name: Calendario-Windows-Instalador
-          path: desktop/dist/Calendario-Espanol-Windows-Setup.exe
+      # a Release instead of an artifact: release files do not use the Actions storage quota
+      - name: Publish to Release (windows-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release delete windows-latest --cleanup-tag --yes || true
+          gh release create windows-latest desktop/dist/Calendario-Espanol-Windows-Setup.exe --target "${{ github.sha }}" --prerelease \
+            --title "Windows (build ${{ github.run_number }})" \
+            --notes "Automatic build #${{ github.run_number }} of commit ${{ github.sha }}. Replaced by the next build."
