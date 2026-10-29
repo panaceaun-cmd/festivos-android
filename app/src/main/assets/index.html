@@ -178,8 +178,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .day.today{outline:2px solid var(--ink);}
 .dot{width:15px; height:15px; border-radius:50%; position:absolute; z-index:3; box-shadow:0 0 0 1.5px var(--card);}
 .dot.birthday{background:var(--azul); left:-2px; bottom:-2px;}
-.dot.mine{background:#1e9e45; right:-2px; top:-2px;}
-.dot.rc{bottom:-2px;}
+.dot.mine{background:#43a047; right:-2px; top:-2px;}
 .dot.intl{background:#b794f6; left:-2px; top:-2px;}
 .nameday{margin:14px 0 6px; padding:10px 12px; border-radius:12px; background:var(--bg); border:1px dashed var(--border); font-size:.9rem;}
 .nameday b{color:var(--muted); font-weight:700;}
@@ -305,6 +304,8 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
   font:inherit; padding:10px 12px; cursor:pointer;}
 .dayrem .dr-txt{flex:1; min-width:0; overflow-wrap:anywhere;}
 .dayrem .dr-note{color:var(--muted); font-size:.85rem;}
+.dayrem .dr-dot{flex:none; width:14px; height:14px; border-radius:50%; box-shadow:0 0 0 1.5px var(--card), 0 0 0 2.5px var(--border);}
+.dayrem .dr-bar{flex:none; width:34px; height:8px; border-radius:4px; box-shadow:0 0 0 1px var(--border);}
 .dayrem .dr-pen{flex:none; font-size:1rem; opacity:.75;}
 .dayrem .dr-ed{padding:4px 12px 12px; border-top:1px solid var(--border);}
 .dayrem .dr-more{display:flex; gap:8px; margin-top:8px;}
@@ -10965,11 +10966,15 @@ function renderCalendar(){
     if(h) el.style.background = tierColor(h.tier);
     let dots = '';
     if(bday) dots += '<span class="dot birthday" title="'+esc(t('bday_name',{name:bday.name}))+'"></span>';
-    { // a reminder with a duration keeps the green corner dot; one "without duration" is a dot of its own colour in the bottom-right corner
-      const rl = remindersOnDay(iso, true), timed = rl.filter(r=> +r.duration > 0), plain = rl.filter(r=> !(+r.duration > 0));
-      if(timed.length) dots += '<span class="dot mine"></span>';
-      const cols = [...new Set(plain.map(remColor))].slice(0, 3);
-      cols.forEach((c, i)=>{ dots += '<span class="dot rc" style="background:'+c+';right:'+(-2 + i*9)+'px;z-index:'+(4 - i)+'"></span>'; });
+    { // own reminders: the default colour (green) = one green dot top-right; any other colour = its own dot bottom-right
+      // (up to 3 side by side, then up to 3 more top-right next to the green one); the same colour is one dot
+      const cols = [...new Set(remindersOnDay(iso, true).map(r=> remColor(r).toLowerCase()))];
+      const other = cols.filter(c=> c !== REM_DEF_COLOR);
+      const dotAt = (c, pos, i)=> '<span class="dot rc" style="background:'+c+';'+pos+':-2px;right:'+(-2 + i*9)+'px;z-index:'+(9 - i)+'"></span>';
+      other.slice(0, 3).forEach((c, i)=>{ dots += dotAt(c, 'bottom', i); });
+      const top = other.slice(3, 6), hasDef = cols.includes(REM_DEF_COLOR);
+      if(hasDef) dots += '<span class="dot mine"></span>';
+      top.forEach((c, i)=>{ dots += dotAt(c, 'top', i + (hasDef ? 1 : 0)); });
     }
     { const iw = intlOnDay(iso); if(iw.length) dots += '<span class="dot intl" title="'+esc(iw.map(d=>intlText(d[0]).name).join(' · '))+'"></span>'; }
     el.innerHTML = '<span class="num">'+d+'</span>' + dots + planStripsHtml(iso, dateObj.getDay(), d, daysInMonth);
@@ -10988,7 +10993,7 @@ function renderCalendar(){
   const el = document.getElementById('calLegend'); if(!el) return;
   const it = (icon, txt)=> `<span>${icon}<b style="font-weight:500">${esc(txt)}</b></span>`;
   el.innerHTML = [
-    it('<i class="ld" style="background:#1e9e45"></i>', t('leg_rem')),
+    it('<i class="ld" style="background:#43a047"></i>', t('leg_rem')),
     it('<i class="ld" style="background:var(--azul)"></i>', t('leg_bday')),
     it('<i class="lcl"></i>', t('leg_closed')),
     it('<i class="ls" style="background:'+tierColor('nacional')+'"></i>', ucFirst(t('tier_nacional'))),
@@ -13196,11 +13201,19 @@ function openDaySheet(iso){
   if(bdays.length){
     html += `<h4>${t('sec_cumple')}</h4>` + bdays.map(b=>{ const age = birthdayAge(b, iso); return `<p>🎂 <b>${esc(t('bday_name',{name:b.name}))}</b>${age ? ' · '+t('bday_age',{n:age}) : ''}</p>`; }).join('');
   }
-  if(own.length){
+  // long events from "Planning" that cover this day (same list, a colour strip left of the pencil)
+  const dayPlans = planOn() ? plans.filter(p=> planHit(p, iso)) : [];
+  if(own.length || dayPlans.length){
     const icon = r=> r.type==='cumpleanos' ? '🎂' : r.type==='nota' ? '🗒️' : '⏰';
+    const planRow = p=>{
+      const len = dnum(p.end) - dnum(p.start) + 1, k = p.every > 0 ? (dnum(iso) - dnum(p.start)) % Math.max(p.every, len) : dnum(iso) - dnum(p.start);
+      const a = addDays(iso, -k), z = addDays(a, len - 1), fd = x=> fdate(new Date(x+'T00:00:00'), {day:'numeric', month:'short'});
+      const when = (len > 1 ? fd(a) + ' – ' + fd(z) : '') + (p.ts && p.te ? (len > 1 ? ' · ' : '') + p.ts + ' – ' + p.te : '');
+      return `<div class="dayrem" data-pid="${esc(p.id)}"><button type="button" class="dr-row" title="${esc(t('pl_btn'))}"><span class="dr-txt">📅 <b>${esc(p.title)}</b>${when ? ' · ' + esc(when) : ''}</span><span class="dr-bar" style="background:${p.color}"></span><span class="dr-pen" aria-hidden="true">✏️</span></button></div>`;
+    };
     html += `<h4>${t('h_my_rem')}</h4>` + own.map(r=>`<div class="dayrem" data-id="${esc(r.id)}">
-      <button type="button" class="dr-row" title="${esc(t('f_edit'))}"><span class="dr-txt">${icon(r)} <b>${esc(r.title)}</b>${r.time?' · '+esc(r.time):''}${r.note?'<br><span class="dr-note">'+esc(r.note)+'</span>':''}</span><span class="dr-pen" aria-hidden="true">✏️</span></button>
-      </div>`).join('');
+      <button type="button" class="dr-row" title="${esc(t('f_edit'))}"><span class="dr-txt">${icon(r)} <b>${esc(r.title)}</b>${r.time?' · '+esc(r.time):''}${r.note?'<br><span class="dr-note">'+esc(r.note)+'</span>':''}</span><span class="dr-dot" style="background:${remColor(r)}"></span><span class="dr-pen" aria-hidden="true">✏️</span></button>
+      </div>`).join('') + dayPlans.map(planRow).join('');
   }
   { const pd = profOnDay(iso); if(pd.length) html += `<div class="profdays"><b>💼 ${esc(t('prof_title'))}:</b><ul>${pd.map(x=>`<li>${x.emoji} ${esc(x.name)}</li>`).join('')}</ul></div>`; }
   { const nm = namesOfDay(iso); if(nm.length) html += `<p class="nameday">📛 <b>${esc(t('nd_title'))}:</b> <bdi lang="es" dir="ltr">${esc(nm.join(', '))}</bdi></p>`; }
@@ -13210,7 +13223,10 @@ function openDaySheet(iso){
   sheet.innerHTML = html; sheet.scrollTop = 0;
   document.getElementById('dayAddRem').onclick = ()=> openReminderForm(null, {
     id:'rem_'+Date.now(), title:'', note:'', date:iso, time:'09:00', recurrence:'none', advances:['d0'], type:'recordatorio'}, ()=>openDaySheet(iso));
-  sheet.querySelectorAll('.dayrem').forEach(box=> box.querySelector('.dr-row').onclick = ()=>{
+  sheet.querySelectorAll('.dayrem[data-pid]').forEach(box=> box.querySelector('.dr-row').onclick = ()=>{
+    const p = plans.find(x=>x.id===box.dataset.pid); if(p) openPlanForm(p);
+  });
+  sheet.querySelectorAll('.dayrem[data-id]').forEach(box=> box.querySelector('.dr-row').onclick = ()=>{
     const r = reminders.find(x=>x.id===box.dataset.id);
     if(r) openReminderForm(r, null, ()=>openDaySheet(iso));
   });
