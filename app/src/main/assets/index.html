@@ -179,6 +179,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .dot{width:15px; height:15px; border-radius:50%; position:absolute; z-index:3; box-shadow:0 0 0 1.5px var(--card);}
 .dot.birthday{background:var(--azul); left:-2px; bottom:-2px;}
 .dot.mine{background:#1e9e45; right:-2px; top:-2px;}
+.dot.rc{bottom:-2px;}
 .dot.intl{background:#b794f6; left:-2px; top:-2px;}
 .nameday{margin:14px 0 6px; padding:10px 12px; border-radius:12px; background:var(--bg); border:1px dashed var(--border); font-size:.9rem;}
 .nameday b{color:var(--muted); font-weight:700;}
@@ -1247,6 +1248,8 @@ const MELODY_I18N = {"ru":{"sm_title":"Мелодия","sm_follow":"Как в н
 Object.keys(MELODY_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, MELODY_I18N[l]); });
 const LEFT_I18N = {"ru":{"sm_left":"До напоминания осталось"},"es":{"sm_left":"Falta para el aviso"},"en":{"sm_left":"Time left until the reminder"},"ca":{"sm_left":"Falta per a l’avís"},"gl":{"sm_left":"Falta para o aviso"},"eu":{"sm_left":"Abisura geratzen den denbora"},"fr":{"sm_left":"Temps restant avant le rappel"},"de":{"sm_left":"Noch bis zur Erinnerung"},"it":{"sm_left":"Tempo rimasto al promemoria"},"pt":{"sm_left":"Falta para o lembrete"},"ro":{"sm_left":"Timp rămas până la memento"},"uk":{"sm_left":"До нагадування залишилось"},"pl":{"sm_left":"Do przypomnienia zostało"},"cs":{"sm_left":"Do připomenutí zbývá"},"sk":{"sm_left":"Do pripomienky zostáva"},"sl":{"sm_left":"Do opomnika je še"},"hr":{"sm_left":"Do podsjetnika preostaje"},"sr":{"sm_left":"До подсетника преостаје"},"bg":{"sm_left":"До напомнянето остава"},"sq":{"sm_left":"Koha e mbetur deri te kujtesa"},"el":{"sm_left":"Χρόνος που απομένει έως την υπενθύμιση"},"tr":{"sm_left":"Hatırlatmaya kalan süre"},"az":{"sm_left":"Xatırlatmaya qalan vaxt"},"ka":{"sm_left":"დარჩენილია შეხსენებამდე"},"hy":{"sm_left":"Մինչև հիշեցումը մնացել է"},"nl":{"sm_left":"Nog tot de herinnering"},"da":{"sm_left":"Tid tilbage til påmindelsen"},"nb":{"sm_left":"Tid igjen til påminnelsen"},"sv":{"sm_left":"Tid kvar till påminnelsen"},"fi":{"sm_left":"Aikaa muistutukseen"},"et":{"sm_left":"Meeldetuletuseni jäänud aeg"},"lv":{"sm_left":"Līdz atgādinājumam atlicis"},"lt":{"sm_left":"Iki priminimo liko"},"hu":{"sm_left":"Az emlékeztetőig hátralévő idő"},"ar":{"sm_left":"الوقت المتبقي للتذكير"},"he":{"sm_left":"הזמן שנותר עד התזכורת"},"fa":{"sm_left":"زمان باقی‌مانده تا یادآوری"},"ur":{"sm_left":"یاد دہانی میں باقی وقت"},"hi":{"sm_left":"रिमाइंडर में बचा समय"},"bn":{"sm_left":"রিমাইন্ডারের বাকি সময়"},"pa":{"sm_left":"ਰੀਮਾਈਂਡਰ ਤੱਕ ਬਚਿਆ ਸਮਾਂ"},"id":{"sm_left":"Sisa waktu hingga pengingat"},"ms":{"sm_left":"Baki masa sehingga peringatan"},"tl":{"sm_left":"Natitirang oras bago ang paalala"},"vi":{"sm_left":"Thời gian còn lại đến lời nhắc"},"th":{"sm_left":"เวลาที่เหลือก่อนการเตือน"},"ja":{"sm_left":"リマインダーまでの残り時間"},"ko":{"sm_left":"알림까지 남은 시간"},"zh":{"sm_left":"距离提醒还剩"},"sw":{"sm_left":"Muda uliobaki hadi ukumbusho"}};
 Object.keys(LEFT_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, LEFT_I18N[l]); });
+const DURPICK_I18N = {"ar":{"f_dur_pick":"اختيار مدة الحدث"},"az":{"f_dur_pick":"Tədbirin müddətini seçin"},"bg":{"f_dur_pick":"Избор на продължителност на събитието"},"bn":{"f_dur_pick":"ইভেন্টের সময়কাল বেছে নিন"},"ca":{"f_dur_pick":"Tria la durada de l'esdeveniment"},"cs":{"f_dur_pick":"Vybrat délku události"},"da":{"f_dur_pick":"Vælg begivenhedens varighed"},"de":{"f_dur_pick":"Dauer des Ereignisses wählen"},"el":{"f_dur_pick":"Επιλογή διάρκειας συμβάντος"},"en":{"f_dur_pick":"Choose event duration"},"es":{"f_dur_pick":"Elegir la duración del evento"},"et":{"f_dur_pick":"Vali sündmuse kestus"},"eu":{"f_dur_pick":"Aukeratu ekitaldiaren iraupena"},"fa":{"f_dur_pick":"انتخاب مدت رویداد"},"fi":{"f_dur_pick":"Valitse tapahtuman kesto"},"fr":{"f_dur_pick":"Choisir la durée de l'événement"},"gl":{"f_dur_pick":"Escoller a duración do evento"},"he":{"f_dur_pick":"בחירת משך האירוע"},"hi":{"f_dur_pick":"कार्यक्रम की अवधि चुनें"},"hr":{"f_dur_pick":"Odaberi trajanje događaja"},"hu":{"f_dur_pick":"Az esemény időtartamának kiválasztása"},"hy":{"f_dur_pick":"Ընտրել միջոցառման տևողությունը"},"id":{"f_dur_pick":"Pilih durasi acara"},"it":{"f_dur_pick":"Scegli la durata dell'evento"},"ja":{"f_dur_pick":"イベントの長さを選択"},"ka":{"f_dur_pick":"აირჩიეთ ღონისძიების ხანგრძლივობა"},"ko":{"f_dur_pick":"이벤트 기간 선택"},"lt":{"f_dur_pick":"Pasirinkti įvykio trukmę"},"lv":{"f_dur_pick":"Izvēlēties notikuma ilgumu"},"ms":{"f_dur_pick":"Pilih tempoh acara"},"nb":{"f_dur_pick":"Velg varighet på hendelsen"},"nl":{"f_dur_pick":"Kies de duur van de gebeurtenis"},"pa":{"f_dur_pick":"ਇਵੈਂਟ ਦੀ ਮਿਆਦ ਚੁਣੋ"},"pl":{"f_dur_pick":"Wybierz czas trwania wydarzenia"},"pt":{"f_dur_pick":"Escolher a duração do evento"},"ro":{"f_dur_pick":"Alege durata evenimentului"},"ru":{"f_dur_pick":"Выбрать продолжительность события"},"sk":{"f_dur_pick":"Vybrať trvanie udalosti"},"sl":{"f_dur_pick":"Izberi trajanje dogodka"},"sq":{"f_dur_pick":"Zgjidh kohëzgjatjen e ngjarjes"},"sr":{"f_dur_pick":"Изабери трајање догађаја"},"sv":{"f_dur_pick":"Välj händelsens varaktighet"},"sw":{"f_dur_pick":"Chagua muda wa tukio"},"th":{"f_dur_pick":"เลือกระยะเวลาของกิจกรรม"},"tl":{"f_dur_pick":"Piliin ang tagal ng kaganapan"},"tr":{"f_dur_pick":"Etkinlik süresini seç"},"uk":{"f_dur_pick":"Вибрати тривалість події"},"ur":{"f_dur_pick":"تقریب کی مدت منتخب کریں"},"vi":{"f_dur_pick":"Chọn thời lượng sự kiện"},"zh":{"f_dur_pick":"选择事件时长"}};
+Object.keys(DURPICK_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, DURPICK_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -10962,7 +10965,12 @@ function renderCalendar(){
     if(h) el.style.background = tierColor(h.tier);
     let dots = '';
     if(bday) dots += '<span class="dot birthday" title="'+esc(t('bday_name',{name:bday.name}))+'"></span>';
-    if(remindersOnDay(iso, true).length) dots += '<span class="dot mine"></span>';
+    { // a reminder with a duration keeps the green corner dot; one "without duration" is a dot of its own colour in the bottom-right corner
+      const rl = remindersOnDay(iso, true), timed = rl.filter(r=> +r.duration > 0), plain = rl.filter(r=> !(+r.duration > 0));
+      if(timed.length) dots += '<span class="dot mine"></span>';
+      const cols = [...new Set(plain.map(remColor))].slice(0, 3);
+      cols.forEach((c, i)=>{ dots += '<span class="dot rc" style="background:'+c+';right:'+(-2 + i*9)+'px;z-index:'+(4 - i)+'"></span>'; });
+    }
     { const iw = intlOnDay(iso); if(iw.length) dots += '<span class="dot intl" title="'+esc(iw.map(d=>intlText(d[0]).name).join(' · '))+'"></span>'; }
     el.innerHTML = '<span class="num">'+d+'</span>' + dots + planStripsHtml(iso, dateObj.getDay(), d, daysInMonth);
     el.dataset.iso = iso;
@@ -11123,7 +11131,7 @@ const leftField = id=> `<div class="field"><label>⏳ ${esc(t('sm_left'))}</labe
 
 // ---------- colour + duration of a reminder ----------
 const REM_COLORS = ['#1e88e5','#e53935','#fb8c00','#fdd835','#43a047','#00acc1','#8e24aa','#d81b60','#6d4c41','#546e7a'];
-const REM_DEF_COLOR = REM_COLORS[0];
+const REM_DEF_COLOR = REM_COLORS[4];          // green: the default colour of a reminder
 const DUR_OPTIONS = [0,15,30,45,60,90,120,180,240,360,480];
 function remColor(r){ return r && /^#[0-9a-f]{6}$/i.test(r.color||'') ? r.color : REM_DEF_COLOR; }
 function inkOn(hex){ const n = parseInt(hex.slice(1),16), r = n>>16, g = (n>>8)&255, b = n&255; return (0.299*r + 0.587*g + 0.114*b) > 160 ? '#1a1a1a' : '#fff'; }
@@ -11132,11 +11140,15 @@ function durLabel(m){ const h = Math.floor(m/60), mi = m%60; return [h ? unitFmt
 function hm2min(s){ const a = String(s||'09:00').split(':').map(Number); return (a[0]||0)*60 + (a[1]||0); }
 function min2hm(n){ n = ((n % 1440) + 1440) % 1440; return String(Math.floor(n/60)).padStart(2,'0') + ':' + String(n%60).padStart(2,'0'); }
 // "09:00 – 10:30" under the duration field of the form
+// minutes of the chosen duration: a listed value, or the one set by "Choose event duration" (kept in data-v)
+function remDurVal(){ const sel = document.getElementById('fDur'); return !sel ? 0 : sel.value === 'custom' ? (+sel.dataset.v || 0) : (+sel.value || 0); }
 function remUpdEnd(){
   const el = document.getElementById('fDurEnd'), sel = document.getElementById('fDur'), tm = document.getElementById('fTime');
   if(!el || !sel || !tm) return;
-  const d = +sel.value;
+  const d = remDurVal();
   el.textContent = d ? tm.value + ' – ' + min2hm(hm2min(tm.value) + d) : '';
+  const cs = document.getElementById('fCs'), ce = document.getElementById('fCe');
+  if(cs && ce && sel.value === 'custom'){ cs.value = tm.value; ce.value = min2hm(hm2min(tm.value) + d); }
 }
 
 // everything the calendar knows about one day, for the list and the planner
@@ -12232,8 +12244,9 @@ function openReminderForm(existing, prefill, back){
       <input type="hidden" id="fTime"></div>
     ${leftField('fLeft')}
     <div class="field"><label for="fDur">${t('f_dur')}</label>
-      <select id="fDur">${DUR_OPTIONS.map(m=>`<option value="${m}">${m ? esc(durLabel(m)) : esc(t('f_dur_none'))}</option>`).join('')}</select>
+      <select id="fDur">${DUR_OPTIONS.map(m=>`<option value="${m}">${m ? esc(durLabel(m)) : esc(t('f_dur_none'))}</option>`).join('')}<option value="custom">${esc(t('f_dur_pick'))}</option></select>
       <p class="dur-end" id="fDurEnd"></p>
+      <div class="field two" id="fCustom" style="display:none;margin-top:8px"><div><label for="fCs">${esc(t('pl_start'))} · ${esc(t('f_time'))}</label><input type="time" id="fCs"></div><div><label for="fCe">${esc(t('pl_end'))} · ${esc(t('f_time'))}</label><input type="time" id="fCe"></div></div>
     </div>
     <div class="field"><label>${t('f_color')}</label>
       <div class="swatches" id="fColors">${REM_COLORS.map(c=>`<button type="button" class="sw" data-c="${c}" style="--sw:${c}" aria-label="${c}"></button>`).join('')}</div>
@@ -12280,10 +12293,32 @@ function openReminderForm(existing, prefill, back){
   // duration and colour (shown as blocks in the day planner)
   let selColor = remColor(r);
   {
-    const dsel = document.getElementById('fDur'), dv = r.duration || 0;
-    if(![...dsel.options].some(o=>+o.value===dv)){ const o = document.createElement('option'); o.value = dv; o.textContent = durLabel(dv); dsel.appendChild(o); }
-    dsel.value = String(dv);
-    dsel.addEventListener('change', remUpdEnd);
+    const dsel = document.getElementById('fDur'), dv = r.duration || 0, cbox = document.getElementById('fCustom');
+    let prevDur = dv;
+    const std = [...dsel.options].some(o=> o.value !== 'custom' && +o.value === dv);
+    if(std) dsel.value = String(dv); else { dsel.value = 'custom'; dsel.dataset.v = dv; }      // a non-listed duration opens the start / end block
+    const showCustom = ()=>{ cbox.style.display = dsel.value === 'custom' ? '' : 'none'; };
+    dsel.addEventListener('change', ()=>{
+      if(dsel.value === 'custom'){ if(!(+dsel.dataset.v > 0)) dsel.dataset.v = prevDur > 0 ? prevDur : 60; }
+      else prevDur = +dsel.value || 0;
+      showCustom(); remUpdEnd();
+    });
+    const wH = document.getElementById('fwH'), wM = document.getElementById('fwM'), fT2 = document.getElementById('fTime');
+    // end time: the duration is the distance from the start (over midnight too); the same time as the start is ignored
+    document.getElementById('fCe').addEventListener('change', e=>{
+      const d = (hm2min(e.target.value) - hm2min(fT2.value) + 1440) % 1440;
+      if(e.target.value && d) dsel.dataset.v = d;
+      remUpdEnd();
+    });
+    // start time: moves the reminder time (and its wheels), the end stays where it is
+    document.getElementById('fCs').addEventListener('change', e=>{
+      if(!e.target.value){ remUpdEnd(); return; }
+      const end = hm2min(document.getElementById('fCe').value), s = hm2min(e.target.value), d = (end - s + 1440) % 1440;
+      fT2.value = e.target.value; if(wH.setIdx) wH.setIdx(Math.floor(s/60)); if(wM.setIdx) wM.setIdx(s%60);
+      if(d) dsel.dataset.v = d;
+      remUpdEnd();
+    });
+    showCustom();
     const paintColors = ()=> sheet.querySelectorAll('#fColors .sw').forEach(b=> b.classList.toggle('sel', b.dataset.c.toLowerCase()===selColor.toLowerCase()));
     sheet.querySelectorAll('#fColors .sw').forEach(b=> b.onclick = ()=>{ selColor = b.dataset.c; paintColors(); });
     paintColors(); remUpdEnd();
@@ -12338,7 +12373,7 @@ function openReminderForm(existing, prefill, back){
       date: document.getElementById('fDate').value, time: document.getElementById('fTime').value,
       recurrence: document.getElementById('fRecurrence').value,
       advances: advances.length ? advances : ['d0'], type: selType,
-      color: selColor, duration: +document.getElementById('fDur').value || 0,
+      color: selColor, duration: remDurVal(),
       silent: document.getElementById('fSilent').checked,
       alarm: document.getElementById('fAlarm').checked,
     };
