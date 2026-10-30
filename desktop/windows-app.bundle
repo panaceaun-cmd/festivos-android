@@ -575,7 +575,16 @@ fn main() {
   window.open = url => { if (/^(https?:|mailto:)/i.test(String(url || ''))) openUrl(url); return null; };
 
   // ================= the bridge the page uses =================
+  // weather forecast: the request is made by the program (curl.exe comes with Windows 10/11), so no browser CORS limits and an identifying User-Agent
+  const httpGet = (url, tok) => {
+    invoke('http_get', { url: String(url) }).then(r => {
+      let b64 = '';
+      try { b64 = btoa(unescape(encodeURIComponent(r.body || ''))); } catch (e) {}
+      if (window.onNativeHttp) window.onNativeHttp(tok, r.status | 0, b64);
+    }).catch(() => { if (window.onNativeHttp) window.onNativeHttp(tok, 0, ''); });
+  };
   window.AndroidBridge = {
+    httpGet,
     hasNativeBridge: () => true,
     scheduleCustomReminder: (id, title, note, dateISO, time, recurrence, advanceDays) =>
       setAlarm(String(id || ''), { title: String(title || ''), note: String(note || ''), anchor: String(dateISO || ''), time: String(time || '09:00'),
@@ -929,6 +938,32 @@ fn transcribe_blocking(wav: Vec<u8>, app_lang: String) -> Result<Value, String> 
     result
 }
 
+/// GET for the weather forecast (only the three weather hosts), done with curl.exe
+#[tauri::command]
+async fn http_get(url: String) -> Result<Value, String> {
+    let ok = url.starts_with("https://api.met.no/")
+        || url.starts_with("https://nominatim.openstreetmap.org/")
+        || url.starts_with("https://www.ncei.noaa.gov/")
+        || url.starts_with("https://coastwatch.pfeg.noaa.gov/");
+    if !ok {
+        return Err("host not allowed".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cmd = Command::new("curl.exe");
+        cmd.args(["-sS", "-L", "-m", "25", "-A", "CalendarioEspanol/1.0 (panaceaun@gmail.com)", "-w", "\n%{http_code}", &url]);
+        hide_console(&mut cmd);
+        let out = cmd.output().map_err(|e| e.to_string())?;
+        let all = String::from_utf8_lossy(&out.stdout).to_string();
+        let (body, code) = match all.rfind('\n') {
+            Some(i) => (all[..i].to_string(), all[i + 1..].trim().parse::<i64>().unwrap_or(0)),
+            None => (all, 0),
+        };
+        Ok(serde_json::json!({ "status": code, "body": body }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Recording from the page (16 kHz WAV) -> {text, lang}
 #[tauri::command]
 async fn transcribe(wav: Vec<u8>, lang: String) -> Result<Value, String> {
@@ -950,7 +985,8 @@ fn main() {
             open_main,
             open_url,
             voice_ready,
-            transcribe
+            transcribe,
+            http_get
         ])
         // closing the window keeps the app next to the clock, so reminders still come
         .on_window_event(|window, event| {
