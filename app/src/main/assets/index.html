@@ -67,6 +67,22 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .plrow input[type=checkbox]{width:24px; height:24px; accent-color:var(--rojo); flex:0 0 auto; cursor:pointer;}
 #planBtn{flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--ink); cursor:pointer; font-size:.85rem; font-weight:700;}
 #planBtn.on{background:var(--rojo); border-color:var(--rojo); color:#fff;}
+.wxrow input[type=checkbox]{width:24px; height:24px; accent-color:#1e88e5; flex:0 0 auto; cursor:pointer;}
+#wxBtn{flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--ink); cursor:pointer; font-size:.85rem; font-weight:700;}
+#wxBtn.on{background:#1e88e5; border-color:#1e88e5; color:#fff;}
+/* weather mode: every day cell = icon, day / night temperature, wind; the other marks are hidden */
+.day.wx.closed-risk::before{display:none;}
+.day.wx .wx-i{position:absolute; left:2px; top:1px; font-size:.8rem; line-height:1;}
+.day.wx .wx-tx,.day.wx .wx-tn,.day.wx .wx-w{position:absolute; font-size:.6rem; font-weight:700; line-height:1; white-space:nowrap; color:var(--ink);}
+.day.wx .wx-tx{right:3px; top:3px; color:#d84315;}
+.day.wx .wx-tn{right:3px; bottom:3px; color:#1565c0;}
+.day.wx .wx-w{left:3px; bottom:3px; font-size:.5rem; font-weight:600; color:var(--muted);}
+.day.holiday.wx .wx-tx,.day.holiday.wx .wx-tn,.day.holiday.wx .wx-w{color:inherit;}
+.wx-line{margin:2px 0 10px; font-size:.9rem; font-weight:600;}
+.wx-tbl{width:100%; border-collapse:collapse; font-size:.85rem; margin:10px 0;}
+.wx-tbl td{padding:6px 4px; border-bottom:1px solid var(--border); white-space:nowrap;}
+.wx-tbl .wx-h{color:var(--muted); font-variant-numeric:tabular-nums;}
+.wx-src{font-size:.7rem; color:var(--muted); margin:8px 0 0;}
 .plbar{border:1px dashed var(--border); border-radius:12px; padding:8px; margin-bottom:8px; background:var(--card);}
 .plbar[hidden]{display:none;}
 .plbar .lanes{display:flex; gap:6px; margin-bottom:8px;}
@@ -561,6 +577,10 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
 <main>
   <section id="calendario" class="view active">
     <div class="secbar" id="secBar" ></div>
+    <div class="plrow wxrow">
+      <input type="checkbox" id="wxShow">
+      <button type="button" id="wxBtn"></button>
+    </div>
     <div class="cal-tools">
     <button id="contactsBtn" style="display:none; padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;font-size:.8rem;" data-i18n="contacts_import"></button>
     <div class="vsw" id="viewSw">
@@ -1251,6 +1271,8 @@ const LEFT_I18N = {"ru":{"sm_left":"До напоминания осталось
 Object.keys(LEFT_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, LEFT_I18N[l]); });
 const DURPICK_I18N = {"ar":{"f_dur_pick":"اختيار مدة الحدث"},"az":{"f_dur_pick":"Tədbirin müddətini seçin"},"bg":{"f_dur_pick":"Избор на продължителност на събитието"},"bn":{"f_dur_pick":"ইভেন্টের সময়কাল বেছে নিন"},"ca":{"f_dur_pick":"Tria la durada de l'esdeveniment"},"cs":{"f_dur_pick":"Vybrat délku události"},"da":{"f_dur_pick":"Vælg begivenhedens varighed"},"de":{"f_dur_pick":"Dauer des Ereignisses wählen"},"el":{"f_dur_pick":"Επιλογή διάρκειας συμβάντος"},"en":{"f_dur_pick":"Choose event duration"},"es":{"f_dur_pick":"Elegir la duración del evento"},"et":{"f_dur_pick":"Vali sündmuse kestus"},"eu":{"f_dur_pick":"Aukeratu ekitaldiaren iraupena"},"fa":{"f_dur_pick":"انتخاب مدت رویداد"},"fi":{"f_dur_pick":"Valitse tapahtuman kesto"},"fr":{"f_dur_pick":"Choisir la durée de l'événement"},"gl":{"f_dur_pick":"Escoller a duración do evento"},"he":{"f_dur_pick":"בחירת משך האירוע"},"hi":{"f_dur_pick":"कार्यक्रम की अवधि चुनें"},"hr":{"f_dur_pick":"Odaberi trajanje događaja"},"hu":{"f_dur_pick":"Az esemény időtartamának kiválasztása"},"hy":{"f_dur_pick":"Ընտրել միջոցառման տևողությունը"},"id":{"f_dur_pick":"Pilih durasi acara"},"it":{"f_dur_pick":"Scegli la durata dell'evento"},"ja":{"f_dur_pick":"イベントの長さを選択"},"ka":{"f_dur_pick":"აირჩიეთ ღონისძიების ხანგრძლივობა"},"ko":{"f_dur_pick":"이벤트 기간 선택"},"lt":{"f_dur_pick":"Pasirinkti įvykio trukmę"},"lv":{"f_dur_pick":"Izvēlēties notikuma ilgumu"},"ms":{"f_dur_pick":"Pilih tempoh acara"},"nb":{"f_dur_pick":"Velg varighet på hendelsen"},"nl":{"f_dur_pick":"Kies de duur van de gebeurtenis"},"pa":{"f_dur_pick":"ਇਵੈਂਟ ਦੀ ਮਿਆਦ ਚੁਣੋ"},"pl":{"f_dur_pick":"Wybierz czas trwania wydarzenia"},"pt":{"f_dur_pick":"Escolher a duração do evento"},"ro":{"f_dur_pick":"Alege durata evenimentului"},"ru":{"f_dur_pick":"Выбрать продолжительность события"},"sk":{"f_dur_pick":"Vybrať trvanie udalosti"},"sl":{"f_dur_pick":"Izberi trajanje dogodka"},"sq":{"f_dur_pick":"Zgjidh kohëzgjatjen e ngjarjes"},"sr":{"f_dur_pick":"Изабери трајање догађаја"},"sv":{"f_dur_pick":"Välj händelsens varaktighet"},"sw":{"f_dur_pick":"Chagua muda wa tukio"},"th":{"f_dur_pick":"เลือกระยะเวลาของกิจกรรม"},"tl":{"f_dur_pick":"Piliin ang tagal ng kaganapan"},"tr":{"f_dur_pick":"Etkinlik süresini seç"},"uk":{"f_dur_pick":"Вибрати тривалість події"},"ur":{"f_dur_pick":"تقریب کی مدت منتخب کریں"},"vi":{"f_dur_pick":"Chọn thời lượng sự kiện"},"zh":{"f_dur_pick":"选择事件时长"}};
 Object.keys(DURPICK_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, DURPICK_I18N[l]); });
+const WX_I18N = {"ar":{"wx_btn":"توقعات الطقس","wx_hourly":"التوقعات بالساعة","wx_open":"فتح اليوم","wx_water":"الماء","wx_none":"لا توجد بيانات عن الطقس","wx_src":"المصدر"},"az":{"wx_btn":"Hava proqnozu","wx_hourly":"Saatlıq proqnoz","wx_open":"Günü aç","wx_water":"Su","wx_none":"Hava məlumatı yoxdur","wx_src":"Mənbə"},"bg":{"wx_btn":"Прогноза за времето","wx_hourly":"Почасова прогноза","wx_open":"Отвори деня","wx_water":"Вода","wx_none":"Няма данни за времето","wx_src":"Източник"},"bn":{"wx_btn":"আবহাওয়ার পূর্বাভাস","wx_hourly":"ঘণ্টাভিত্তিক পূর্বাভাস","wx_open":"দিন খুলুন","wx_water":"পানি","wx_none":"আবহাওয়ার তথ্য নেই","wx_src":"উৎস"},"ca":{"wx_btn":"Previsió del temps","wx_hourly":"Previsió per hores","wx_open":"Obre el dia","wx_water":"Aigua","wx_none":"No hi ha dades del temps","wx_src":"Font"},"cs":{"wx_btn":"Předpověď počasí","wx_hourly":"Hodinová předpověď","wx_open":"Otevřít den","wx_water":"Voda","wx_none":"Žádná data o počasí","wx_src":"Zdroj"},"da":{"wx_btn":"Vejrudsigt","wx_hourly":"Timeprognose","wx_open":"Åbn dagen","wx_water":"Vand","wx_none":"Ingen vejrdata","wx_src":"Kilde"},"de":{"wx_btn":"Wettervorhersage","wx_hourly":"Stündliche Vorhersage","wx_open":"Tag öffnen","wx_water":"Wasser","wx_none":"Keine Wetterdaten","wx_src":"Quelle"},"el":{"wx_btn":"Πρόγνωση καιρού","wx_hourly":"Ωριαία πρόγνωση","wx_open":"Άνοιγμα ημέρας","wx_water":"Νερό","wx_none":"Δεν υπάρχουν δεδομένα καιρού","wx_src":"Πηγή"},"en":{"wx_btn":"Weather forecast","wx_hourly":"Hourly forecast","wx_open":"Open day","wx_water":"Water","wx_none":"No weather data","wx_src":"Source"},"es":{"wx_btn":"Previsión del tiempo","wx_hourly":"Previsión por horas","wx_open":"Abrir el día","wx_water":"Agua","wx_none":"Sin datos del tiempo","wx_src":"Fuente"},"et":{"wx_btn":"Ilmaennustus","wx_hourly":"Tunniprognoos","wx_open":"Ava päev","wx_water":"Vesi","wx_none":"Ilmaandmed puuduvad","wx_src":"Allikas"},"eu":{"wx_btn":"Eguraldiaren iragarpena","wx_hourly":"Orduko iragarpena","wx_open":"Ireki eguna","wx_water":"Ura","wx_none":"Eguraldi daturik ez","wx_src":"Iturria"},"fa":{"wx_btn":"پیش‌بینی هوا","wx_hourly":"پیش‌بینی ساعتی","wx_open":"باز کردن روز","wx_water":"آب","wx_none":"داده‌ای از هوا نیست","wx_src":"منبع"},"fi":{"wx_btn":"Sääennuste","wx_hourly":"Tuntiennuste","wx_open":"Avaa päivä","wx_water":"Vesi","wx_none":"Ei säätietoja","wx_src":"Lähde"},"fr":{"wx_btn":"Prévisions météo","wx_hourly":"Prévisions heure par heure","wx_open":"Ouvrir le jour","wx_water":"Eau","wx_none":"Pas de données météo","wx_src":"Source"},"gl":{"wx_btn":"Previsión do tempo","wx_hourly":"Previsión por horas","wx_open":"Abrir o día","wx_water":"Auga","wx_none":"Sen datos do tempo","wx_src":"Fonte"},"he":{"wx_btn":"תחזית מזג אוויר","wx_hourly":"תחזית לפי שעות","wx_open":"פתח את היום","wx_water":"מים","wx_none":"אין נתוני מזג אוויר","wx_src":"מקור"},"hi":{"wx_btn":"मौसम पूर्वानुमान","wx_hourly":"घंटेवार पूर्वानुमान","wx_open":"दिन खोलें","wx_water":"पानी","wx_none":"मौसम का डेटा नहीं","wx_src":"स्रोत"},"hr":{"wx_btn":"Vremenska prognoza","wx_hourly":"Satna prognoza","wx_open":"Otvori dan","wx_water":"Voda","wx_none":"Nema podataka o vremenu","wx_src":"Izvor"},"hu":{"wx_btn":"Időjárás-előrejelzés","wx_hourly":"Óránkénti előrejelzés","wx_open":"Nap megnyitása","wx_water":"Víz","wx_none":"Nincs időjárási adat","wx_src":"Forrás"},"hy":{"wx_btn":"Եղանակի կանխատեսում","wx_hourly":"Ժամային կանխատեսում","wx_open":"Բացել օրը","wx_water":"Ջուր","wx_none":"Եղանակի տվյալներ չկան","wx_src":"Աղբյուր"},"id":{"wx_btn":"Prakiraan cuaca","wx_hourly":"Prakiraan per jam","wx_open":"Buka hari","wx_water":"Air","wx_none":"Tidak ada data cuaca","wx_src":"Sumber"},"it":{"wx_btn":"Previsioni meteo","wx_hourly":"Previsioni orarie","wx_open":"Apri il giorno","wx_water":"Acqua","wx_none":"Nessun dato meteo","wx_src":"Fonte"},"ja":{"wx_btn":"天気予報","wx_hourly":"1時間ごとの予報","wx_open":"この日を開く","wx_water":"水温","wx_none":"天気データなし","wx_src":"出典"},"ka":{"wx_btn":"ამინდის პროგნოზი","wx_hourly":"საათობრივი პროგნოზი","wx_open":"დღის გახსნა","wx_water":"წყალი","wx_none":"ამინდის მონაცემები არ არის","wx_src":"წყარო"},"ko":{"wx_btn":"날씨 예보","wx_hourly":"시간별 예보","wx_open":"이 날 열기","wx_water":"수온","wx_none":"날씨 데이터 없음","wx_src":"출처"},"lt":{"wx_btn":"Orų prognozė","wx_hourly":"Prognozė pagal valandas","wx_open":"Atidaryti dieną","wx_water":"Vanduo","wx_none":"Nėra orų duomenų","wx_src":"Šaltinis"},"lv":{"wx_btn":"Laika prognoze","wx_hourly":"Stundu prognoze","wx_open":"Atvērt dienu","wx_water":"Ūdens","wx_none":"Nav laika datu","wx_src":"Avots"},"ms":{"wx_btn":"Ramalan cuaca","wx_hourly":"Ramalan setiap jam","wx_open":"Buka hari","wx_water":"Air","wx_none":"Tiada data cuaca","wx_src":"Sumber"},"nb":{"wx_btn":"Værvarsel","wx_hourly":"Timesvarsel","wx_open":"Åpne dagen","wx_water":"Vann","wx_none":"Ingen værdata","wx_src":"Kilde"},"nl":{"wx_btn":"Weersverwachting","wx_hourly":"Verwachting per uur","wx_open":"Dag openen","wx_water":"Water","wx_none":"Geen weergegevens","wx_src":"Bron"},"pa":{"wx_btn":"ਮੌਸਮ ਦੀ ਭਵਿੱਖਬਾਣੀ","wx_hourly":"ਘੰਟੇ ਅਨੁਸਾਰ ਭਵਿੱਖਬਾਣੀ","wx_open":"ਦਿਨ ਖੋਲ੍ਹੋ","wx_water":"ਪਾਣੀ","wx_none":"ਮੌਸਮ ਦਾ ਡਾਟਾ ਨਹੀਂ","wx_src":"ਸਰੋਤ"},"pl":{"wx_btn":"Prognoza pogody","wx_hourly":"Prognoza godzinowa","wx_open":"Otwórz dzień","wx_water":"Woda","wx_none":"Brak danych pogodowych","wx_src":"Źródło"},"pt":{"wx_btn":"Previsão do tempo","wx_hourly":"Previsão por hora","wx_open":"Abrir o dia","wx_water":"Água","wx_none":"Sem dados do tempo","wx_src":"Fonte"},"ro":{"wx_btn":"Prognoza meteo","wx_hourly":"Prognoză pe ore","wx_open":"Deschide ziua","wx_water":"Apă","wx_none":"Nu există date meteo","wx_src":"Sursa"},"ru":{"wx_btn":"Прогноз погоды","wx_hourly":"Почасовой прогноз","wx_open":"Открыть день","wx_water":"Вода","wx_none":"Нет данных о погоде","wx_src":"Данные"},"sk":{"wx_btn":"Predpoveď počasia","wx_hourly":"Hodinová predpoveď","wx_open":"Otvoriť deň","wx_water":"Voda","wx_none":"Žiadne údaje o počasí","wx_src":"Zdroj"},"sl":{"wx_btn":"Vremenska napoved","wx_hourly":"Urna napoved","wx_open":"Odpri dan","wx_water":"Voda","wx_none":"Ni vremenskih podatkov","wx_src":"Vir"},"sq":{"wx_btn":"Parashikimi i motit","wx_hourly":"Parashikimi sipas orëve","wx_open":"Hap ditën","wx_water":"Uji","wx_none":"Nuk ka të dhëna moti","wx_src":"Burimi"},"sr":{"wx_btn":"Временска прогноза","wx_hourly":"Часовна прогноза","wx_open":"Отвори дан","wx_water":"Вода","wx_none":"Нема података о времену","wx_src":"Извор"},"sv":{"wx_btn":"Väderprognos","wx_hourly":"Timprognos","wx_open":"Öppna dagen","wx_water":"Vatten","wx_none":"Inga väderdata","wx_src":"Källa"},"sw":{"wx_btn":"Utabiri wa hali ya hewa","wx_hourly":"Utabiri kwa saa","wx_open":"Fungua siku","wx_water":"Maji","wx_none":"Hakuna data ya hali ya hewa","wx_src":"Chanzo"},"th":{"wx_btn":"พยากรณ์อากาศ","wx_hourly":"พยากรณ์รายชั่วโมง","wx_open":"เปิดวัน","wx_water":"น้ำ","wx_none":"ไม่มีข้อมูลอากาศ","wx_src":"แหล่งข้อมูล"},"tl":{"wx_btn":"Pagtataya ng panahon","wx_hourly":"Oras-orasang pagtataya","wx_open":"Buksan ang araw","wx_water":"Tubig","wx_none":"Walang datos ng panahon","wx_src":"Pinagmulan"},"tr":{"wx_btn":"Hava durumu tahmini","wx_hourly":"Saatlik tahmin","wx_open":"Günü aç","wx_water":"Su","wx_none":"Hava durumu verisi yok","wx_src":"Kaynak"},"uk":{"wx_btn":"Прогноз погоди","wx_hourly":"Погодинний прогноз","wx_open":"Відкрити день","wx_water":"Вода","wx_none":"Немає даних про погоду","wx_src":"Джерело"},"ur":{"wx_btn":"موسم کی پیش گوئی","wx_hourly":"گھنٹہ وار پیش گوئی","wx_open":"دن کھولیں","wx_water":"پانی","wx_none":"موسم کا ڈیٹا نہیں","wx_src":"ماخذ"},"vi":{"wx_btn":"Dự báo thời tiết","wx_hourly":"Dự báo theo giờ","wx_open":"Mở ngày","wx_water":"Nước","wx_none":"Không có dữ liệu thời tiết","wx_src":"Nguồn"},"zh":{"wx_btn":"天气预报","wx_hourly":"逐小时预报","wx_open":"打开当天","wx_water":"水温","wx_none":"暂无天气数据","wx_src":"数据来源"}};
+Object.keys(WX_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WX_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -10782,7 +10804,7 @@ let calDate = (()=>{ const n = new Date(); return new Date(n.getFullYear(), n.ge
 const regionSel = document.getElementById('regionSel');
 REGIONS.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.textContent=r.name; regionSel.appendChild(o); });
 regionSel.value = prefs.__region || '';
-regionSel.onchange = ()=>{ prefs.__region = regionSel.value; savePrefs(); renderCalendar(); renderList(); renderSubtitle(); if(SECTIONS_READY) syncSections(['regional','super']); };
+regionSel.onchange = ()=>{ prefs.__region = regionSel.value; savePrefs(); if(typeof wxFetch === 'function') wxFetch(0); renderCalendar(); renderList(); renderSubtitle(); if(SECTIONS_READY) syncSections(['regional','super']); };
 
 // ---------- selector de ciudad (festivos locales de las 52 capitales) ----------
 const citySel = document.getElementById('citySel');
@@ -10791,7 +10813,7 @@ Object.keys(CITY_HOLIDAYS).sort((a,b)=>a.localeCompare(b,'es')).forEach(city=>{
 });
 citySel.value = prefs.__city || '';
 citySel.onchange = ()=>{
-  prefs.__city = citySel.value;
+  prefs.__city = citySel.value; if(typeof wxFetch === 'function') wxFetch(0);
   if(Array.isArray(prefs.__extraCities)){ prefs.__extraCities = prefs.__extraCities.filter(c=>c!==citySel.value); if(typeof extraSet!=='undefined'){ extraSet.delete(citySel.value); } }
   savePrefs();
   if(citySel.value && CITY_HOLIDAYS[citySel.value]){
@@ -10943,6 +10965,146 @@ const MONTHS_SHORT = DFB ? (DFB.ms||DFB.m).slice() : Array.from({length:12},(_,i
   return (p ? p.value : MONTHS[i]).replace(/\.$/,''); });
 // weekday initials, Monday first (5 Jan 2026 is a Monday)
 const DOWS = DFB ? Array.from({length:7},(_,i)=> (DFB.wn||DFB.wd)[(i+1)%7]) : Array.from({length:7},(_,i)=> new Intl.DateTimeFormat(LOCALE,{weekday:'narrow'}).format(new Date(2026,0,5+i)));
+// ================= WEATHER: MET Norway forecast (CC BY 4.0), OpenStreetMap geocoding, NOAA water temperature =================
+var WX_KEY = 'wxCache1', WX = {data:null, busy:false, t0:0};
+const WX_CAPITALS = {and:[37.3891,-5.9845], ara:[41.6488,-0.8891], ast:[43.3614,-5.8494], bal:[39.5696,2.6502], can:[28.4636,-16.2518], cnt:[43.4623,-3.81],
+  clm:[39.8628,-4.0273], cyl:[41.6523,-4.7245], cat:[41.3874,2.1686], ext:[38.9161,-6.3437], gal:[42.8782,-8.5448], mad:[40.4168,-3.7038], mur:[37.9922,-1.1307],
+  nav:[42.8125,-1.6458], pva:[42.8467,-2.6716], rio:[42.4627,-2.445], val:[39.4699,-0.3763], ceu:[35.8894,-5.3213], mel:[35.2923,-2.9381]};
+function wxOn(){ return prefs.__wxShow === true; }
+function wxLoadCache(){ try{ const c = JSON.parse(localStorage.getItem(WX_KEY) || 'null'); if(c && c.days) WX.data = c; }catch(e){} }
+function wxSaveCache(){ try{ localStorage.setItem(WX_KEY, JSON.stringify(WX.data)); }catch(e){} }
+wxLoadCache();
+// HTTP GET: the Android app does it natively (with an identifying User-Agent, as MET Norway asks); elsewhere a plain fetch
+var WX_PEND = {};
+window.onNativeHttp = function(tok, status, b64){
+  const p = WX_PEND[tok]; if(!p) return; delete WX_PEND[tok];
+  if(status >= 200 && status < 300){ try{ p.ok(decodeURIComponent(escape(atob(b64)))); }catch(e){ p.no(e); } } else p.no(new Error('http ' + status));
+};
+function wxGet(url){
+  return new Promise((ok, no)=>{
+    const B = window.AndroidBridge;
+    if(B && B.httpGet){
+      const tok = 'h' + Date.now() + Math.random().toString(36).slice(2, 6);
+      WX_PEND[tok] = {ok, no}; setTimeout(()=>{ if(WX_PEND[tok]){ delete WX_PEND[tok]; no(new Error('timeout')); } }, 30000);
+      B.httpGet(url, tok);
+    } else fetch(url).then(r=> r.ok ? r.text() : Promise.reject(new Error('http ' + r.status))).then(ok, no);
+  });
+}
+function wxPlaceKey(){ return (prefs.__city || '') + '|' + (prefs.__region || ''); }
+// coordinates of the city chosen in the settings (looked up once, then remembered); no city = the region capital; nothing = Madrid
+async function wxPlace(){
+  const city = prefs.__city || '', reg = prefs.__region || '';
+  if(!city){ const c = WX_CAPITALS[reg] || WX_CAPITALS.mad; return {lat:c[0], lon:c[1]}; }
+  prefs.__wxGeo = prefs.__wxGeo || {};
+  const key = city + '|' + reg; if(prefs.__wxGeo[key]) return prefs.__wxGeo[key];
+  const rn = (REGIONS.find(r=> r.id === reg) || {}).name || '';
+  const q = s=> 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=es&q=' + encodeURIComponent(s);
+  let a = JSON.parse(await wxGet(q(city + (rn ? ', ' + rn : '') + ', España')));
+  if(!a.length) a = JSON.parse(await wxGet(q(city + ', España')));
+  if(!a.length) throw new Error('geo');
+  const g = {lat: +(+a[0].lat).toFixed(4), lon: +(+a[0].lon).toFixed(4)};
+  prefs.__wxGeo[key] = g; savePrefs(); return g;
+}
+function wxParse(j){
+  const ts = (((j || {}).properties || {}).timeseries || []), pad = n=> String(n).padStart(2, '0'), byDay = {};
+  ts.forEach(e=>{
+    const dt = new Date(e.time), iso = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());      // the day on this device
+    const d = e.data || {}, det = (d.instant || {}).details || {}, n1 = d.next_1_hours, n6 = d.next_6_hours, nx = n1 || n6 || {};
+    (byDay[iso] = byDay[iso] || []).push({h: dt.getHours(), temp: det.air_temperature, wind: det.wind_speed,
+      sym: (nx.summary || {}).symbol_code || '', pr: (nx.details || {}).precipitation_amount, step: n1 ? 1 : 6});
+  });
+  const days = {};
+  Object.keys(byDay).forEach(iso=>{
+    const a = byDay[iso], tp = a.map(x=> x.temp).filter(v=> typeof v === 'number'), wd = a.map(x=> x.wind).filter(v=> typeof v === 'number');
+    if(!tp.length) return;
+    const noon = a.filter(x=> x.sym).sort((p, q)=> Math.abs(p.h - 12) - Math.abs(q.h - 12))[0];
+    days[iso] = {max: Math.max(...tp), min: Math.min(...tp), wind: wd.length ? wd.reduce((s, v)=> s + v, 0) / wd.length : null, sym: noon ? noon.sym : '', hours: a};
+  });
+  return days;
+}
+// sea / lake surface temperature of the nearest water within ~30 km (NOAA OISST, public domain); best effort
+async function wxWater(g){
+  const f = n=> n.toFixed(2), tries = [g.lon < 0 ? g.lon + 360 : g.lon, g.lon];
+  for(const lo of tries){
+    try{
+      const u = 'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon.csv?sst[(last)][(0.0)][(' + f(g.lat - 0.3) + '):1:(' + f(g.lat + 0.3) + ')][(' + f(lo - 0.3) + '):1:(' + f(lo + 0.3) + ')]';
+      const rows = (await wxGet(u)).trim().split('\n').slice(2).map(l=> l.split(',')).map(c=> ({la: +c[2], lo: +c[3], v: +c[4]})).filter(r=> isFinite(r.v) && r.v > -5 && r.v < 40);
+      if(!rows.length) continue;
+      rows.sort((a, b)=> Math.hypot(a.la - g.lat, a.lo - lo) - Math.hypot(b.la - g.lat, b.lo - lo));
+      return Math.round(rows[0].v);
+    }catch(e){}
+  }
+  return null;
+}
+// refresh when the data is older than maxAge ms (or the chosen place changed)
+async function wxFetch(maxAge){
+  if(WX.busy) return;
+  const pk = wxPlaceKey(), d = WX.data;
+  if(d && d.pk === pk && Date.now() - d.t < (maxAge == null ? 30 * 60000 : maxAge)) return;
+  WX.busy = true;
+  try{
+    const g = await wxPlace();
+    const days = wxParse(JSON.parse(await wxGet('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' + g.lat + '&lon=' + g.lon)));
+    const keep = d && d.pk === pk && d.water !== undefined && Date.now() - (d.wt || 0) < 6 * 3600000;
+    WX.data = {pk, t: Date.now(), days, water: keep ? d.water : undefined, wt: keep ? d.wt : 0};
+    wxSaveCache(); wxRepaint();
+    if(!keep){ const w = await wxWater(g); if(WX.data && WX.data.pk === pk){ WX.data.water = w; WX.data.wt = Date.now(); wxSaveCache(); wxRepaint(); } }
+  }catch(e){ /* offline or blocked: the cached forecast (if any) stays */ }
+  WX.busy = false;
+}
+function wxRepaint(){ try{ renderCalendar(); }catch(e){} }
+function wxDay(iso){ const d = WX.data; return d && d.pk === wxPlaceKey() && d.days[iso] ? d.days[iso] : null; }
+function wxIcon(sym){
+  const s = String(sym || '');
+  if(s.includes('thunder')) return '⛈️';
+  if(s.includes('snow') || s.includes('sleet')) return '🌨️';
+  if(s.includes('rain') || s.includes('drizzle')) return '🌧️';
+  if(s.startsWith('fog')) return '🌫️';
+  if(s.startsWith('partlycloudy')) return '⛅';
+  if(s.startsWith('cloudy')) return '☁️';
+  if(s.startsWith('clearsky') || s.startsWith('fair')) return '☀️';
+  return '☁️';
+}
+const wxT = v=> Math.round(v) + '°';
+function wxUnit(v, unit, digits){ try{ return new Intl.NumberFormat(LOCALE, {style:'unit', unit, unitDisplay:'short', maximumFractionDigits:digits}).format(v); }catch(e){ return Math.round(v) + (unit === 'millimeter' ? ' mm' : ' m/s'); } }
+const wxWind = v=> wxUnit(v, 'meter-per-second', 0);
+function wxCellHtml(iso){
+  const x = wxDay(iso); if(!x) return '';
+  return '<span class="wx-i">' + wxIcon(x.sym) + '</span><span class="wx-tx">' + wxT(x.max) + '</span><span class="wx-tn">' + wxT(x.min) + '</span>'
+    + (x.wind != null ? '<span class="wx-w">' + wxWind(x.wind) + '</span>' : '');
+}
+// one line under the date of a day: sky, day / night temperature, wind, water
+function wxLineHtml(iso){
+  const x = wxDay(iso); if(!x) return '';
+  const w = WX.data.water;
+  return '<p class="wx-line" title="' + esc(t('wx_btn')) + '">' + wxIcon(x.sym) + ' ' + wxT(x.max) + ' / ' + wxT(x.min) + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '')
+    + (typeof w === 'number' ? ' · 🌊 ' + wxT(w) : '') + '</p>';
+}
+function wxOpenDay(iso){
+  const x = wxDay(iso); if(!x){ openDaySheet(iso); return; }
+  const pad = n=> String(n).padStart(2, '0'), sheet = document.getElementById('sheet');
+  const rows = x.hours.map(r=> '<tr><td class="wx-h">' + (r.step === 6 ? pad(r.h) + '–' + pad((r.h + 6) % 24) : pad(r.h) + ':00') + '</td><td>' + wxIcon(r.sym) + '</td><td><b>'
+    + (typeof r.temp === 'number' ? wxT(r.temp) : '–') + '</b></td><td>' + (typeof r.pr === 'number' ? '💧 ' + wxUnit(r.pr, 'millimeter', 1) : '') + '</td><td>'
+    + (typeof r.wind === 'number' ? '💨 ' + wxWind(r.wind) : '') + '</td></tr>').join('');
+  const w = WX.data.water;
+  sheet.innerHTML = '<button class="close" onclick="closeSheet()">✕</button><h2>' + esc(ucFirst(fdate(new Date(iso + 'T00:00:00'), {weekday:'long', day:'numeric', month:'long', year:'numeric'}))) + '</h2>'
+    + '<p class="wx-line">' + wxIcon(x.sym) + ' ' + wxT(x.max) + ' / ' + wxT(x.min) + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '') + (typeof w === 'number' ? ' · 🌊 ' + esc(t('wx_water')) + ' ' + wxT(w) : '') + '</p>'
+    + '<h4>' + esc(t('wx_hourly')) + '</h4><table class="wx-tbl">' + rows + '</table>'
+    + '<button class="del-btn" id="wxOpenDay" style="border-color:var(--border);color:var(--ink);">' + esc(t('wx_open')) + '</button>'
+    + '<p class="wx-src">' + esc(t('wx_src')) + ': MET Norway (CC BY 4.0) · OpenStreetMap · NOAA</p>';
+  document.getElementById('wxOpenDay').onclick = ()=> openDaySheet(iso);
+  document.getElementById('overlay').classList.add('active'); sheet.scrollTop = 0;
+}
+(function wxInit(){
+  const cb = document.getElementById('wxShow'), btn = document.getElementById('wxBtn');
+  btn.textContent = '🌤️ ' + t('wx_btn'); cb.title = t('wx_btn'); cb.setAttribute('aria-label', t('wx_btn'));
+  const paint = ()=>{ cb.checked = wxOn(); btn.classList.toggle('on', wxOn()); };
+  const set = v=>{ prefs.__wxShow = v; savePrefs(); paint(); renderCalendar(); if(v) wxFetch(10 * 60000); };
+  cb.onchange = ()=> set(cb.checked); btn.onclick = ()=> set(!wxOn());
+  paint(); wxFetch();
+  setInterval(()=>{ if(!document.hidden) wxFetch(); }, 10 * 60000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) wxFetch(); });
+})();
 function renderCalendar(){
   const y = calDate.getFullYear(), m = calDate.getMonth();
   document.getElementById('monthLabel').textContent = monthYear(new Date(y,m,1));
@@ -10962,7 +11124,8 @@ function renderCalendar(){
     const bday = friendBirthdays.find(b=> b.month===(m+1) && b.day===d);
     const el = document.createElement('div');
     const closedRisk = isSunday || !!h;
-    el.className = 'day' + (h?' holiday':'') + (iso===todayISO?' today':'') + (closedRisk?' closed-risk':'');
+    const WXM = wxOn();
+    el.className = 'day' + (h?' holiday':'') + (iso===todayISO?' today':'') + (closedRisk?' closed-risk':'') + (WXM?' wx':'');
     if(h) el.style.background = tierColor(h.tier);
     let dots = '';
     if(bday) dots += '<span class="dot birthday" title="'+esc(t('bday_name',{name:bday.name}))+'"></span>';
@@ -10977,9 +11140,9 @@ function renderCalendar(){
       top.forEach((c, i)=>{ dots += dotAt(c, 'top', i + (hasDef ? 1 : 0)); });
     }
     { const iw = intlOnDay(iso); if(iw.length) dots += '<span class="dot intl" title="'+esc(iw.map(d=>intlText(d[0]).name).join(' · '))+'"></span>'; }
-    el.innerHTML = '<span class="num">'+d+'</span>' + dots + planStripsHtml(iso, dateObj.getDay(), d, daysInMonth);
+    el.innerHTML = '<span class="num">'+d+'</span>' + (WXM ? wxCellHtml(iso) : dots + planStripsHtml(iso, dateObj.getDay(), d, daysInMonth));
     el.dataset.iso = iso;
-    el.onclick = ()=>openDaySheet(iso);
+    el.onclick = ()=> WXM ? wxOpenDay(iso) : openDaySheet(iso);
     grid.appendChild(el);
   }
   const note = document.getElementById('calNote');
@@ -13141,7 +13304,7 @@ function openDaySheet(iso){
   let dateStr = fdate(d,{weekday:'long', day:'numeric', month:'long', year:'numeric'});
   dateStr = ucFirst(dateStr);
   let html = `<button class="close" onclick="closeSheet()">✕</button>
-    <h2>${dateStr}</h2>`;
+    <h2>${dateStr}</h2>${wxLineHtml(iso)}`;
 
   // shops notice: Mercadona closes on Sundays and on every holiday (national, regional, local)
   if(closed){
