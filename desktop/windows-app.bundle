@@ -950,7 +950,7 @@ async fn http_get(url: String) -> Result<Value, String> {
     }
     tauri::async_runtime::spawn_blocking(move || {
         let mut cmd = Command::new("curl.exe");
-        cmd.args(["-sS", "-L", "-m", "25", "-A", "CalendarioEspanol/1.0 (panaceaun@gmail.com)", "-w", "\n%{http_code}", &url]);
+        cmd.args(["-sS", "-g", "-L", "-m", "25", "-A", "CalendarioEspanol/1.0 (panaceaun@gmail.com)", "-w", "\n%{http_code}", &url]);
         hide_console(&mut cmd);
         let out = cmd.output().map_err(|e| e.to_string())?;
         let all = String::from_utf8_lossy(&out.stdout).to_string();
