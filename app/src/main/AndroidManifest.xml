@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- reminders at the exact minute (Android 12: granted by default; Android 13+: calendar apps) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- long melodies (up to 300 s) are played by a foreground service of type mediaPlayback -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
         android:allowBackup="true"
@@ -35,6 +39,8 @@
         </provider>
 
         <receiver android:name=".ReminderReceiver" android:exported="false" />
+
+        <service android:name=".SoundService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
 
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
