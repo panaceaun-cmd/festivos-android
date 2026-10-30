@@ -79,6 +79,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .day.wx .wx-w{left:3px; bottom:3px; font-size:.5rem; font-weight:600; color:var(--muted);}
 .day.holiday.wx .wx-tx,.day.holiday.wx .wx-tn,.day.holiday.wx .wx-w{color:inherit;}
 .wx-line{margin:2px 0 10px; font-size:.9rem; font-weight:600; display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px;}
+.wx-legend{margin:-2px 0 8px 34px; font-size:.72rem; color:var(--muted);}
 .wx-sun{font-weight:500; color:var(--muted); white-space:nowrap;}
 .wx-tbl{width:100%; border-collapse:collapse; font-size:.85rem; margin:10px 0;}
 .wx-tbl td{padding:6px 4px; border-bottom:1px solid var(--border); white-space:nowrap;}
@@ -588,6 +589,7 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
       <input type="checkbox" id="wxShow">
       <button type="button" id="wxBtn"></button>
     </div>
+    <p class="wx-legend" id="wxLegend" hidden></p>
     <div class="cal-tools">
     <button id="contactsBtn" style="display:none; padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;font-size:.8rem;" data-i18n="contacts_import"></button>
     <div class="vsw" id="viewSw">
@@ -1283,6 +1285,8 @@ const WX_I18N = {"ar":{"wx_btn":"توقعات الطقس","wx_hourly":"التو�
 Object.keys(WX_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WX_I18N[l]); });
 const WXF_I18N = {"ar":{"wx_full":"فتح توقعات الطقس لليوم كاملاً"},"az":{"wx_full":"Bütün gün üçün hava proqnozunu aç"},"bg":{"wx_full":"Отвори прогнозата за времето за целия ден"},"bn":{"wx_full":"পুরো দিনের আবহাওয়ার পূর্বাভাস খুলুন"},"ca":{"wx_full":"Obre la previsió del temps de tot el dia"},"cs":{"wx_full":"Otevřít předpověď počasí na celý den"},"da":{"wx_full":"Åbn vejrudsigten for hele dagen"},"de":{"wx_full":"Wettervorhersage für den ganzen Tag öffnen"},"el":{"wx_full":"Άνοιγμα πρόγνωσης καιρού για όλη την ημέρα"},"en":{"wx_full":"Open the weather forecast for the whole day"},"es":{"wx_full":"Abrir la previsión del tiempo de todo el día"},"et":{"wx_full":"Ava terve päeva ilmaennustus"},"eu":{"wx_full":"Ireki egun osoko eguraldi iragarpena"},"fa":{"wx_full":"باز کردن پیش‌بینی هوای کل روز"},"fi":{"wx_full":"Avaa koko päivän sääennuste"},"fr":{"wx_full":"Ouvrir les prévisions météo de toute la journée"},"gl":{"wx_full":"Abrir a previsión do tempo de todo o día"},"he":{"wx_full":"פתח את תחזית מזג האוויר לכל היום"},"hi":{"wx_full":"पूरे दिन का मौसम पूर्वानुमान खोलें"},"hr":{"wx_full":"Otvori vremensku prognozu za cijeli dan"},"hu":{"wx_full":"Egész napos időjárás-előrejelzés megnyitása"},"hy":{"wx_full":"Բացել եղանակի կանխատեսումն ամբողջ օրվա համար"},"id":{"wx_full":"Buka prakiraan cuaca sepanjang hari"},"it":{"wx_full":"Apri le previsioni meteo di tutto il giorno"},"ja":{"wx_full":"一日の天気予報を開く"},"ka":{"wx_full":"გახსენით ამინდის პროგნოზი მთელი დღისთვის"},"ko":{"wx_full":"하루 전체 날씨 예보 열기"},"lt":{"wx_full":"Atidaryti visos dienos orų prognozę"},"lv":{"wx_full":"Atvērt laika prognozi visai dienai"},"ms":{"wx_full":"Buka ramalan cuaca sepanjang hari"},"nb":{"wx_full":"Åpne værvarselet for hele dagen"},"nl":{"wx_full":"Weersverwachting voor de hele dag openen"},"pa":{"wx_full":"ਪੂਰੇ ਦਿਨ ਦੀ ਮੌਸਮ ਭਵਿੱਖਬਾਣੀ ਖੋਲ੍ਹੋ"},"pl":{"wx_full":"Otwórz prognozę pogody na cały dzień"},"pt":{"wx_full":"Abrir a previsão do tempo de todo o dia"},"ro":{"wx_full":"Deschide prognoza meteo pentru toată ziua"},"ru":{"wx_full":"Открыть прогноз погоды на весь день"},"sk":{"wx_full":"Otvoriť predpoveď počasia na celý deň"},"sl":{"wx_full":"Odpri vremensko napoved za ves dan"},"sq":{"wx_full":"Hap parashikimin e motit për gjithë ditën"},"sr":{"wx_full":"Отвори временску прогнозу за цео дан"},"sv":{"wx_full":"Öppna väderprognosen för hela dagen"},"sw":{"wx_full":"Fungua utabiri wa hali ya hewa wa siku nzima"},"th":{"wx_full":"เปิดพยากรณ์อากาศทั้งวัน"},"tl":{"wx_full":"Buksan ang pagtataya ng panahon para sa buong araw"},"tr":{"wx_full":"Tüm gün için hava durumu tahminini aç"},"uk":{"wx_full":"Відкрити прогноз погоди на весь день"},"ur":{"wx_full":"پورے دن کی موسم کی پیش گوئی کھولیں"},"vi":{"wx_full":"Mở dự báo thời tiết cả ngày"},"zh":{"wx_full":"打开全天天气预报"}};
 Object.keys(WXF_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WXF_I18N[l]); });
+const WXL_I18N = {"ar":{"wx_day":"النهار","wx_night":"الليل","wx_wind":"الرياح","wx_rise":"الشروق","wx_set":"الغروب"},"az":{"wx_day":"gündüz","wx_night":"gecə","wx_wind":"külək","wx_rise":"gün doğması","wx_set":"gün batması"},"bg":{"wx_day":"ден","wx_night":"нощ","wx_wind":"вятър","wx_rise":"изгрев","wx_set":"залез"},"bn":{"wx_day":"দিন","wx_night":"রাত","wx_wind":"বাতাস","wx_rise":"সূর্যোদয়","wx_set":"সূর্যাস্ত"},"ca":{"wx_day":"dia","wx_night":"nit","wx_wind":"vent","wx_rise":"sortida del sol","wx_set":"posta de sol"},"cs":{"wx_day":"den","wx_night":"noc","wx_wind":"vítr","wx_rise":"východ","wx_set":"západ"},"da":{"wx_day":"dag","wx_night":"nat","wx_wind":"vind","wx_rise":"solopgang","wx_set":"solnedgang"},"de":{"wx_day":"Tag","wx_night":"Nacht","wx_wind":"Wind","wx_rise":"Sonnenaufgang","wx_set":"Sonnenuntergang"},"el":{"wx_day":"ημέρα","wx_night":"νύχτα","wx_wind":"άνεμος","wx_rise":"ανατολή","wx_set":"δύση"},"en":{"wx_day":"day","wx_night":"night","wx_wind":"wind","wx_rise":"sunrise","wx_set":"sunset"},"es":{"wx_day":"día","wx_night":"noche","wx_wind":"viento","wx_rise":"salida del sol","wx_set":"puesta del sol"},"et":{"wx_day":"päev","wx_night":"öö","wx_wind":"tuul","wx_rise":"päikesetõus","wx_set":"päikeseloojang"},"eu":{"wx_day":"eguna","wx_night":"gaua","wx_wind":"haizea","wx_rise":"egunsentia","wx_set":"ilunabarra"},"fa":{"wx_day":"روز","wx_night":"شب","wx_wind":"باد","wx_rise":"طلوع","wx_set":"غروب"},"fi":{"wx_day":"päivä","wx_night":"yö","wx_wind":"tuuli","wx_rise":"auringonnousu","wx_set":"auringonlasku"},"fr":{"wx_day":"jour","wx_night":"nuit","wx_wind":"vent","wx_rise":"lever du soleil","wx_set":"coucher du soleil"},"gl":{"wx_day":"día","wx_night":"noite","wx_wind":"vento","wx_rise":"saída do sol","wx_set":"posta do sol"},"he":{"wx_day":"יום","wx_night":"לילה","wx_wind":"רוח","wx_rise":"זריחה","wx_set":"שקיעה"},"hi":{"wx_day":"दिन","wx_night":"रात","wx_wind":"हवा","wx_rise":"सूर्योदय","wx_set":"सूर्यास्त"},"hr":{"wx_day":"dan","wx_night":"noć","wx_wind":"vjetar","wx_rise":"izlazak sunca","wx_set":"zalazak sunca"},"hu":{"wx_day":"nappal","wx_night":"éjszaka","wx_wind":"szél","wx_rise":"napkelte","wx_set":"napnyugta"},"hy":{"wx_day":"ցերեկ","wx_night":"գիշեր","wx_wind":"քամի","wx_rise":"արևածագ","wx_set":"մայրամուտ"},"id":{"wx_day":"siang","wx_night":"malam","wx_wind":"angin","wx_rise":"matahari terbit","wx_set":"matahari terbenam"},"it":{"wx_day":"giorno","wx_night":"notte","wx_wind":"vento","wx_rise":"alba","wx_set":"tramonto"},"ja":{"wx_day":"昼","wx_night":"夜","wx_wind":"風","wx_rise":"日の出","wx_set":"日の入り"},"ka":{"wx_day":"დღე","wx_night":"ღამე","wx_wind":"ქარი","wx_rise":"მზის ამოსვლა","wx_set":"მზის ჩასვლა"},"ko":{"wx_day":"낮","wx_night":"밤","wx_wind":"바람","wx_rise":"일출","wx_set":"일몰"},"lt":{"wx_day":"diena","wx_night":"naktis","wx_wind":"vėjas","wx_rise":"saulėtekis","wx_set":"saulėlydis"},"lv":{"wx_day":"diena","wx_night":"nakts","wx_wind":"vējš","wx_rise":"saullēkts","wx_set":"saulriets"},"ms":{"wx_day":"siang","wx_night":"malam","wx_wind":"angin","wx_rise":"matahari terbit","wx_set":"matahari terbenam"},"nb":{"wx_day":"dag","wx_night":"natt","wx_wind":"vind","wx_rise":"soloppgang","wx_set":"solnedgang"},"nl":{"wx_day":"dag","wx_night":"nacht","wx_wind":"wind","wx_rise":"zonsopgang","wx_set":"zonsondergang"},"pa":{"wx_day":"ਦਿਨ","wx_night":"ਰਾਤ","wx_wind":"ਹਵਾ","wx_rise":"ਸੂਰਜ ਚੜ੍ਹਨਾ","wx_set":"ਸੂਰਜ ਡੁੱਬਣਾ"},"pl":{"wx_day":"dzień","wx_night":"noc","wx_wind":"wiatr","wx_rise":"wschód słońca","wx_set":"zachód słońca"},"pt":{"wx_day":"dia","wx_night":"noite","wx_wind":"vento","wx_rise":"nascer do sol","wx_set":"pôr do sol"},"ro":{"wx_day":"zi","wx_night":"noapte","wx_wind":"vânt","wx_rise":"răsărit","wx_set":"apus"},"ru":{"wx_day":"день","wx_night":"ночь","wx_wind":"ветер","wx_rise":"восход","wx_set":"закат"},"sk":{"wx_day":"deň","wx_night":"noc","wx_wind":"vietor","wx_rise":"východ slnka","wx_set":"západ slnka"},"sl":{"wx_day":"dan","wx_night":"noč","wx_wind":"veter","wx_rise":"sončni vzhod","wx_set":"sončni zahod"},"sq":{"wx_day":"dita","wx_night":"nata","wx_wind":"era","wx_rise":"lindja e diellit","wx_set":"perëndimi i diellit"},"sr":{"wx_day":"дан","wx_night":"ноћ","wx_wind":"ветар","wx_rise":"излазак сунца","wx_set":"залазак сунца"},"sv":{"wx_day":"dag","wx_night":"natt","wx_wind":"vind","wx_rise":"soluppgång","wx_set":"solnedgång"},"sw":{"wx_day":"mchana","wx_night":"usiku","wx_wind":"upepo","wx_rise":"macheo","wx_set":"machweo"},"th":{"wx_day":"กลางวัน","wx_night":"กลางคืน","wx_wind":"ลม","wx_rise":"พระอาทิตย์ขึ้น","wx_set":"พระอาทิตย์ตก"},"tl":{"wx_day":"araw","wx_night":"gabi","wx_wind":"hangin","wx_rise":"pagsikat ng araw","wx_set":"paglubog ng araw"},"tr":{"wx_day":"gündüz","wx_night":"gece","wx_wind":"rüzgâr","wx_rise":"gün doğumu","wx_set":"gün batımı"},"uk":{"wx_day":"день","wx_night":"ніч","wx_wind":"вітер","wx_rise":"схід сонця","wx_set":"захід сонця"},"ur":{"wx_day":"دن","wx_night":"رات","wx_wind":"ہوا","wx_rise":"طلوع","wx_set":"غروب"},"vi":{"wx_day":"ngày","wx_night":"đêm","wx_wind":"gió","wx_rise":"bình minh","wx_set":"hoàng hôn"},"zh":{"wx_day":"白天","wx_night":"夜间","wx_wind":"风","wx_rise":"日出","wx_set":"日落"}};
+Object.keys(WXL_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WXL_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -11049,13 +11053,14 @@ async function wxWater(g){
   // NOAA OISST (several public ERDDAP copies; longitude -180..180 or 0..360), the first that answers wins
   const urls = [
     ['coastwatch', 'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180' + sst + box(s[1])],
+    ['mur', 'https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.csv?analysed_sst%5B(last)%5D%5B(' + f(s[0] - 0.3) + '):4:(' + f(s[0] + 0.3) + ')%5D%5B(' + f(s[1] - 0.3) + '):4:(' + f(s[1] + 0.3) + ')%5D'],
     ['ncei', 'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon' + sst + box(s[1] < 0 ? s[1] + 360 : s[1])],
     ['ncei180', 'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon' + sst + box(s[1])],
   ];
   for(const [name, u] of urls){
     try{
       const txt = await wxGet(u);
-      const rows = txt.trim().split('\n').slice(2).map(l=> l.split(',')).map(c=> ({la: +c[2], lo: +c[3], v: +c[4]})).filter(r=> isFinite(r.v) && r.v > -5 && r.v < 40);
+      const rows = txt.trim().split('\n').slice(2).map(l=> l.split(',')).map(c=> ({la: +c[c.length - 3], lo: +c[c.length - 2], v: +c[c.length - 1]})).filter(r=> isFinite(r.v) && r.v > -5 && r.v < 40);
       if(rows.length){ rows.sort((p, q)=> Math.hypot(p.la - s[0], p.lo - s[1]) - Math.hypot(q.la - s[0], q.lo - s[1])); return Math.round(rows[0].v); }
       WX_DBG.push(name + ': no sea cells');
     }catch(e){ WX_DBG.push(name + ': ' + (e && e.message || e)); }
@@ -11117,7 +11122,14 @@ function wxSun(iso){
 function wxSunHtml(iso){
   const s = wxSun(iso); if(!s) return '';
   let f; try{ f = new Intl.DateTimeFormat(LOCALE, {hour:'2-digit', minute:'2-digit'}); }catch(e){ f = {format: d=> d.toTimeString().slice(0, 5)}; }
-  return '<span class="wx-sun">🌅 ' + f.format(s.rise) + ' · 🌇 ' + f.format(s.set) + '</span>';
+  return '<span class="wx-sun">🌅 ' + esc(t('wx_rise')) + ' ' + f.format(s.rise) + ' · 🌇 ' + esc(t('wx_set')) + ' ' + f.format(s.set) + '</span>';
+}
+// "icon day 21° / night 17° · wind 4 m/s · water 19°": every number says what it is
+function wxMainText(x, color){
+  const w = WX.data && WX.data.water, lo = k=> esc(t(k));
+  const tx = color ? '<b style="color:#d84315">' + wxT(x.max) + '</b>' : wxT(x.max), tn = color ? '<b style="color:#1565c0">' + wxT(x.min) + '</b>' : wxT(x.min);
+  return wxIcon(x.sym) + ' ' + lo('wx_day') + ' ' + tx + ' / ' + lo('wx_night') + ' ' + tn + (x.wind != null ? ' · 💨 ' + lo('wx_wind') + ' ' + wxWind(x.wind) : '')
+    + (typeof w === 'number' ? ' · 🌊 ' + esc(t('wx_water').toLocaleLowerCase(LOCALE)) + ' ' + wxT(w) : '');
 }
 function wxUnit(v, unit, digits){ try{ return new Intl.NumberFormat(LOCALE, {style:'unit', unit, unitDisplay:'short', maximumFractionDigits:digits}).format(v); }catch(e){ return Math.round(v) + (unit === 'millimeter' ? ' mm' : ' m/s'); } }
 const wxWind = v=> wxUnit(v, 'meter-per-second', 0);
@@ -11129,15 +11141,11 @@ function wxCellHtml(iso){
 // one line under the date of a day: sky, day / night temperature, wind, water
 function wxLineHtml(iso){
   const x = wxDay(iso); if(!x) return '';
-  const w = WX.data.water;
-  return '<p class="wx-line" title="' + esc(t('wx_btn')) + '"><span>' + wxIcon(x.sym) + ' ' + wxT(x.max) + ' / ' + wxT(x.min) + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '')
-    + (typeof w === 'number' ? ' · 🌊 ' + wxT(w) : '') + '</span>' + wxSunHtml(iso) + '</p><button type="button" class="del-btn wx-full" data-wxiso="' + iso + '" style="border-color:var(--border);color:var(--ink);">🌤️ ' + esc(t('wx_full')) + '</button>';
+  return '<p class="wx-line" title="' + esc(t('wx_btn')) + '"><span>' + wxMainText(x) + '</span>' + wxSunHtml(iso) + '</p><button type="button" class="del-btn wx-full" data-wxiso="' + iso + '" style="border-color:var(--border);color:var(--ink);">🌤️ ' + esc(t('wx_full')) + '</button>';
 }
 function wxRowHtml(iso){
   const x = wxDay(iso); if(!x) return '';
-  const w = WX.data.water;
-  return '<span class="li wxr">' + wxIcon(x.sym) + ' <b style="color:#d84315">' + wxT(x.max) + '</b> / <b style="color:#1565c0">' + wxT(x.min) + '</b>' + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '')
-    + (typeof w === 'number' ? ' · 🌊 ' + wxT(w) : '') + '</span>';
+  return '<span class="li wxr">' + wxMainText(x, true) + '</span>';
 }
 // day planner: the hourly weather as a strip above the hours
 function wxStripPaint(){
@@ -11163,7 +11171,7 @@ function wxOpenDay(iso){
     + (typeof r.wind === 'number' ? '💨 ' + wxWind(r.wind) : '') + '</td></tr>').join('');
   const w = WX.data.water;
   sheet.innerHTML = '<button class="close" onclick="closeSheet()">✕</button><h2>' + esc(ucFirst(fdate(new Date(iso + 'T00:00:00'), {weekday:'long', day:'numeric', month:'long', year:'numeric'}))) + '</h2>'
-    + '<p class="wx-line"><span>' + wxIcon(x.sym) + ' ' + wxT(x.max) + ' / ' + wxT(x.min) + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '') + (typeof w === 'number' ? ' · 🌊 ' + esc(t('wx_water')) + ' ' + wxT(w) : '') + '</span>' + wxSunHtml(iso) + '</p>'
+    + '<p class="wx-line"><span>' + wxMainText(x) + '</span>' + wxSunHtml(iso) + '</p>'
     + '<h4>' + esc(t('wx_hourly')) + '</h4><table class="wx-tbl">' + rows + '</table>'
     + '<button class="del-btn" id="wxOpenDay" style="border-color:var(--border);color:var(--ink);">' + esc(t('wx_open')) + '</button>'
     + '<p class="wx-src">' + esc(t('wx_src')) + ': MET Norway (CC BY 4.0) · OpenStreetMap · NOAA</p>'
@@ -11174,7 +11182,11 @@ function wxOpenDay(iso){
 (function wxInit(){
   const cb = document.getElementById('wxShow'), btn = document.getElementById('wxBtn');
   btn.textContent = '🌤️ ' + t('wx_btn'); cb.title = t('wx_btn'); cb.setAttribute('aria-label', t('wx_btn'));
-  const paint = ()=>{ cb.checked = wxOn(); btn.classList.toggle('on', wxOn()); };
+  const lg = document.getElementById('wxLegend');
+  const paint = ()=>{
+    cb.checked = wxOn(); btn.classList.toggle('on', wxOn());
+    lg.hidden = !wxOn(); lg.textContent = '↗ ' + t('wx_day') + ' · ↘ ' + t('wx_night') + ' · ↙ 💨 ' + t('wx_wind');
+  };
   const set = v=>{ prefs.__wxShow = v; savePrefs(); paint(); renderCalendar(); if(v) wxFetch(10 * 60000); };
   cb.onchange = ()=> set(cb.checked); btn.onclick = ()=> set(!wxOn());
   paint(); wxFetch();
