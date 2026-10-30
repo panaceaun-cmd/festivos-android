@@ -78,7 +78,8 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .day.wx .wx-tn{right:3px; bottom:3px; color:#1565c0;}
 .day.wx .wx-w{left:3px; bottom:3px; font-size:.5rem; font-weight:600; color:var(--muted);}
 .day.holiday.wx .wx-tx,.day.holiday.wx .wx-tn,.day.holiday.wx .wx-w{color:inherit;}
-.wx-line{margin:2px 0 10px; font-size:.9rem; font-weight:600;}
+.wx-line{margin:2px 0 10px; font-size:.9rem; font-weight:600; display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px;}
+.wx-sun{font-weight:500; color:var(--muted); white-space:nowrap;}
 .wx-tbl{width:100%; border-collapse:collapse; font-size:.85rem; margin:10px 0;}
 .wx-tbl td{padding:6px 4px; border-bottom:1px solid var(--border); white-space:nowrap;}
 .wx-tbl .wx-h{color:var(--muted); font-variant-numeric:tabular-nums;}
@@ -11071,7 +11072,7 @@ async function wxFetch(maxAge){
     const g = await wxPlace();
     const days = wxParse(JSON.parse(await wxGet('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' + g.lat + '&lon=' + g.lon)));
     const keep = d && d.pk === pk && typeof d.water === 'number' && Date.now() - (d.wt || 0) < 6 * 3600000;
-    WX.data = {pk, t: Date.now(), days, water: keep ? d.water : undefined, wt: keep ? d.wt : 0};
+    WX.data = {pk, g, t: Date.now(), days, water: keep ? d.water : undefined, wt: keep ? d.wt : 0};
     wxSaveCache(); wxRepaint();
     if(!keep){ const w = await wxWater(g); if(WX.data && WX.data.pk === pk){ WX.data.water = w; WX.data.wt = Date.now(); wxSaveCache(); wxRepaint(); } }
   }catch(e){ /* offline or blocked: the cached forecast (if any) stays */ }
@@ -11080,7 +11081,9 @@ async function wxFetch(maxAge){
 function wxRepaint(){ try{ renderCalendar(); }catch(e){} }
 function wxDay(iso){ const d = WX.data; return d && d.pk === wxPlaceKey() && d.days[iso] ? d.days[iso] : null; }
 function wxIcon(sym){
-  const s = String(sym || '');
+  const s = String(sym || ''), night = s.includes('_night');           // MET symbol codes end in _day / _night / _polartwilight
+  if(night && (s.startsWith('clearsky') || s.startsWith('fair'))) return '🌙';
+  if(night && s.startsWith('partlycloudy')) return '☁️';
   if(s.includes('thunder')) return '⛈️';
   if(s.includes('snow') || s.includes('sleet')) return '🌨️';
   if(s.includes('rain') || s.includes('drizzle')) return '🌧️';
@@ -11091,6 +11094,26 @@ function wxIcon(sym){
   return '☁️';
 }
 const wxT = v=> Math.round(v) + '°';
+// sunrise / sunset of a day at the forecast place (NOAA solar position equations; accurate to about a minute); null in polar day / night
+function wxGeoNow(){ const d = WX.data; if(d && d.g) return d.g; const k = (prefs.__city || '') + '|' + (prefs.__region || ''); return (prefs.__wxGeo || {})[k] || null; }
+function wxSun(iso){
+  const g = wxGeoNow(); if(!g) return null;
+  const rad = Math.PI / 180, a = iso.split('-'), jd = Date.UTC(+a[0], +a[1] - 1, +a[2], 12) / 864e5 + 2440587.5;
+  const n = jd - 2451545.0 + 0.0008, js = n + g.lon / 360, M = ((357.5291 + 0.98560028 * js) % 360 + 360) % 360;
+  const C = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
+  const lam = (((M + C + 180 + 102.9372) % 360) + 360) % 360;
+  const jt = 2451545.0 + js + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * lam * rad);
+  const dec = Math.asin(Math.sin(lam * rad) * Math.sin(23.4397 * rad));
+  const c = (Math.sin(-0.833 * rad) - Math.sin(g.lat * rad) * Math.sin(dec)) / (Math.cos(g.lat * rad) * Math.cos(dec));
+  if(c < -1 || c > 1) return null;
+  const w = Math.acos(c) / rad / 360, D = j=> new Date((j - 2440587.5) * 864e5);
+  return {rise: D(jt - w), set: D(jt + w)};
+}
+function wxSunHtml(iso){
+  const s = wxSun(iso); if(!s) return '';
+  let f; try{ f = new Intl.DateTimeFormat(LOCALE, {hour:'2-digit', minute:'2-digit'}); }catch(e){ f = {format: d=> d.toTimeString().slice(0, 5)}; }
+  return '<span class="wx-sun">🌅 ' + f.format(s.rise) + ' · 🌇 ' + f.format(s.set) + '</span>';
+}
 function wxUnit(v, unit, digits){ try{ return new Intl.NumberFormat(LOCALE, {style:'unit', unit, unitDisplay:'short', maximumFractionDigits:digits}).format(v); }catch(e){ return Math.round(v) + (unit === 'millimeter' ? ' mm' : ' m/s'); } }
 const wxWind = v=> wxUnit(v, 'meter-per-second', 0);
 function wxCellHtml(iso){
@@ -11102,8 +11125,8 @@ function wxCellHtml(iso){
 function wxLineHtml(iso){
   const x = wxDay(iso); if(!x) return '';
   const w = WX.data.water;
-  return '<p class="wx-line" title="' + esc(t('wx_btn')) + '">' + wxIcon(x.sym) + ' ' + wxT(x.max) + ' / ' + wxT(x.min) + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '')
-    + (typeof w === 'number' ? ' · 🌊 ' + wxT(w) : '') + '</p><button type="button" class="del-btn wx-full" data-wxiso="' + iso + '" style="border-color:var(--border);color:var(--ink);">🌤️ ' + esc(t('wx_full')) + '</button>';
+  return '<p class="wx-line" title="' + esc(t('wx_btn')) + '"><span>' + wxIcon(x.sym) + ' ' + wxT(x.max) + ' / ' + wxT(x.min) + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '')
+    + (typeof w === 'number' ? ' · 🌊 ' + wxT(w) : '') + '</span>' + wxSunHtml(iso) + '</p><button type="button" class="del-btn wx-full" data-wxiso="' + iso + '" style="border-color:var(--border);color:var(--ink);">🌤️ ' + esc(t('wx_full')) + '</button>';
 }
 function wxRowHtml(iso){
   const x = wxDay(iso); if(!x) return '';
@@ -11117,7 +11140,7 @@ function wxStripPaint(){
   const x = wxOn() ? wxDay(plDate) : null;
   if(!x){ el.hidden = true; el.innerHTML = ''; return; }
   const pad = n=> String(n).padStart(2, '0');
-  el.innerHTML = '<div class="wx-sum">' + wxRowHtml(plDate) + '</div><div class="wx-hrs">' + x.hours.filter(r=> r.step === 1).map(r=>
+  el.innerHTML = '<div class="wx-sum wx-line" style="margin:0">' + '<span>' + wxRowHtml(plDate) + '</span>' + wxSunHtml(plDate) + '</div><div class="wx-hrs">' + x.hours.filter(r=> r.step === 1).map(r=>
     '<span><i>' + pad(r.h) + '</i>' + wxIcon(r.sym) + '<b>' + (typeof r.temp === 'number' ? wxT(r.temp) : '–') + '</b></span>').join('') + '</div>';
   el.hidden = false; el.onclick = ()=> wxOpenDay(plDate);
 }
@@ -11131,7 +11154,7 @@ function wxOpenDay(iso){
     + (typeof r.wind === 'number' ? '💨 ' + wxWind(r.wind) : '') + '</td></tr>').join('');
   const w = WX.data.water;
   sheet.innerHTML = '<button class="close" onclick="closeSheet()">✕</button><h2>' + esc(ucFirst(fdate(new Date(iso + 'T00:00:00'), {weekday:'long', day:'numeric', month:'long', year:'numeric'}))) + '</h2>'
-    + '<p class="wx-line">' + wxIcon(x.sym) + ' ' + wxT(x.max) + ' / ' + wxT(x.min) + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '') + (typeof w === 'number' ? ' · 🌊 ' + esc(t('wx_water')) + ' ' + wxT(w) : '') + '</p>'
+    + '<p class="wx-line"><span>' + wxIcon(x.sym) + ' ' + wxT(x.max) + ' / ' + wxT(x.min) + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '') + (typeof w === 'number' ? ' · 🌊 ' + esc(t('wx_water')) + ' ' + wxT(w) : '') + '</span>' + wxSunHtml(iso) + '</p>'
     + '<h4>' + esc(t('wx_hourly')) + '</h4><table class="wx-tbl">' + rows + '</table>'
     + '<button class="del-btn" id="wxOpenDay" style="border-color:var(--border);color:var(--ink);">' + esc(t('wx_open')) + '</button>'
     + '<p class="wx-src">' + esc(t('wx_src')) + ': MET Norway (CC BY 4.0) · OpenStreetMap · NOAA</p>';
