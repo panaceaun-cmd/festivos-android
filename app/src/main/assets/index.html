@@ -11041,25 +11041,30 @@ function wxSeaPoint(g){
   const rad = Math.PI / 180, km = (p, q)=> 6371 * Math.acos(Math.min(1, Math.sin(p[0]*rad) * Math.sin(q[0]*rad) + Math.cos(p[0]*rad) * Math.cos(q[0]*rad) * Math.cos((p[1] - q[1]) * rad)));
   return WX_SEA.slice().sort((p, q)=> km([g.lat, g.lon], p) - km([g.lat, g.lon], q))[0];
 }
+var WX_DBG = [];
 async function wxWater(g){
-  const s = wxSeaPoint(g), f = n=> n.toFixed(2);
-  const box = (lo)=> '[(' + f(s[0] - 0.3) + '):1:(' + f(s[0] + 0.3) + ')][(' + f(lo - 0.3) + '):1:(' + f(lo + 0.3) + ')]';
+  const s = wxSeaPoint(g), f = n=> n.toFixed(2); WX_DBG = [];
+  const box = (lo)=> '%5B(' + f(s[0] - 0.3) + '):1:(' + f(s[0] + 0.3) + ')%5D%5B(' + f(lo - 0.3) + '):1:(' + f(lo + 0.3) + ')%5D';   // [ ] percent-encoded: valid in every URL parser
+  const sst = '.csv?sst%5B(last)%5D%5B(0.0)%5D';
   // NOAA OISST (several public ERDDAP copies; longitude -180..180 or 0..360), the first that answers wins
   const urls = [
-    'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?sst[(last)][(0.0)]' + box(s[1]),
-    'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon.csv?sst[(last)][(0.0)]' + box(s[1] < 0 ? s[1] + 360 : s[1]),
-    'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon.csv?sst[(last)][(0.0)]' + box(s[1]),
+    ['coastwatch', 'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180' + sst + box(s[1])],
+    ['ncei', 'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon' + sst + box(s[1] < 0 ? s[1] + 360 : s[1])],
+    ['ncei180', 'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon' + sst + box(s[1])],
   ];
-  for(const u of urls){
+  for(const [name, u] of urls){
     try{
-      const rows = (await wxGet(u)).trim().split('\n').slice(2).map(l=> l.split(',')).map(c=> ({la: +c[2], lo: +c[3], v: +c[4]})).filter(r=> isFinite(r.v) && r.v > -5 && r.v < 40);
+      const txt = await wxGet(u);
+      const rows = txt.trim().split('\n').slice(2).map(l=> l.split(',')).map(c=> ({la: +c[2], lo: +c[3], v: +c[4]})).filter(r=> isFinite(r.v) && r.v > -5 && r.v < 40);
       if(rows.length){ rows.sort((p, q)=> Math.hypot(p.la - s[0], p.lo - s[1]) - Math.hypot(q.la - s[0], q.lo - s[1])); return Math.round(rows[0].v); }
-    }catch(e){}
+      WX_DBG.push(name + ': no sea cells');
+    }catch(e){ WX_DBG.push(name + ': ' + (e && e.message || e)); }
   }
   try{
     const j = JSON.parse(await wxGet('https://api.met.no/weatherapi/oceanforecast/2.0/complete?lat=' + s[0] + '&lon=' + s[1]));
     const v = (((j.properties.timeseries[0] || {}).data || {}).instant || {}).details; if(v && typeof v.sea_water_temperature === 'number') return Math.round(v.sea_water_temperature);
-  }catch(e){}
+    WX_DBG.push('met-ocean: no value');
+  }catch(e){ WX_DBG.push('met-ocean: ' + (e && e.message || e)); }
   return null;
 }
 // refresh when the data is older than maxAge ms (or the chosen place changed)
@@ -11144,7 +11149,11 @@ function wxStripPaint(){
     '<span><i>' + pad(r.h) + '</i>' + wxIcon(r.sym) + '<b>' + (typeof r.temp === 'number' ? wxT(r.temp) : '–') + '</b></span>').join('') + '</div>';
   el.hidden = false; el.onclick = ()=> wxOpenDay(plDate);
 }
-document.getElementById('plLabel').addEventListener('click', ()=>{ if(wxOn() && wxDay(plDate)) wxOpenDay(plDate); });
+document.getElementById('dayView').addEventListener('click', e=>{
+  if(!wxOn() || !wxDay(plDate) || planDraw) return;
+  if(!e.target.closest('#plGrid, #plWx, #plAllday, #plLabel, .pl-scroll')) return;
+  e.stopPropagation(); e.preventDefault(); wxOpenDay(plDate);
+}, true);
 document.getElementById('sheet').addEventListener('click', e=>{ const b = e.target.closest('[data-wxiso]'); if(b) wxOpenDay(b.dataset.wxiso); });
 function wxOpenDay(iso){
   const x = wxDay(iso); if(!x){ openDaySheet(iso); return; }
@@ -11157,7 +11166,8 @@ function wxOpenDay(iso){
     + '<p class="wx-line"><span>' + wxIcon(x.sym) + ' ' + wxT(x.max) + ' / ' + wxT(x.min) + (x.wind != null ? ' · 💨 ' + wxWind(x.wind) : '') + (typeof w === 'number' ? ' · 🌊 ' + esc(t('wx_water')) + ' ' + wxT(w) : '') + '</span>' + wxSunHtml(iso) + '</p>'
     + '<h4>' + esc(t('wx_hourly')) + '</h4><table class="wx-tbl">' + rows + '</table>'
     + '<button class="del-btn" id="wxOpenDay" style="border-color:var(--border);color:var(--ink);">' + esc(t('wx_open')) + '</button>'
-    + '<p class="wx-src">' + esc(t('wx_src')) + ': MET Norway (CC BY 4.0) · OpenStreetMap · NOAA</p>';
+    + '<p class="wx-src">' + esc(t('wx_src')) + ': MET Norway (CC BY 4.0) · OpenStreetMap · NOAA</p>'
+    + (typeof w === 'number' ? '' : '<p class="wx-src">🌊 ' + esc(t('wx_water')) + ': – (' + esc(WX_DBG.join('; ') || 'pending') + ')</p>');
   document.getElementById('wxOpenDay').onclick = ()=> openDaySheet(iso);
   document.getElementById('overlay').classList.add('active'); sheet.scrollTop = 0;
 }
