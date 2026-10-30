@@ -433,6 +433,26 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun shareSyncFile(name: String, content: String) { activity.runOnUiThread { activity.shareSyncFile(name, content) } }
 
+        /** GET for the weather forecast: done natively so the request carries an identifying User-Agent (MET Norway asks for it). */
+        @JavascriptInterface
+        fun httpGet(url: String, token: String) {
+            if (!url.startsWith("https://api.met.no/") && !url.startsWith("https://nominatim.openstreetmap.org/") && !url.startsWith("https://www.ncei.noaa.gov/")) return
+            Thread {
+                var status = 0
+                var b64 = ""
+                try {
+                    val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 15000; c.readTimeout = 25000
+                    c.setRequestProperty("User-Agent", "CalendarioEspanol/1.0 (panaceaun@gmail.com)")
+                    status = c.responseCode
+                    val bytes = (if (status in 200..299) c.inputStream else c.errorStream)?.readBytes() ?: ByteArray(0)
+                    if (bytes.size < 3_000_000) b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                } catch (e: Exception) { status = 0 }
+                val js = "if(window.onNativeHttp) window.onNativeHttp(${org.json.JSONObject.quote(token)}, $status, ${org.json.JSONObject.quote(b64)})"
+                activity.runOnUiThread { activity.webView.evaluateJavascript(js, null) }
+            }.start()
+        }
+
         @JavascriptInterface
         fun previewSound() { activity.runOnUiThread { ReminderSound.preview(activity) } }
 
