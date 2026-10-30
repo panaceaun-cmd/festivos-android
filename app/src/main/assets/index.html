@@ -11042,11 +11042,17 @@ function wxSeaPoint(g){
 }
 async function wxWater(g){
   const s = wxSeaPoint(g), f = n=> n.toFixed(2);
-  for(const lo of [s[1] < 0 ? s[1] + 360 : s[1], s[1]]){
+  const box = (lo)=> '[(' + f(s[0] - 0.3) + '):1:(' + f(s[0] + 0.3) + ')][(' + f(lo - 0.3) + '):1:(' + f(lo + 0.3) + ')]';
+  // NOAA OISST (several public ERDDAP copies; longitude -180..180 or 0..360), the first that answers wins
+  const urls = [
+    'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg_LonPM180.csv?sst[(last)][(0.0)]' + box(s[1]),
+    'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon.csv?sst[(last)][(0.0)]' + box(s[1] < 0 ? s[1] + 360 : s[1]),
+    'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon.csv?sst[(last)][(0.0)]' + box(s[1]),
+  ];
+  for(const u of urls){
     try{
-      const u = 'https://www.ncei.noaa.gov/erddap/griddap/ncdc_oisst_v2_avhrr_prelim_by_time_zlev_lat_lon.csv?sst[(last)][(0.0)][(' + f(s[0] - 0.3) + '):1:(' + f(s[0] + 0.3) + ')][(' + f(lo - 0.3) + '):1:(' + f(lo + 0.3) + ')]';
       const rows = (await wxGet(u)).trim().split('\n').slice(2).map(l=> l.split(',')).map(c=> ({la: +c[2], lo: +c[3], v: +c[4]})).filter(r=> isFinite(r.v) && r.v > -5 && r.v < 40);
-      if(rows.length){ rows.sort((p, q)=> Math.hypot(p.la - s[0], p.lo - lo) - Math.hypot(q.la - s[0], q.lo - lo)); return Math.round(rows[0].v); }
+      if(rows.length){ rows.sort((p, q)=> Math.hypot(p.la - s[0], p.lo - s[1]) - Math.hypot(q.la - s[0], q.lo - s[1])); return Math.round(rows[0].v); }
     }catch(e){}
   }
   try{
@@ -11064,7 +11070,7 @@ async function wxFetch(maxAge){
   try{
     const g = await wxPlace();
     const days = wxParse(JSON.parse(await wxGet('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' + g.lat + '&lon=' + g.lon)));
-    const keep = d && d.pk === pk && d.water !== undefined && Date.now() - (d.wt || 0) < 6 * 3600000;
+    const keep = d && d.pk === pk && typeof d.water === 'number' && Date.now() - (d.wt || 0) < 6 * 3600000;
     WX.data = {pk, t: Date.now(), days, water: keep ? d.water : undefined, wt: keep ? d.wt : 0};
     wxSaveCache(); wxRepaint();
     if(!keep){ const w = await wxWater(g); if(WX.data && WX.data.pk === pk){ WX.data.water = w; WX.data.wt = Date.now(); wxSaveCache(); wxRepaint(); } }
@@ -11115,6 +11121,7 @@ function wxStripPaint(){
     '<span><i>' + pad(r.h) + '</i>' + wxIcon(r.sym) + '<b>' + (typeof r.temp === 'number' ? wxT(r.temp) : '–') + '</b></span>').join('') + '</div>';
   el.hidden = false; el.onclick = ()=> wxOpenDay(plDate);
 }
+document.getElementById('plLabel').addEventListener('click', ()=>{ if(wxOn() && wxDay(plDate)) wxOpenDay(plDate); });
 document.getElementById('sheet').addEventListener('click', e=>{ const b = e.target.closest('[data-wxiso]'); if(b) wxOpenDay(b.dataset.wxiso); });
 function wxOpenDay(iso){
   const x = wxDay(iso); if(!x){ openDaySheet(iso); return; }
