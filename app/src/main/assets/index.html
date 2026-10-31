@@ -72,11 +72,14 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 #wxBtn.on{background:#1e88e5; border-color:#1e88e5; color:#fff;}
 /* weather mode: every day cell = icon, day / night temperature, wind; the other marks are hidden */
 .day.wx.closed-risk::before{display:none;}
-.day.wx .wx-i{position:absolute; left:2px; top:1px; font-size:.8rem; line-height:1;}
-.day.wx .wx-tx,.day.wx .wx-tn,.day.wx .wx-w{position:absolute; font-size:.6rem; font-weight:700; line-height:1; white-space:nowrap; color:var(--ink);}
-.day.wx .wx-tx{right:3px; top:3px; color:#d84315;}
-.day.wx .wx-tn{right:3px; bottom:3px; color:#1565c0;}
-.day.wx .wx-w{left:3px; bottom:3px; font-size:.5rem; font-weight:600; color:var(--muted);}
+/* weather cells: everything scales with the cell width (cqw) - about twice as big as before, always inside the square */
+.day.wx{container-type:inline-size;}
+.day.wx .num{font-size:clamp(1rem, 30cqw, 2.2rem); line-height:1; font-weight:600;}
+.day.wx .wx-i{position:absolute; left:3cqw; top:2cqw; font-size:clamp(.85rem, 23cqw, 2rem); line-height:1;}
+.day.wx .wx-tx,.day.wx .wx-tn,.day.wx .wx-w{position:absolute; font-size:clamp(.62rem, 17cqw, 1.5rem); font-weight:700; line-height:1; white-space:nowrap; color:var(--ink);}
+.day.wx .wx-tx{right:4cqw; top:4cqw; color:#d84315;}
+.day.wx .wx-tn{right:4cqw; bottom:4cqw; color:#1565c0;}
+.day.wx .wx-w{left:4cqw; bottom:4cqw; font-size:clamp(.52rem, 13.5cqw, 1.2rem); font-weight:600; color:var(--muted);}
 .day.holiday.wx .wx-tx,.day.holiday.wx .wx-tn,.day.holiday.wx .wx-w{color:inherit;}
 .wx-line{margin:2px 0 10px; font-size:.9rem; font-weight:600; display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px;}
 .wx-legend{margin:-2px 0 8px 34px; font-size:.72rem; color:var(--muted);}
