@@ -81,8 +81,8 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .wx-line{margin:2px 0 10px; font-size:.9rem; font-weight:600; display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px;}
 .wx-legend{margin:-2px 0 8px 34px; font-size:.72rem; color:var(--muted);}
 .wx-sun{font-weight:500; color:var(--muted); white-space:nowrap;}
-.wx-tbl{width:100%; border-collapse:collapse; font-size:.85rem; margin:10px 0;}
-.wx-tbl td{padding:6px 4px; border-bottom:1px solid var(--border); white-space:nowrap;}
+.wx-tbl{width:100%; border-collapse:collapse; font-size:.78rem; margin:10px 0;}
+.wx-tbl td{padding:6px 2px; border-bottom:1px solid var(--border); white-space:nowrap;}
 .wx-tbl .wx-h{color:var(--muted); font-variant-numeric:tabular-nums;}
 .wx-strip{margin:6px 0; padding:6px 8px; border:1px solid var(--border); border-radius:10px; background:var(--card); cursor:pointer;}
 .wx-strip .li.wxr{background:none; padding:0; font-size:.85rem;}
@@ -1291,6 +1291,10 @@ const WXT_I18N = {"ar":{"wx_typical":"المعتاد في هذه التواري�
 Object.keys(WXT_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WXT_I18N[l]); });
 const WXN_I18N = {"ar":{"wx_now":"الآن"},"az":{"wx_now":"indi"},"bg":{"wx_now":"сега"},"bn":{"wx_now":"এখন"},"ca":{"wx_now":"ara"},"cs":{"wx_now":"nyní"},"da":{"wx_now":"nu"},"de":{"wx_now":"jetzt"},"el":{"wx_now":"τώρα"},"en":{"wx_now":"now"},"es":{"wx_now":"ahora"},"et":{"wx_now":"praegu"},"eu":{"wx_now":"orain"},"fa":{"wx_now":"اکنون"},"fi":{"wx_now":"nyt"},"fr":{"wx_now":"maintenant"},"gl":{"wx_now":"agora"},"he":{"wx_now":"עכשיו"},"hi":{"wx_now":"अभी"},"hr":{"wx_now":"sada"},"hu":{"wx_now":"most"},"hy":{"wx_now":"հիմա"},"id":{"wx_now":"sekarang"},"it":{"wx_now":"adesso"},"ja":{"wx_now":"現在"},"ka":{"wx_now":"ახლა"},"ko":{"wx_now":"지금"},"lt":{"wx_now":"dabar"},"lv":{"wx_now":"tagad"},"ms":{"wx_now":"sekarang"},"nb":{"wx_now":"nå"},"nl":{"wx_now":"nu"},"pa":{"wx_now":"ਹੁਣ"},"pl":{"wx_now":"teraz"},"pt":{"wx_now":"agora"},"ro":{"wx_now":"acum"},"ru":{"wx_now":"сейчас"},"sk":{"wx_now":"teraz"},"sl":{"wx_now":"zdaj"},"sq":{"wx_now":"tani"},"sr":{"wx_now":"сада"},"sv":{"wx_now":"nu"},"sw":{"wx_now":"sasa"},"th":{"wx_now":"ตอนนี้"},"tl":{"wx_now":"ngayon"},"tr":{"wx_now":"şimdi"},"uk":{"wx_now":"зараз"},"ur":{"wx_now":"ابھی"},"vi":{"wx_now":"hiện tại"},"zh":{"wx_now":"现在"}};
 Object.keys(WXN_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WXN_I18N[l]); });
+const WXH_I18N = {"ar":{"wx_hum":"الرطوبة","wx_pres":"الضغط"},"az":{"wx_hum":"rütubət","wx_pres":"təzyiq"},"bg":{"wx_hum":"влажност","wx_pres":"налягане"},"bn":{"wx_hum":"আর্দ্রতা","wx_pres":"চাপ"},"ca":{"wx_hum":"humitat","wx_pres":"pressió"},"cs":{"wx_hum":"vlhkost","wx_pres":"tlak"},"da":{"wx_hum":"fugtighed","wx_pres":"tryk"},"de":{"wx_hum":"Luftfeuchte","wx_pres":"Luftdruck"},"el":{"wx_hum":"υγρασία","wx_pres":"πίεση"},"en":{"wx_hum":"humidity","wx_pres":"pressure"},"es":{"wx_hum":"humedad","wx_pres":"presión"},"et":{"wx_hum":"niiskus","wx_pres":"õhurõhk"},"eu":{"wx_hum":"hezetasuna","wx_pres":"presioa"},"fa":{"wx_hum":"رطوبت","wx_pres":"فشار"},"fi":{"wx_hum":"kosteus","wx_pres":"paine"},"fr":{"wx_hum":"humidité","wx_pres":"pression"},"gl":{"wx_hum":"humidade","wx_pres":"presión"},"he":{"wx_hum":"לחות","wx_pres":"לחץ"},"hi":{"wx_hum":"आर्द्रता","wx_pres":"दबाव"},"hr":{"wx_hum":"vlaga","wx_pres":"tlak"},"hu":{"wx_hum":"páratartalom","wx_pres":"légnyomás"},"hy":{"wx_hum":"խոնավություն","wx_pres":"ճնշում"},"id":{"wx_hum":"kelembapan","wx_pres":"tekanan"},"it":{"wx_hum":"umidità","wx_pres":"pressione"},"ja":{"wx_hum":"湿度","wx_pres":"気圧"},"ka":{"wx_hum":"ტენიანობა","wx_pres":"წნევა"},"ko":{"wx_hum":"습도","wx_pres":"기압"},"lt":{"wx_hum":"drėgmė","wx_pres":"slėgis"},"lv":{"wx_hum":"mitrums","wx_pres":"spiediens"},"ms":{"wx_hum":"kelembapan","wx_pres":"tekanan"},"nb":{"wx_hum":"fuktighet","wx_pres":"trykk"},"nl":{"wx_hum":"vochtigheid","wx_pres":"luchtdruk"},"pa":{"wx_hum":"ਨਮੀ","wx_pres":"ਦਬਾਅ"},"pl":{"wx_hum":"wilgotność","wx_pres":"ciśnienie"},"pt":{"wx_hum":"humidade","wx_pres":"pressão"},"ro":{"wx_hum":"umiditate","wx_pres":"presiune"},"ru":{"wx_hum":"влажность","wx_pres":"давление"},"sk":{"wx_hum":"vlhkosť","wx_pres":"tlak"},"sl":{"wx_hum":"vlažnost","wx_pres":"tlak"},"sq":{"wx_hum":"lagështia","wx_pres":"presioni"},"sr":{"wx_hum":"влажност","wx_pres":"притисак"},"sv":{"wx_hum":"luftfuktighet","wx_pres":"lufttryck"},"sw":{"wx_hum":"unyevu","wx_pres":"shinikizo"},"th":{"wx_hum":"ความชื้น","wx_pres":"ความกดอากาศ"},"tl":{"wx_hum":"halumigmig","wx_pres":"presyon"},"tr":{"wx_hum":"nem","wx_pres":"basınç"},"uk":{"wx_hum":"вологість","wx_pres":"тиск"},"ur":{"wx_hum":"نمی","wx_pres":"دباؤ"},"vi":{"wx_hum":"độ ẩm","wx_pres":"áp suất"},"zh":{"wx_hum":"湿度","wx_pres":"气压"}};
+Object.keys(WXH_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WXH_I18N[l]); });
+const WXG_I18N = {"ar":{"wx_far":"توقع نموذج GFS (NOAA) للأيام البعيدة — أقل دقة"},"az":{"wx_far":"uzaq günlər üçün GFS (NOAA) model proqnozu — daha az dəqiq"},"bg":{"wx_far":"прогноза на модела GFS (NOAA) за далечни дни — по-малко надеждна"},"bn":{"wx_far":"দূরবর্তী দিনের জন্য GFS (NOAA) মডেল পূর্বাভাস — কম নির্ভরযোগ্য"},"ca":{"wx_far":"previsió del model GFS (NOAA) per a dies llunyans — menys fiable"},"cs":{"wx_far":"předpověď modelu GFS (NOAA) pro vzdálené dny — méně spolehlivá"},"da":{"wx_far":"GFS-modelprognose (NOAA) for fjerne dage — mindre pålidelig"},"de":{"wx_far":"GFS-Modellvorhersage (NOAA) für ferne Tage — weniger zuverlässig"},"el":{"wx_far":"πρόγνωση μοντέλου GFS (NOAA) για μακρινές ημέρες — λιγότερο αξιόπιστη"},"en":{"wx_far":"GFS model forecast (NOAA) for distant days — less reliable"},"es":{"wx_far":"previsión del modelo GFS (NOAA) para días lejanos — menos fiable"},"et":{"wx_far":"GFS-mudeli (NOAA) ennustus kaugete päevade jaoks — vähem usaldusväärne"},"eu":{"wx_far":"GFS (NOAA) ereduaren iragarpena urruneko egunetarako — fidagarritasun txikiagoa"},"fa":{"wx_far":"پیش‌بینی مدل GFS (NOAA) برای روزهای دور — کم‌اعتمادتر"},"fi":{"wx_far":"GFS-mallin (NOAA) ennuste kaukaisille päiville — epävarmempi"},"fr":{"wx_far":"prévision du modèle GFS (NOAA) pour les jours lointains — moins fiable"},"gl":{"wx_far":"previsión do modelo GFS (NOAA) para días afastados — menos fiable"},"he":{"wx_far":"תחזית מודל GFS (NOAA) לימים רחוקים — פחות אמינה"},"hi":{"wx_far":"दूर के दिनों के लिए GFS (NOAA) मॉडल पूर्वानुमान — कम भरोसेमंद"},"hr":{"wx_far":"prognoza modela GFS (NOAA) za daleke dane — manje pouzdana"},"hu":{"wx_far":"GFS-modell (NOAA) előrejelzés a távoli napokra — kevésbé megbízható"},"hy":{"wx_far":"GFS (NOAA) մոդելի կանխատեսում հեռավոր օրերի համար — ավելի քիչ հուսալի"},"id":{"wx_far":"prakiraan model GFS (NOAA) untuk hari yang jauh — kurang andal"},"it":{"wx_far":"previsione del modello GFS (NOAA) per i giorni lontani — meno affidabile"},"ja":{"wx_far":"遠い日のGFSモデル予報（NOAA）— 信頼度は低め"},"ka":{"wx_far":"GFS (NOAA) მოდელის პროგნოზი შორეული დღეებისთვის — ნაკლებად საიმედო"},"ko":{"wx_far":"먼 날짜의 GFS(NOAA) 모델 예보 — 신뢰도가 낮음"},"lt":{"wx_far":"GFS (NOAA) modelio prognozė tolimoms dienoms — mažiau patikima"},"lv":{"wx_far":"GFS (NOAA) modeļa prognoze tālām dienām — mazāk droša"},"ms":{"wx_far":"ramalan model GFS (NOAA) untuk hari jauh — kurang dipercayai"},"nb":{"wx_far":"GFS-modellvarsel (NOAA) for fjerne dager — mindre pålitelig"},"nl":{"wx_far":"GFS-modelvoorspelling (NOAA) voor verre dagen — minder betrouwbaar"},"pa":{"wx_far":"ਦੂਰ ਦੇ ਦਿਨਾਂ ਲਈ GFS (NOAA) ਮਾਡਲ ਭਵਿੱਖਬਾਣੀ — ਘੱਟ ਭਰੋਸੇਯੋਗ"},"pl":{"wx_far":"prognoza modelu GFS (NOAA) na dalekie dni — mniej wiarygodna"},"pt":{"wx_far":"previsão do modelo GFS (NOAA) para dias distantes — menos fiável"},"ro":{"wx_far":"prognoza modelului GFS (NOAA) pentru zile îndepărtate — mai puțin fiabilă"},"ru":{"wx_far":"прогноз модели GFS (NOAA) на дальние дни — менее надёжен"},"sk":{"wx_far":"predpoveď modelu GFS (NOAA) na vzdialené dni — menej spoľahlivá"},"sl":{"wx_far":"napoved modela GFS (NOAA) za oddaljene dni — manj zanesljiva"},"sq":{"wx_far":"parashikimi i modelit GFS (NOAA) për ditë të largëta — më pak i besueshëm"},"sr":{"wx_far":"прогноза модела GFS (NOAA) за далеке дане — мање поуздана"},"sv":{"wx_far":"GFS-modellprognos (NOAA) för avlägsna dagar — mindre tillförlitlig"},"sw":{"wx_far":"utabiri wa modeli ya GFS (NOAA) kwa siku za mbali — si wa kuaminika sana"},"th":{"wx_far":"พยากรณ์จากแบบจำลอง GFS (NOAA) สำหรับวันที่ไกลออกไป — เชื่อถือได้น้อยกว่า"},"tl":{"wx_far":"pagtataya ng modelong GFS (NOAA) para sa malalayong araw — mas hindi maaasahan"},"tr":{"wx_far":"uzak günler için GFS (NOAA) model tahmini — daha az güvenilir"},"uk":{"wx_far":"прогноз моделі GFS (NOAA) на далекі дні — менш надійний"},"ur":{"wx_far":"دور کے دنوں کے لیے GFS (NOAA) ماڈل کی پیش گوئی — کم قابلِ اعتماد"},"vi":{"wx_far":"dự báo mô hình GFS (NOAA) cho những ngày xa — kém tin cậy hơn"},"zh":{"wx_far":"远期天数的GFS模型预报（NOAA）——可靠性较低"}};
+Object.keys(WXG_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WXG_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -11028,7 +11032,7 @@ function wxParse(j){
   ts.forEach(e=>{
     const dt = new Date(e.time), iso = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());      // the day on this device
     const d = e.data || {}, det = (d.instant || {}).details || {}, n1 = d.next_1_hours, n6 = d.next_6_hours, nx = n1 || n6 || {};
-    (byDay[iso] = byDay[iso] || []).push({h: dt.getHours(), temp: det.air_temperature, wind: det.wind_speed,
+    (byDay[iso] = byDay[iso] || []).push({h: dt.getHours(), temp: det.air_temperature, wind: det.wind_speed, hum: det.relative_humidity, pres: det.air_pressure_at_sea_level,
       sym: (nx.summary || {}).symbol_code || '', pr: (nx.details || {}).precipitation_amount, step: n1 ? 1 : 6});
   });
   const days = {};
@@ -11036,7 +11040,8 @@ function wxParse(j){
     const a = byDay[iso], tp = a.map(x=> x.temp).filter(v=> typeof v === 'number'), wd = a.map(x=> x.wind).filter(v=> typeof v === 'number');
     if(!tp.length) return;
     const noon = a.filter(x=> x.sym).sort((p, q)=> Math.abs(p.h - 12) - Math.abs(q.h - 12))[0];
-    days[iso] = {max: Math.max(...tp), min: Math.min(...tp), wind: wd.length ? wd.reduce((s, v)=> s + v, 0) / wd.length : null, sym: noon ? noon.sym : '', hours: a};
+    const avg = k=>{ const v = a.map(x=> x[k]).filter(q=> typeof q === 'number'); return v.length ? v.reduce((s, q)=> s + q, 0) / v.length : null; };
+    days[iso] = {max: Math.max(...tp), min: Math.min(...tp), wind: wd.length ? wd.reduce((s, v)=> s + v, 0) / wd.length : null, hum: avg('hum'), pres: avg('pres'), sym: noon ? noon.sym : '', hours: a};
   });
   return days;
 }
@@ -11096,7 +11101,7 @@ function wxRefreshOpen(){ if(WX_OPEN && document.querySelector('.wx-tbl') && doc
 async function wxFetch(maxAge){
   if(WX.busy) return;
   const pk = wxPlaceKey(), d = WX.data;
-  if(d && d.pk === pk && Date.now() - d.t < (maxAge == null ? 30 * 60000 : maxAge)){ wxWaterRun(false); wxClimRun(); return; }
+  if(d && d.pk === pk && Date.now() - d.t < (maxAge == null ? 30 * 60000 : maxAge)){ wxWaterRun(false); wxFarRun(maxAge === 0); return; }
   WX.busy = true;
   try{
     const g = await wxPlace();
@@ -11106,46 +11111,65 @@ async function wxFetch(maxAge){
     wxSaveCache(); wxRepaint(); try{ wxRefreshOpen(); }catch(e){}
   }catch(e){ /* offline or blocked: the cached forecast (if any) stays */ }
   WX.busy = false;
-  wxWaterRun(false); wxClimRun();
+  wxWaterRun(false); wxFarRun(false);
 }
 function wxRepaint(){ try{ renderCalendar(); }catch(e){} }
-var WX_CLIM = null, WX_CKEY = 'wxClim1';
-(function(){ try{ const c = JSON.parse(localStorage.getItem(WX_CKEY) || 'null'); if(c && c.m) WX_CLIM = c; }catch(e){} })();
-// "typical" weather for dates beyond the real forecast: NASA POWER (public data) of the last 3 years, averaged around the same calendar day
-async function wxClimRun(){
-  const d = WX.data, g = d && (d.g || wxGeoNow()); if(!g || WX.cbusy) return;
-  if(WX_CLIM && WX_CLIM.pk === d.pk && Date.now() - WX_CLIM.t < 30 * 864e5) return;
-  if(WX_CLIM && WX_CLIM.pk === d.pk && Date.now() - (WX_CLIM.fail || 0) < 3600000) return;
-  WX.cbusy = true;
+// days 11-15: the real GFS model forecast (NOAA, public domain) via the NOMADS OPeNDAP ASCII service, one grid point (0.25 deg), 3-hourly up to 16 days.
+// MET Norway (first ~10 days) stays the main source; GFS only fills the later dates.
+var WX_FAR = null, WX_FKEY = 'wxFar1';
+(function(){ try{ const c = JSON.parse(localStorage.getItem(WX_FKEY) || 'null'); if(c && c.days) WX_FAR = c; }catch(e){} })();
+function wxFarParse(txt, base){
+  const V = {}; let cur = null;
+  String(txt).split(/\r?\n/).forEach(line=>{
+    const hd = /^([A-Za-z0-9_]+)(?:\.[A-Za-z0-9_]+)?, \[/.exec(line);
+    if(hd){ cur = hd[1]; V[cur] = V[cur] || []; return; }
+    const m = /^\[(\d+)\](?:\[\d+\])*,\s*([-+0-9.eE]+)/.exec(line);
+    if(m && cur){ const v = parseFloat(m[2]); V[cur][+m[1]] = Math.abs(v) > 1e15 ? null : v; }
+  });
+  const T = V.tmp2m || [], pad = n=> String(n).padStart(2, '0'), by = {};
+  T.forEach((tk, i)=>{
+    if(typeof tk !== 'number') return;
+    const dt = new Date(base + i * 3 * 3600000), iso = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+    const u = (V.ugrd10m || [])[i], w = (V.vgrd10m || [])[i], pr = (V.pratesfc || [])[i];
+    (by[iso] = by[iso] || []).push({h: dt.getHours(), temp: tk - 273.15, wind: (typeof u === 'number' && typeof w === 'number') ? Math.sqrt(u * u + w * w) : undefined,
+      hum: (V.rh2m || [])[i] == null ? undefined : V.rh2m[i], pres: (V.prmslmsl || [])[i] == null ? undefined : V.prmslmsl[i] / 100,
+      pr: typeof pr === 'number' ? Math.max(0, pr) * 10800 : undefined, cc: (V.tcdcclm || [])[i], step: 3});
+  });
+  const days = {};
+  Object.keys(by).forEach(iso=>{
+    const a = by[iso]; if(a.length < 5) return;                                      // a partly covered edge day is not shown
+    const num = k=> a.map(x=> x[k]).filter(q=> typeof q === 'number'), avg = k=>{ const v = num(k); return v.length ? v.reduce((s, q)=> s + q, 0) / v.length : null; };
+    const tp = num('temp'), rain = num('pr').reduce((s, q)=> s + q, 0), cl = avg('cc');
+    const sym = rain >= 5 ? 'rain' : rain >= 1 ? 'lightrain' : cl == null ? 'partlycloudy_day' : cl < 20 ? 'clearsky_day' : cl < 60 ? 'partlycloudy_day' : 'cloudy';
+    days[iso] = {max: Math.max(...tp), min: Math.min(...tp), wind: avg('wind'), hum: avg('hum'), pres: avg('pres'), sym, far: true,
+      hours: a.map(x=> ({h: x.h, temp: x.temp, wind: x.wind, hum: x.hum, pres: x.pres, pr: x.pr, step: 3,
+        sym: typeof x.pr === 'number' && x.pr >= 1.5 ? 'rain' : x.pr >= 0.3 ? 'lightrain' : typeof x.cc === 'number' ? (x.cc < 20 ? 'clearsky_' : x.cc < 60 ? 'partlycloudy_' : 'cloudy_') + ((x.h >= 7 && x.h < 20) ? 'day' : 'night') : ''}))};
+    days[iso].hours.forEach(r=>{ if(r.sym === 'cloudy_day' || r.sym === 'cloudy_night') r.sym = 'cloudy'; });
+  });
+  return days;
+}
+async function wxFarRun(force){
+  const d = WX.data, g = d && (d.g || wxGeoNow()); if(!g || WX.fbusy) return;
+  const fresh = WX_FAR && WX_FAR.pk === d.pk && Date.now() - WX_FAR.t < 3 * 3600000;
+  if(!force && fresh) return;
+  if(WX_FAR && WX_FAR.pk === d.pk && Date.now() - (WX_FAR.fail || 0) < 10 * 60000) return;
+  WX.fbusy = true;
   try{
-    const y = new Date().getFullYear();
-    const j = JSON.parse(await wxGet('https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX,T2M_MIN,WS10M,PRECTOTCORR&community=RE&longitude=' + g.lon + '&latitude=' + g.lat + '&start=' + (y - 3) + '0101&end=' + (y - 1) + '1231&format=JSON'));
-    const P = j.properties.parameter, acc = {}, ok = v=> typeof v === 'number' && v > -900;
-    Object.keys(P.T2M_MAX).forEach(k=>{
-      const mx = P.T2M_MAX[k], mn = P.T2M_MIN[k], ws = P.WS10M[k], pr = P.PRECTOTCORR[k];
-      if(!ok(mx) || !ok(mn)) return;
-      const dt = new Date(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8)));
-      for(let o = -2; o <= 2; o++){                                     // each day also feeds its 2 neighbours on both sides: smoother averages
-        const e = new Date(dt.getTime() + o * 864e5), key = String(e.getUTCMonth() + 1).padStart(2, '0') + '-' + String(e.getUTCDate()).padStart(2, '0');
-        const a = acc[key] = acc[key] || {n: 0, mx: 0, mn: 0, ws: 0, nw: 0, pr: 0, np: 0};
-        a.n++; a.mx += mx; a.mn += mn; if(ok(ws)){ a.ws += ws; a.nw++; } if(ok(pr)){ a.pr += pr; a.np++; }
-      }
-    });
-    const m = {}; Object.keys(acc).forEach(k=>{ const a = acc[k]; m[k] = [a.mx / a.n, a.mn / a.n, a.nw ? a.ws / a.nw : null, a.np ? a.pr / a.np : 0]; });
-    WX_CLIM = {pk: d.pk, t: Date.now(), m};
-  }catch(e){ WX_CLIM = Object.assign(WX_CLIM || {m: {}}, {pk: d.pk, fail: Date.now(), t: (WX_CLIM && WX_CLIM.t) || 0}); }
-  try{ localStorage.setItem(WX_CKEY, JSON.stringify(WX_CLIM)); }catch(e){}
-  WX.cbusy = false; wxRepaint();
+    const li = Math.round((g.lat + 90) / 0.25), lj = Math.round((((g.lon % 360) + 360) % 360) / 0.25) % 1440, pad = n=> String(n).padStart(2, '0');
+    const sel = '%5B0:128%5D%5B' + li + ':' + li + '%5D%5B' + lj + ':' + lj + '%5D', vars = ['tmp2m', 'rh2m', 'ugrd10m', 'vgrd10m', 'pratesfc', 'tcdcclm', 'prmslmsl'];
+    let c = Math.floor((Date.now() - 5 * 3600000) / (6 * 3600000)) * 6 * 3600000, days = null;
+    for(let k = 0; k < 3 && !days; k++, c -= 6 * 3600000){                         // the newest model run may not be published yet: try the previous ones
+      const u = new Date(c), url = 'https://nomads.ncep.noaa.gov/dods/gfs_0p25/gfs' + u.getUTCFullYear() + pad(u.getUTCMonth() + 1) + pad(u.getUTCDate()) + '/gfs_0p25_' + pad(u.getUTCHours()) + 'z.ascii?' + vars.map(v=> v + sel).join(',');
+      try{ const dd = wxFarParse(await wxGet(url), c); if(Object.keys(dd).length > 3) days = dd; }catch(e){}
+    }
+    if(!days) throw new Error('no GFS');
+    WX_FAR = {pk: d.pk, t: Date.now(), days};
+  }catch(e){ WX_FAR = Object.assign(WX_FAR || {days: {}}, {pk: d.pk, fail: Date.now(), t: (WX_FAR && WX_FAR.pk === d.pk && WX_FAR.t) || 0}); }
+  try{ localStorage.setItem(WX_FKEY, JSON.stringify(WX_FAR)); }catch(e){}
+  WX.fbusy = false; wxRepaint(); try{ wxRefreshOpen(); }catch(e){}
 }
-function wxClimDay(iso){
-  const d = WX.data, c = WX_CLIM; if(!d || !c || c.pk !== d.pk || !c.m) return null;
-  const days = (Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(+todayISO.slice(0, 4), +todayISO.slice(5, 7) - 1, +todayISO.slice(8, 10))) / 864e5;
-  if(days < 0 || days > 32) return null;
-  const v = c.m[iso.slice(5)]; if(!v) return null;
-  const pr = v[3];
-  return {clim: true, max: v[0], min: v[1], wind: v[2], hours: [], sym: pr < 0.4 ? 'clearsky_day' : pr < 1.5 ? 'partlycloudy_day' : pr < 4 ? 'lightrain' : 'rain'};
-}
-function wxDay(iso){ const d = WX.data; if(!d || d.pk !== wxPlaceKey()) return null; return d.days[iso] || wxClimDay(iso); }
+function wxFarDay(iso){ const d = WX.data, f = WX_FAR; return d && f && f.pk === d.pk && f.days ? (f.days[iso] || null) : null; }
+function wxDay(iso){ const d = WX.data; if(!d || d.pk !== wxPlaceKey()) return null; return d.days[iso] || wxFarDay(iso); }
 function wxIcon(sym){
   const s = String(sym || ''), night = s.includes('_night');           // MET symbol codes end in _day / _night / _polartwilight
   if(night && (s.startsWith('clearsky') || s.startsWith('fair'))) return '🌙';
@@ -11182,7 +11206,7 @@ function wxSunHtml(iso){
 }
 // "icon day 21° / night 17° · wind 4 m/s · water 19°": every number says what it is
 function wxNowTemp(x){
-  if(!x || x.clim || !x.hours || !x.hours.length || x !== (WX.data && WX.data.days[todayISO])) return null;
+  if(!x || x.far || !x.hours || !x.hours.length || x !== (WX.data && WX.data.days[todayISO])) return null;
   const h = new Date().getHours(), a = x.hours.filter(r=> typeof r.temp === 'number' && r.step === 1);
   const r = (a.length ? a : x.hours.filter(r=> typeof r.temp === 'number')).sort((p, q)=> Math.abs(p.h - h) - Math.abs(q.h - h))[0];
   return r ? r.temp : null;
@@ -11190,21 +11214,24 @@ function wxNowTemp(x){
 function wxMainText(x, color){
   const w = WX.data && WX.data.water, lo = k=> esc(t(k));
   const tx = color ? '<b style="color:#d84315">' + wxT(x.max) + '</b>' : wxT(x.max), tn = color ? '<b style="color:#1565c0">' + wxT(x.min) + '</b>' : wxT(x.min);
-  return wxIcon(x.sym) + ' ' + (x.clim ? '≈ ' : '') + lo('wx_day') + ' ' + tx + ' / ' + lo('wx_night') + ' ' + tn + (wxNowTemp(x) != null ? ' · 🌡️ ' + lo('wx_now') + ' <b>' + wxT(wxNowTemp(x)) + '</b>' : '') + (x.wind != null ? ' · 💨 ' + lo('wx_wind') + ' ' + wxWind(x.wind) : '')
+  return wxIcon(x.sym) + ' ' + lo('wx_day') + ' ' + tx + ' / ' + lo('wx_night') + ' ' + tn + (wxNowTemp(x) != null ? ' · 🌡️ ' + lo('wx_now') + ' <b>' + wxT(wxNowTemp(x)) + '</b>' : '') + (x.wind != null ? ' · 💨 ' + lo('wx_wind') + ' ' + wxWind(x.wind) : '')
+    + (x.hum != null ? ' · 💦 ' + lo('wx_hum') + ' ' + wxHum(x.hum) : '') + (x.pres != null ? ' · 🧭 ' + lo('wx_pres') + ' ' + wxPres(x.pres) : '')
     + (typeof w === 'number' ? ' · 🌊 ' + esc(t('wx_water').toLocaleLowerCase(LOCALE)) + ' ' + wxT(w) : '');
 }
+const wxHum = v=> Math.round(v) + '%';
+const wxPres = v=> Math.round(v) + ' ' + (['ru', 'uk', 'bg', 'sr'].indexOf(LANG) >= 0 ? 'гПа' : 'hPa');
 function wxUnit(v, unit, digits){ try{ return new Intl.NumberFormat(LOCALE, {style:'unit', unit, unitDisplay:'short', maximumFractionDigits:digits}).format(v); }catch(e){ return Math.round(v) + (unit === 'millimeter' ? ' mm' : ' m/s'); } }
 const wxWind = v=> wxUnit(v, 'meter-per-second', 0);
 function wxCellHtml(iso){
   const x = wxDay(iso); if(!x) return '';
-  const ap = x.clim ? '≈' : '';
-  return '<span class="wx-i" style="' + (x.clim ? 'opacity:.7' : '') + '">' + wxIcon(x.sym) + '</span><span class="wx-tx">' + ap + wxT(x.max) + '</span><span class="wx-tn">' + ap + wxT(x.min) + '</span>'
+  const ap = '';
+  return '<span class="wx-i" style="' + (x.far ? 'opacity:.85' : '') + '">' + wxIcon(x.sym) + '</span><span class="wx-tx">' + ap + wxT(x.max) + '</span><span class="wx-tn">' + ap + wxT(x.min) + '</span>'
     + (x.wind != null ? '<span class="wx-w">' + wxWind(x.wind) + '</span>' : '');
 }
 // one line under the date of a day: sky, day / night temperature, wind, water
 function wxLineHtml(iso){
   const x = wxDay(iso); if(!x) return '';
-  return '<p class="wx-line" title="' + esc(t('wx_btn')) + '"><span>' + wxMainText(x) + '</span>' + wxSunHtml(iso) + '</p>' + (x.clim ? '<p class="wx-src" style="margin:-6px 0 8px">≈ ' + esc(t('wx_typical')) + '</p>' : '') + '<button type="button" class="del-btn wx-full" data-wxiso="' + iso + '" style="border-color:var(--border);color:var(--ink);">🌤️ ' + esc(t('wx_full')) + '</button>';
+  return '<p class="wx-line" title="' + esc(t('wx_btn')) + '"><span>' + wxMainText(x) + '</span>' + wxSunHtml(iso) + '</p>' + (x.far ? '<p class="wx-src" style="margin:-6px 0 8px">' + esc(t('wx_far')) + '</p>' : '') + '<button type="button" class="del-btn wx-full" data-wxiso="' + iso + '" style="border-color:var(--border);color:var(--ink);">🌤️ ' + esc(t('wx_full')) + '</button>';
 }
 function wxRowHtml(iso){
   const x = wxDay(iso); if(!x) return '';
@@ -11231,15 +11258,15 @@ function wxOpenDay(iso){
   WX_OPEN = iso; if(iso === todayISO) wxFetch(0);
   if(WX.data && typeof WX.data.water !== 'number' && !WX.wbusy) wxWaterRun(true);
   const pad = n=> String(n).padStart(2, '0'), sheet = document.getElementById('sheet');
-  const rows = x.hours.map(r=> '<tr><td class="wx-h">' + (r.step === 6 ? pad(r.h) + '–' + pad((r.h + 6) % 24) : pad(r.h) + ':00') + '</td><td>' + wxIcon(r.sym) + '</td><td><b>'
+  const rows = x.hours.map(r=> '<tr><td class="wx-h">' + (r.step > 1 ? pad(r.h) + '–' + pad((r.h + r.step) % 24) : pad(r.h) + ':00') + '</td><td>' + wxIcon(r.sym) + '</td><td><b>'
     + (typeof r.temp === 'number' ? wxT(r.temp) : '–') + '</b></td><td>' + (typeof r.pr === 'number' ? '💧 ' + wxUnit(r.pr, 'millimeter', 1) : '') + '</td><td>'
-    + (typeof r.wind === 'number' ? '💨 ' + wxWind(r.wind) : '') + '</td></tr>').join('');
+    + (typeof r.wind === 'number' ? '💨 ' + wxWind(r.wind) : '') + '</td><td>' + (typeof r.hum === 'number' ? '💦 ' + wxHum(r.hum) : '') + '</td><td>' + (typeof r.pres === 'number' ? '🧭 ' + Math.round(r.pres) : '') + '</td></tr>').join('');
   const w = WX.data.water;
   sheet.innerHTML = '<button class="close" onclick="closeSheet()">✕</button><h2>' + esc(ucFirst(fdate(new Date(iso + 'T00:00:00'), {weekday:'long', day:'numeric', month:'long', year:'numeric'}))) + '</h2>'
     + '<p class="wx-line"><span>' + wxMainText(x) + '</span>' + wxSunHtml(iso) + '</p>'
-    + (x.clim ? '<p class="wx-line" style="font-weight:500;color:var(--muted)">≈ ' + esc(t('wx_typical')) + '</p>' : '<h4>' + esc(t('wx_hourly')) + '</h4><table class="wx-tbl">' + rows + '</table>')
+    + (x.far ? '<p class="wx-line" style="font-weight:500;color:var(--muted)">' + esc(t('wx_far')) + '</p>' : '') + '<h4>' + esc(t('wx_hourly')) + '</h4><table class="wx-tbl">' + rows + '</table>'
     + '<button class="del-btn" id="wxOpenDay" style="border-color:var(--border);color:var(--ink);">' + esc(t('wx_open')) + '</button>'
-    + '<p class="wx-src">' + esc(t('wx_src')) + ': MET Norway (CC BY 4.0) · NASA POWER · OpenStreetMap · NOAA</p>'
+    + '<p class="wx-src">' + esc(t('wx_src')) + ': MET Norway (CC BY 4.0) · NOAA GFS · OpenStreetMap · NOAA</p>'
     + (typeof w === 'number' ? '' : '<p class="wx-src">🌊 ' + esc(t('wx_water')) + ': – (' + esc(WX.wbusy ? 'loading…' : (WX_DBG.join('; ') || 'not started')) + ')</p>');
   document.getElementById('wxOpenDay').onclick = ()=> openDaySheet(iso);
   document.getElementById('overlay').classList.add('active'); sheet.scrollTop = 0;
@@ -11250,7 +11277,7 @@ function wxOpenDay(iso){
   const lg = document.getElementById('wxLegend');
   const paint = ()=>{
     cb.checked = wxOn(); btn.classList.toggle('on', wxOn());
-    lg.hidden = !wxOn(); lg.textContent = '↗ ' + t('wx_day') + ' · ↘ ' + t('wx_night') + ' · ↙ 💨 ' + t('wx_wind');
+    lg.hidden = !wxOn(); lg.textContent = '↗ ' + t('wx_day') + ' · ↘ ' + t('wx_night') + ' · ↙ 💨 ' + t('wx_wind') + ' · 💦 ' + t('wx_hum') + ' · 🧭 ' + t('wx_pres');
   };
   const set = v=>{ prefs.__wxShow = v; savePrefs(); paint(); renderCalendar(); wxFetch(0); };
   cb.onchange = ()=> set(cb.checked); btn.onclick = ()=> set(!wxOn());
@@ -11294,6 +11321,7 @@ function renderCalendar(){
     }
     { const iw = intlOnDay(iso); if(iw.length) dots += '<span class="dot intl" title="'+esc(iw.map(d=>intlText(d[0]).name).join(' · '))+'"></span>'; }
     el.innerHTML = '<span class="num">'+d+'</span>' + (WXM ? wxCellHtml(iso) : dots + planStripsHtml(iso, dateObj.getDay(), d, daysInMonth));
+    if(WXM){ const wx = wxDay(iso); if(wx) el.title = (wx.hum != null ? t('wx_hum') + ' ' + wxHum(wx.hum) : '') + (wx.pres != null ? ' · ' + t('wx_pres') + ' ' + wxPres(wx.pres) : ''); }
     el.dataset.iso = iso;
     el.onclick = ()=> WXM ? wxOpenDay(iso) : openDaySheet(iso);
     grid.appendChild(el);
