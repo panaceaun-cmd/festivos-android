@@ -12532,7 +12532,8 @@ function renderReminders(){
   const wrap = document.getElementById('remindersWrap');
   wrap.innerHTML = '';
   document.getElementById('remindersEmpty').style.display = reminders.length ? 'none' : 'block';
-  [...reminders].sort((a,b)=> a.date.localeCompare(b.date)).forEach(r=>{
+  // newest first: the latest date at the top, the same date by time (later first)
+  [...reminders].sort((a,b)=> b.date.localeCompare(a.date) || (b.time||'').localeCompare(a.time||'')).forEach(r=>{
     const card = document.createElement('div'); card.className='rem-card';
     const recLabel = r.recurrence==='weekly' ? t('rl_week',{d:daysLabel(remDays(r))})
       : r.recurrence==='monthly' ? t('rl_month',{d:new Date(r.date+'T00:00:00').getDate()})
