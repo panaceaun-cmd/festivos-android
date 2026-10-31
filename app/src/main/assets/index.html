@@ -11111,7 +11111,7 @@ async function wxFetch(maxAge){
     wxSaveCache(); wxRepaint(); try{ wxRefreshOpen(); }catch(e){}
   }catch(e){ /* offline or blocked: the cached forecast (if any) stays */ }
   WX.busy = false;
-  wxWaterRun(false); wxFarRun(false);
+  wxWaterRun(false); wxFarRun(maxAge === 0);
 }
 function wxRepaint(){ try{ renderCalendar(); }catch(e){} }
 // days 11-15: the real GFS model forecast (NOAA, public domain), one grid point (0.25 deg), 3-hourly up to 16 days.
@@ -11171,7 +11171,7 @@ async function wxFarRun(force){
   const d = WX.data, g = d && (d.g || wxGeoNow()); if(!g || WX.fbusy) return;
   const fresh = WX_FAR && WX_FAR.pk === d.pk && Date.now() - WX_FAR.t < 3 * 3600000;
   if(!force && fresh) return;
-  if(WX_FAR && WX_FAR.pk === d.pk && Date.now() - (WX_FAR.fail || 0) < 10 * 60000) return;
+  if(!force && WX_FAR && WX_FAR.pk === d.pk && Date.now() - (WX_FAR.fail || 0) < 10 * 60000) return;     // a button press / opening a day always retries
   WX.fbusy = true; WX_FDBG = [];
   try{
     const iso = ms=> new Date(ms).toISOString().slice(0, 19) + 'Z', day0 = Math.floor(Date.now() / 864e5) * 864e5, t0 = iso(day0 + 8 * 864e5), t1 = iso(Date.now() + 15.9 * 864e5);
@@ -11184,7 +11184,7 @@ async function wxFarRun(force){
     const days = wxFarBuild(Q); if(Object.keys(days).length < 2) throw new Error('no GFS days');
     WX_FAR = {pk: d.pk, t: Date.now(), days};
   }catch(e){ WX_FDBG.push('error: ' + (e && e.message || e)); WX_FAR = Object.assign(WX_FAR || {days: {}}, {pk: d.pk, fail: Date.now(), t: (WX_FAR && WX_FAR.pk === d.pk && WX_FAR.t) || 0}); }
-  try{ localStorage.setItem(WX_FKEY, JSON.stringify(WX_FAR)); }catch(e){}
+  try{ const sv = Object.assign({}, WX_FAR); delete sv.fail; localStorage.setItem(WX_FKEY, JSON.stringify(sv)); }catch(e){}     // a failure is not remembered between launches
   WX.fbusy = false; wxRepaint(); try{ wxRefreshOpen(); }catch(e){}
 }
 function wxFarDay(iso){
