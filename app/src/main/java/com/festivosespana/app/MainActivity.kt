@@ -436,7 +436,7 @@ class MainActivity : AppCompatActivity() {
         /** GET for the weather forecast: done natively so the request carries an identifying User-Agent (MET Norway asks for it). */
         @JavascriptInterface
         fun httpGet(url: String, token: String) {
-            if (!url.startsWith("https://api.met.no/") && !url.startsWith("https://nominatim.openstreetmap.org/") && !url.startsWith("https://www.ncei.noaa.gov/") && !url.startsWith("https://coastwatch.pfeg.noaa.gov/") && !url.startsWith("https://nomads.ncep.noaa.gov/")) return
+            if (!url.startsWith("https://api.met.no/") && !url.startsWith("https://nominatim.openstreetmap.org/") && !url.startsWith("https://www.ncei.noaa.gov/") && !url.startsWith("https://coastwatch.pfeg.noaa.gov/") && !url.startsWith("https://thredds.aos.wisc.edu/") && !url.startsWith("https://thredds.ucar.edu/")) return
             Thread {
                 var status = 0
                 var b64 = ""
