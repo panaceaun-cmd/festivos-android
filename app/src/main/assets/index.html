@@ -11114,36 +11114,47 @@ async function wxFetch(maxAge){
   wxWaterRun(false); wxFarRun(false);
 }
 function wxRepaint(){ try{ renderCalendar(); }catch(e){} }
-// days 11-15: the real GFS model forecast (NOAA, public domain) via the NOMADS OPeNDAP ASCII service, one grid point (0.25 deg), 3-hourly up to 16 days.
+// days 11-15: the real GFS model forecast (NOAA, public domain), one grid point (0.25 deg), 3-hourly up to 16 days.
 // MET Norway (first ~10 days) stays the main source; GFS only fills the later dates.
-var WX_FAR = null, WX_FKEY = 'wxFar1';
+var WX_FAR = null, WX_FKEY = 'wxFar2';
 (function(){ try{ const c = JSON.parse(localStorage.getItem(WX_FKEY) || 'null'); if(c && c.days) WX_FAR = c; }catch(e){} })();
-function wxFarParse(txt, base){
-  const V = {}; let cur = null;
-  String(txt).split(/\r?\n/).forEach(line=>{
-    const hd = /^([A-Za-z0-9_]+)(?:\.[A-Za-z0-9_]+)?, \[/.exec(line);
-    if(hd){ cur = hd[1]; V[cur] = V[cur] || []; return; }
-    const m = /^\[(\d+)\](?:\[\d+\])*,\s*([-+0-9.eE]+)/.exec(line);
-    if(m && cur){ const v = parseFloat(m[2]); V[cur][+m[1]] = Math.abs(v) > 1e15 ? null : v; }
-  });
-  const T = V.tmp2m || [], pad = n=> String(n).padStart(2, '0'), by = {};
-  T.forEach((tk, i)=>{
-    if(typeof tk !== 'number') return;
-    const dt = new Date(base + i * 3 * 3600000), iso = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
-    const u = (V.ugrd10m || [])[i], w = (V.vgrd10m || [])[i], pr = (V.pratesfc || [])[i];
-    (by[iso] = by[iso] || []).push({h: dt.getHours(), temp: tk - 273.15, wind: (typeof u === 'number' && typeof w === 'number') ? Math.sqrt(u * u + w * w) : undefined,
-      hum: (V.rh2m || [])[i] == null ? undefined : V.rh2m[i], pres: (V.prmslmsl || [])[i] == null ? undefined : V.prmslmsl[i] / 100,
-      pr: typeof pr === 'number' ? Math.max(0, pr) * 10800 : undefined, cc: (V.tcdcclm || [])[i], step: 3});
+// Public point services (THREDDS NetCDF Subset Service, university servers) serve the NOAA GFS model as CSV for one point; the first host that answers wins.
+// (NOAA's own OpenDAP service was retired, so it is not used.)
+var WX_FHOSTS = ['https://thredds.aos.wisc.edu', 'https://thredds.ucar.edu'], WX_FDBG = [];
+async function wxFarQ(names, vc, g, t0, t1){
+  for(const host of WX_FHOSTS){
+    for(const name of names){
+      const url = host + '/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best?var=' + encodeURIComponent(name) + '&latitude=' + g.lat.toFixed(3) + '&longitude=' + g.lon.toFixed(3)
+        + '&time_start=' + t0 + '&time_end=' + t1 + (vc ? '&vertCoord=' + vc : '') + '&accept=csv';
+      try{
+        const rows = String(await wxGet(url)).split(/\r?\n/).filter(Boolean); if(rows.length < 2) throw new Error('empty');
+        const hd = rows[0].split(','), ci = hd.findIndex((c, i)=> i > 0 && c.indexOf(name) === 0); if(ci < 0) throw new Error('no column');
+        const out = {}; rows.slice(1).forEach(r=>{ const c = r.split(','), v = parseFloat(c[ci]); if(isFinite(v) && Math.abs(v) < 1e15) out[c[0].replace(/"/g, '')] = v; });
+        if(Object.keys(out).length) return out;
+        throw new Error('no values');
+      }catch(e){ WX_FDBG.push(host.replace('https://', '').split('.')[1] + ' ' + name.slice(0, 12) + ': ' + (e && e.message || e)); }
+    }
+  }
+  return null;
+}
+function wxFarBuild(Q){
+  const T = Q.tmp, pad = n=> String(n).padStart(2, '0'), by = {};
+  Object.keys(T).forEach(k=>{
+    const dt = new Date(k); if(isNaN(dt)) return;
+    const iso = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()), u = Q.u && Q.u[k], w = Q.v && Q.v[k], pr = Q.pr && Q.pr[k];
+    (by[iso] = by[iso] || []).push({h: dt.getHours(), temp: T[k] - 273.15, wind: (typeof u === 'number' && typeof w === 'number') ? Math.sqrt(u * u + w * w) : undefined,
+      hum: Q.rh ? Q.rh[k] : undefined, pres: Q.pres && typeof Q.pres[k] === 'number' ? Q.pres[k] / 100 : undefined,
+      pr: typeof pr === 'number' ? Math.max(0, pr) * 10800 : undefined, cc: Q.cc ? Q.cc[k] : undefined, step: 3});
   });
   const days = {};
   Object.keys(by).forEach(iso=>{
-    const a = by[iso]; if(a.length < 5) return;                                      // a partly covered edge day is not shown
+    const a = by[iso].sort((p, q)=> p.h - q.h); if(a.length < 5) return;                 // a partly covered edge day is not shown
     const num = k=> a.map(x=> x[k]).filter(q=> typeof q === 'number'), avg = k=>{ const v = num(k); return v.length ? v.reduce((s, q)=> s + q, 0) / v.length : null; };
     const tp = num('temp'), rain = num('pr').reduce((s, q)=> s + q, 0), cl = avg('cc');
     const sym = rain >= 5 ? 'rain' : rain >= 1 ? 'lightrain' : cl == null ? 'partlycloudy_day' : cl < 20 ? 'clearsky_day' : cl < 60 ? 'partlycloudy_day' : 'cloudy';
     days[iso] = {max: Math.max(...tp), min: Math.min(...tp), wind: avg('wind'), hum: avg('hum'), pres: avg('pres'), sym, far: true,
       hours: a.map(x=> ({h: x.h, temp: x.temp, wind: x.wind, hum: x.hum, pres: x.pres, pr: x.pr, step: 3,
-        sym: typeof x.pr === 'number' && x.pr >= 1.5 ? 'rain' : x.pr >= 0.3 ? 'lightrain' : typeof x.cc === 'number' ? (x.cc < 20 ? 'clearsky_' : x.cc < 60 ? 'partlycloudy_' : 'cloudy_') + ((x.h >= 7 && x.h < 20) ? 'day' : 'night') : ''}))};
+        sym: typeof x.pr === 'number' && x.pr >= 1.5 ? 'rain' : typeof x.pr === 'number' && x.pr >= 0.3 ? 'lightrain' : typeof x.cc === 'number' ? (x.cc < 20 ? 'clearsky_' : x.cc < 60 ? 'partlycloudy_' : 'cloudy_') + ((x.h >= 7 && x.h < 20) ? 'day' : 'night') : ''}))};
     days[iso].hours.forEach(r=>{ if(r.sym === 'cloudy_day' || r.sym === 'cloudy_night') r.sym = 'cloudy'; });
   });
   return days;
@@ -11153,18 +11164,18 @@ async function wxFarRun(force){
   const fresh = WX_FAR && WX_FAR.pk === d.pk && Date.now() - WX_FAR.t < 3 * 3600000;
   if(!force && fresh) return;
   if(WX_FAR && WX_FAR.pk === d.pk && Date.now() - (WX_FAR.fail || 0) < 10 * 60000) return;
-  WX.fbusy = true;
+  WX.fbusy = true; WX_FDBG = [];
   try{
-    const li = Math.round((g.lat + 90) / 0.25), lj = Math.round((((g.lon % 360) + 360) % 360) / 0.25) % 1440, pad = n=> String(n).padStart(2, '0');
-    const sel = '%5B0:128%5D%5B' + li + ':' + li + '%5D%5B' + lj + ':' + lj + '%5D', vars = ['tmp2m', 'rh2m', 'ugrd10m', 'vgrd10m', 'pratesfc', 'tcdcclm', 'prmslmsl'];
-    let c = Math.floor((Date.now() - 5 * 3600000) / (6 * 3600000)) * 6 * 3600000, days = null;
-    for(let k = 0; k < 3 && !days; k++, c -= 6 * 3600000){                         // the newest model run may not be published yet: try the previous ones
-      const u = new Date(c), url = 'https://nomads.ncep.noaa.gov/dods/gfs_0p25/gfs' + u.getUTCFullYear() + pad(u.getUTCMonth() + 1) + pad(u.getUTCDate()) + '/gfs_0p25_' + pad(u.getUTCHours()) + 'z.ascii?' + vars.map(v=> v + sel).join(',');
-      try{ const dd = wxFarParse(await wxGet(url), c); if(Object.keys(dd).length > 3) days = dd; }catch(e){}
-    }
-    if(!days) throw new Error('no GFS');
+    const iso = ms=> new Date(ms).toISOString().slice(0, 19) + 'Z', day0 = Math.floor(Date.now() / 864e5) * 864e5, t0 = iso(day0 + 8 * 864e5), t1 = iso(Date.now() + 15.9 * 864e5);
+    const q = (names, vc)=> wxFarQ(names, vc, g, t0, t1), Q = {};
+    Q.tmp = await q(['Temperature_height_above_ground'], 2);
+    if(!Q.tmp) throw new Error('no GFS temperature');
+    const rest = await Promise.all([q(['Relative_humidity_height_above_ground'], 2), q(['u-component_of_wind_height_above_ground'], 10), q(['v-component_of_wind_height_above_ground'], 10),
+      q(['Precipitation_rate_surface'], 0), q(['Total_cloud_cover_entire_atmosphere'], 0), q(['MSLP_Eta_model_reduction_msl', 'Pressure_reduced_to_MSL_msl'], 0)]);
+    [Q.rh, Q.u, Q.v, Q.pr, Q.cc, Q.pres] = rest;
+    const days = wxFarBuild(Q); if(Object.keys(days).length < 2) throw new Error('no GFS days');
     WX_FAR = {pk: d.pk, t: Date.now(), days};
-  }catch(e){ WX_FAR = Object.assign(WX_FAR || {days: {}}, {pk: d.pk, fail: Date.now(), t: (WX_FAR && WX_FAR.pk === d.pk && WX_FAR.t) || 0}); }
+  }catch(e){ WX_FDBG.push('error: ' + (e && e.message || e)); WX_FAR = Object.assign(WX_FAR || {days: {}}, {pk: d.pk, fail: Date.now(), t: (WX_FAR && WX_FAR.pk === d.pk && WX_FAR.t) || 0}); }
   try{ localStorage.setItem(WX_FKEY, JSON.stringify(WX_FAR)); }catch(e){}
   WX.fbusy = false; wxRepaint(); try{ wxRefreshOpen(); }catch(e){}
 }
@@ -11266,7 +11277,7 @@ function wxOpenDay(iso){
     + '<p class="wx-line"><span>' + wxMainText(x) + '</span>' + wxSunHtml(iso) + '</p>'
     + (x.far ? '<p class="wx-line" style="font-weight:500;color:var(--muted)">' + esc(t('wx_far')) + '</p>' : '') + '<h4>' + esc(t('wx_hourly')) + '</h4><table class="wx-tbl">' + rows + '</table>'
     + '<button class="del-btn" id="wxOpenDay" style="border-color:var(--border);color:var(--ink);">' + esc(t('wx_open')) + '</button>'
-    + '<p class="wx-src">' + esc(t('wx_src')) + ': MET Norway (CC BY 4.0) · NOAA GFS · OpenStreetMap · NOAA</p>'
+    + (WX_FAR && WX_FAR.fail && Date.now() - WX_FAR.fail < 3600000 ? '<p class="wx-src">GFS: ' + esc(WX_FDBG.join('; ') || '–') + '</p>' : '') + '<p class="wx-src">' + esc(t('wx_src')) + ': MET Norway (CC BY 4.0) · NOAA GFS (Unidata/UW-Madison THREDDS) · OpenStreetMap · NOAA</p>'
     + (typeof w === 'number' ? '' : '<p class="wx-src">🌊 ' + esc(t('wx_water')) + ': – (' + esc(WX.wbusy ? 'loading…' : (WX_DBG.join('; ') || 'not started')) + ')</p>');
   document.getElementById('wxOpenDay').onclick = ()=> openDaySheet(iso);
   document.getElementById('overlay').classList.add('active'); sheet.scrollTop = 0;
