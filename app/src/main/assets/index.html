@@ -11185,7 +11185,11 @@ async function wxFarRun(force){
   try{ localStorage.setItem(WX_FKEY, JSON.stringify(WX_FAR)); }catch(e){}
   WX.fbusy = false; wxRepaint(); try{ wxRefreshOpen(); }catch(e){}
 }
-function wxFarDay(iso){ const d = WX.data, f = WX_FAR; return d && f && f.pk === d.pk && f.days ? (f.days[iso] || null) : null; }
+function wxFarDay(iso){
+  const d = WX.data, f = WX_FAR; if(!d || !f || f.pk !== d.pk || !f.days) return null;
+  const n = (Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(+todayISO.slice(0, 4), +todayISO.slice(5, 7) - 1, +todayISO.slice(8, 10))) / 864e5;
+  return n > 14 ? null : (f.days[iso] || null);                  // 15 days in total: today + 14
+}
 function wxDay(iso){ const d = WX.data; if(!d || d.pk !== wxPlaceKey()) return null; return d.days[iso] || wxFarDay(iso); }
 function wxIcon(sym){
   const s = String(sym || ''), night = s.includes('_night');           // MET symbol codes end in _day / _night / _polartwilight
