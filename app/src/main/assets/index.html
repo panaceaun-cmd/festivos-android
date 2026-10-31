@@ -55,6 +55,60 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .cal-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 10px;}
 .cal-head button{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:0 16px 6px; min-width:58px; height:58px; font-size:2.8rem; line-height:1; font-weight:300; color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center;}
 #calGrid{touch-action:pan-y pinch-zoom;}
+#calcBtn{flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--ink); cursor:pointer; font-size:.85rem; font-weight:700;}
+#calcBtn.on{background:#2e7d32; border-color:#2e7d32; color:#fff;}
+.calcrow input[type=checkbox]{width:24px; height:24px; accent-color:#2e7d32; flex:0 0 auto; cursor:pointer;}
+/* numbers over the dates: the number field on top, the date pushed down */
+.day.calc{container-type:inline-size;}
+.day.calc .cnum{position:absolute; left:5%; right:5%; top:5%; width:90%; box-sizing:border-box; height:36%; min-width:0; font-size:clamp(.62rem, 18cqw, 1.15rem); font-weight:700; text-align:center; border:1px solid var(--border); border-radius:6px; background:rgba(255,255,255,.93); color:#111; padding:0 2px; outline:none;}
+.day.calc .cnum:focus{border-color:#2e7d32; box-shadow:0 0 0 2px rgba(46,125,50,.35);}
+.day.calc .num{margin-top:40%; font-size:clamp(.85rem, 25cqw, 1.7rem); line-height:1; position:relative; z-index:1;}
+.day.calc.closed-risk::before{display:none;}
+.day.calc.csel{background:#bfe0ff !important; outline:2px solid #1e88e5; color:#111;}
+#calGrid.calcmode{touch-action:none; user-select:none; -webkit-user-select:none;}
+#calGrid.calcmode .cnum{user-select:text; -webkit-user-select:text;}
+.calc-rep{margin-top:8px;}
+.calc-rep .pk-rep{padding:6px 2px;}
+.calc-rep .pk-add{margin:0 0 6px; width:100%;}
+#pkGrid{touch-action:none; user-select:none; -webkit-user-select:none;}
+#pkGrid .cnum{user-select:text; -webkit-user-select:text;}
+/* calculator window */
+.cov{position:fixed; inset:0; z-index:500; background:rgba(0,0,0,.35); display:flex; justify-content:center; --c-bg:#fff; --c-head:#e6ebf2; --c-key:#fff; --c-fn:#c5d0d9; --c-txt:#1f3a5f; --c-tape:#111; --c-line:#8a97a5; --c-bd:#9aa7b4;}
+.cov[hidden]{display:none;}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cov{--c-bg:#141311; --c-head:#26303b; --c-key:#2a2926; --c-fn:#3a4654; --c-txt:#dfe8f3; --c-tape:#f2f0ec; --c-line:#76828f; --c-bd:#55606c;} }
+:root[data-theme="dark"] .cov{--c-bg:#141311; --c-head:#26303b; --c-key:#2a2926; --c-fn:#3a4654; --c-txt:#dfe8f3; --c-tape:#f2f0ec; --c-line:#76828f; --c-bd:#55606c;}
+.cw{width:100%; max-width:520px; height:100%; background:var(--c-bg); display:flex; flex-direction:column; overflow:hidden; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);}
+.cbar{display:flex; align-items:center; gap:6px; background:var(--c-head); padding:10px 12px; color:var(--c-tape); font-size:1.15rem; flex:0 0 auto;}
+.cbar b{flex:1; font-weight:600; text-align:start;}
+.cbar .cact{display:flex; gap:2px; margin-inline-start:auto;}
+.cbar button{background:none; border:none; font-size:1.25rem; cursor:pointer; padding:6px 8px; border-radius:8px; color:var(--c-tape);}
+.cbar button:active{background:rgba(0,0,0,.12);}
+.cbar .pk-nav{font-size:1.5rem; font-weight:700;}
+#calcPick .cbar b{text-align:center;}
+.ctape{flex:1 1 auto; overflow-y:auto; padding:10px 14px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:1.25rem; color:var(--c-tape); min-height:60px; background:var(--c-bg);}
+.ctape .cr{display:flex; gap:14px; justify-content:flex-start; line-height:1.45; width:max-content; min-width:60%; max-width:100%;}
+.ctape .cr i{font-style:normal; width:1.1em; text-align:center; flex:0 0 auto;}
+.ctape .cr span{margin-inline-start:auto; text-align:end; font-variant-numeric:tabular-nums; white-space:pre;}
+.ctape .cr.neg{color:#c62828;}
+.ctape .cr.sum{border-top:1px solid var(--c-line); margin-top:3px; padding-top:3px; font-weight:700;}
+.ctape .cr.cur span::after{content:''; display:inline-block; width:2px; height:1.1em; background:var(--c-tape); vertical-align:-.15em; margin-inline-start:2px; animation:cblink 1s steps(1) infinite;}
+.ctape hr{border:none; border-top:2px dashed var(--c-line); margin:10px 0;}
+@keyframes cblink{50%{opacity:0;}}
+.cdisp{display:flex; align-items:center; gap:10px; background:var(--c-head); padding:10px 14px; flex:0 0 auto;}
+.cdisp #cMem{font-weight:700; color:#1e88e5; width:1.4em;}
+.cdisp b{flex:1; text-align:end; font-size:1.9rem; color:var(--c-txt); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums;}
+.cdisp button{background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--c-txt);}
+.ckeys{display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:1fr; height:min(56vh,430px); flex:0 0 auto; gap:1px; background:var(--c-bd); border-top:1px solid var(--c-bd);}
+.ckeys button{border:none; background:var(--c-key); color:var(--c-txt); font-size:1.6rem; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.1; padding:0 2px;}
+.ckeys button.fn{background:var(--c-fn);}
+.ckeys button.ac{background:#b9612b; color:#fff;}
+.ckeys button.bs{background:#6c85a0; color:#fff;}
+.ckeys button:active{filter:brightness(.88);}
+.ckeys button small{font-size:.58rem; font-weight:600; margin-top:2px; text-align:center; line-height:1.05;}
+#calcPick .grid7{padding:6px 10px; flex:0 0 auto;}
+.pk-rep{padding:10px 14px; font-size:1rem; font-weight:700; color:var(--c-tape); flex:0 0 auto;}
+.pk-add{margin:0 14px 14px; padding:13px 12px; border-radius:12px; border:none; background:#2e7d32; color:#fff; font-size:1rem; font-weight:700; cursor:pointer; flex:0 0 auto;}
+.pk-add:disabled{opacity:.45; cursor:default;}
 /* the month (arrows + weekdays + up to 6 weeks) always fits in the window height */
 #monthView{max-width:max(300px, calc((100vh - 180px) * 7 / 6 + 24px)); max-width:max(300px, calc((100dvh - 180px) * 7 / 6 + 24px)); margin:0 auto;}
 .cal-tools{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
@@ -602,6 +656,10 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
       <button type="button" data-v="day"></button>
     </div>
     </div>
+    <div class="plrow calcrow">
+      <input type="checkbox" id="calcShow">
+      <button type="button" id="calcBtn"></button>
+    </div>
     <div class="plrow">
       <input type="checkbox" id="planShow" checked>
       <button type="button" id="planBtn"></button>
@@ -618,6 +676,7 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
       <button id="nextMonth" aria-label="›">›</button>
     </div>
     <div class="grid7" id="calGrid"></div>
+    <div class="calc-rep" id="calcRepBox" hidden><div class="pk-rep" id="calcRepTxt"></div><button type="button" class="pk-add" id="calcRepAdd"></button></div>
     <p class="xhint" id="calNote" style="text-align:center;margin-top:10px;"></p>
     </div>
     <div id="yearView" hidden>
@@ -732,11 +791,30 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
       </div>
       <div class="th-sw" id="bgSw"></div>
     </div>
+      <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;">ℹ️ <span data-i18n="ab_title"></span></h4>
+    <div class="sync-box" id="aboutBox">
+      <p style="font-size:.82rem;color:var(--muted);line-height:1.5;margin:0 0 8px;" data-i18n="ab_text"></p>
+      <p dir="ltr" style="font-size:.74rem;color:var(--muted);line-height:1.6;margin:0;word-break:break-word;">api.met.no/doc/License<br>creativecommons.org/licenses/by/4.0<br>openstreetmap.org/copyright<br>noaa.gov</p>
+    </div>
   </section>
 </main>
 
 <footer data-i18n="footer"></footer>
 
+<div class="cov" id="calcOv" hidden><div class="cw">
+  <div class="cbar"><b id="cTitle"></b><span class="cact">
+    <button type="button" id="cBtnCopy">📋</button><button type="button" id="cBtnShare">📤</button><button type="button" id="cBtnMail">✉️</button><button type="button" id="cBtnClr">🗑️</button><button type="button" id="cBtnClose">✕</button></span></div>
+  <div class="ctape" id="cTape"></div>
+  <div class="cdisp"><span id="cMem"></span><b id="cDisp">0</b><button type="button" id="cDispCopy">📋</button></div>
+  <div class="ckeys" id="cKeys"></div>
+</div></div>
+<div class="cov" id="calcPick" hidden style="z-index:520"><div class="cw">
+  <div class="cbar"><button type="button" class="pk-nav" id="pkPrev">‹</button><b id="pkLabel"></b><button type="button" class="pk-nav" id="pkNext">›</button><span class="cact"><button type="button" id="pkClose">✕</button></span></div>
+  <p class="xhint" id="pkHint" style="text-align:center;margin:6px 8px"></p>
+  <div class="grid7" id="pkGrid"></div>
+  <div class="pk-rep" id="pkRep"></div>
+  <button type="button" class="pk-add" id="pkAdd"></button>
+</div></div>
 <div class="overlay" id="overlay">
   <div class="sheet" id="sheet"></div>
 </div>
@@ -1298,6 +1376,10 @@ const WXH_I18N = {"ar":{"wx_hum":"الرطوبة","wx_pres":"الضغط"},"az":{
 Object.keys(WXH_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WXH_I18N[l]); });
 const WXG_I18N = {"ar":{"wx_far":"توقع نموذج GFS (NOAA) للأيام البعيدة — أقل دقة"},"az":{"wx_far":"uzaq günlər üçün GFS (NOAA) model proqnozu — daha az dəqiq"},"bg":{"wx_far":"прогноза на модела GFS (NOAA) за далечни дни — по-малко надеждна"},"bn":{"wx_far":"দূরবর্তী দিনের জন্য GFS (NOAA) মডেল পূর্বাভাস — কম নির্ভরযোগ্য"},"ca":{"wx_far":"previsió del model GFS (NOAA) per a dies llunyans — menys fiable"},"cs":{"wx_far":"předpověď modelu GFS (NOAA) pro vzdálené dny — méně spolehlivá"},"da":{"wx_far":"GFS-modelprognose (NOAA) for fjerne dage — mindre pålidelig"},"de":{"wx_far":"GFS-Modellvorhersage (NOAA) für ferne Tage — weniger zuverlässig"},"el":{"wx_far":"πρόγνωση μοντέλου GFS (NOAA) για μακρινές ημέρες — λιγότερο αξιόπιστη"},"en":{"wx_far":"GFS model forecast (NOAA) for distant days — less reliable"},"es":{"wx_far":"previsión del modelo GFS (NOAA) para días lejanos — menos fiable"},"et":{"wx_far":"GFS-mudeli (NOAA) ennustus kaugete päevade jaoks — vähem usaldusväärne"},"eu":{"wx_far":"GFS (NOAA) ereduaren iragarpena urruneko egunetarako — fidagarritasun txikiagoa"},"fa":{"wx_far":"پیش‌بینی مدل GFS (NOAA) برای روزهای دور — کم‌اعتمادتر"},"fi":{"wx_far":"GFS-mallin (NOAA) ennuste kaukaisille päiville — epävarmempi"},"fr":{"wx_far":"prévision du modèle GFS (NOAA) pour les jours lointains — moins fiable"},"gl":{"wx_far":"previsión do modelo GFS (NOAA) para días afastados — menos fiable"},"he":{"wx_far":"תחזית מודל GFS (NOAA) לימים רחוקים — פחות אמינה"},"hi":{"wx_far":"दूर के दिनों के लिए GFS (NOAA) मॉडल पूर्वानुमान — कम भरोसेमंद"},"hr":{"wx_far":"prognoza modela GFS (NOAA) za daleke dane — manje pouzdana"},"hu":{"wx_far":"GFS-modell (NOAA) előrejelzés a távoli napokra — kevésbé megbízható"},"hy":{"wx_far":"GFS (NOAA) մոդելի կանխատեսում հեռավոր օրերի համար — ավելի քիչ հուսալի"},"id":{"wx_far":"prakiraan model GFS (NOAA) untuk hari yang jauh — kurang andal"},"it":{"wx_far":"previsione del modello GFS (NOAA) per i giorni lontani — meno affidabile"},"ja":{"wx_far":"遠い日のGFSモデル予報（NOAA）— 信頼度は低め"},"ka":{"wx_far":"GFS (NOAA) მოდელის პროგნოზი შორეული დღეებისთვის — ნაკლებად საიმედო"},"ko":{"wx_far":"먼 날짜의 GFS(NOAA) 모델 예보 — 신뢰도가 낮음"},"lt":{"wx_far":"GFS (NOAA) modelio prognozė tolimoms dienoms — mažiau patikima"},"lv":{"wx_far":"GFS (NOAA) modeļa prognoze tālām dienām — mazāk droša"},"ms":{"wx_far":"ramalan model GFS (NOAA) untuk hari jauh — kurang dipercayai"},"nb":{"wx_far":"GFS-modellvarsel (NOAA) for fjerne dager — mindre pålitelig"},"nl":{"wx_far":"GFS-modelvoorspelling (NOAA) voor verre dagen — minder betrouwbaar"},"pa":{"wx_far":"ਦੂਰ ਦੇ ਦਿਨਾਂ ਲਈ GFS (NOAA) ਮਾਡਲ ਭਵਿੱਖਬਾਣੀ — ਘੱਟ ਭਰੋਸੇਯੋਗ"},"pl":{"wx_far":"prognoza modelu GFS (NOAA) na dalekie dni — mniej wiarygodna"},"pt":{"wx_far":"previsão do modelo GFS (NOAA) para dias distantes — menos fiável"},"ro":{"wx_far":"prognoza modelului GFS (NOAA) pentru zile îndepărtate — mai puțin fiabilă"},"ru":{"wx_far":"прогноз модели GFS (NOAA) на дальние дни — менее надёжен"},"sk":{"wx_far":"predpoveď modelu GFS (NOAA) na vzdialené dni — menej spoľahlivá"},"sl":{"wx_far":"napoved modela GFS (NOAA) za oddaljene dni — manj zanesljiva"},"sq":{"wx_far":"parashikimi i modelit GFS (NOAA) për ditë të largëta — më pak i besueshëm"},"sr":{"wx_far":"прогноза модела GFS (NOAA) за далеке дане — мање поуздана"},"sv":{"wx_far":"GFS-modellprognos (NOAA) för avlägsna dagar — mindre tillförlitlig"},"sw":{"wx_far":"utabiri wa modeli ya GFS (NOAA) kwa siku za mbali — si wa kuaminika sana"},"th":{"wx_far":"พยากรณ์จากแบบจำลอง GFS (NOAA) สำหรับวันที่ไกลออกไป — เชื่อถือได้น้อยกว่า"},"tl":{"wx_far":"pagtataya ng modelong GFS (NOAA) para sa malalayong araw — mas hindi maaasahan"},"tr":{"wx_far":"uzak günler için GFS (NOAA) model tahmini — daha az güvenilir"},"uk":{"wx_far":"прогноз моделі GFS (NOAA) на далекі дні — менш надійний"},"ur":{"wx_far":"دور کے دنوں کے لیے GFS (NOAA) ماڈل کی پیش گوئی — کم قابلِ اعتماد"},"vi":{"wx_far":"dự báo mô hình GFS (NOAA) cho những ngày xa — kém tin cậy hơn"},"zh":{"wx_far":"远期天数的GFS模型预报（NOAA）——可靠性较低"}};
 Object.keys(WXG_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, WXG_I18N[l]); });
+const ABT_I18N = {"ar":{"ab_title":"عن التطبيق","ab_text":"توقعات الطقس: MET Norway (ترخيص CC BY 4.0)، والأيام 11–15 من نموذج GFS (NOAA). حرارة الماء: NOAA. المدن: © مساهمو OpenStreetMap (ODbL). تم تحويل البيانات وعرضها في التطبيق؛ لا تدعم MET Norway وNOAA وOpenStreetMap هذا التطبيق ولا تزكيه."},"az":{"ab_title":"Tətbiq haqqında","ab_text":"Hava proqnozu: MET Norway (CC BY 4.0 lisenziyası), 11–15-ci günlər — GFS modeli (NOAA). Suyun temperaturu: NOAA. Şəhərlər: © OpenStreetMap töhfəçiləri (ODbL). Məlumatlar tətbiqdə göstərilmək üçün çevrilib; MET Norway, NOAA və OpenStreetMap bu tətbiqi dəstəkləmir və təsdiq etmir."},"bg":{"ab_title":"За приложението","ab_text":"Прогноза за времето: MET Norway (лиценз CC BY 4.0), дни 11–15 — модел GFS (NOAA). Температура на водата: NOAA. Градове: © сътрудниците на OpenStreetMap (ODbL). Данните са преработени за показване в приложението; MET Norway, NOAA и OpenStreetMap не подкрепят и не одобряват това приложение."},"bn":{"ab_title":"অ্যাপ সম্পর্কে","ab_text":"আবহাওয়ার পূর্বাভাস: MET Norway (CC BY 4.0 লাইসেন্স), ১১–১৫তম দিন — GFS মডেল (NOAA)। পানির তাপমাত্রা: NOAA। শহর: © OpenStreetMap অবদানকারীরা (ODbL)। অ্যাপে দেখানোর জন্য ডেটা রূপান্তর করা হয়েছে; MET Norway, NOAA ও OpenStreetMap এই অ্যাপকে সমর্থন বা অনুমোদন করে না।"},"ca":{"ab_title":"Sobre l'aplicació","ab_text":"Previsió del temps: MET Norway (llicència CC BY 4.0), dies 11–15 — model GFS (NOAA). Temperatura de l'aigua: NOAA. Ciutats: © col·laboradors d'OpenStreetMap (ODbL). Les dades s'han transformat per mostrar-les a l'aplicació; MET Norway, NOAA i OpenStreetMap no avalen ni recolzen aquesta aplicació."},"cs":{"ab_title":"O aplikaci","ab_text":"Předpověď počasí: MET Norway (licence CC BY 4.0), dny 11–15 — model GFS (NOAA). Teplota vody: NOAA. Města: © přispěvatelé OpenStreetMap (ODbL). Data byla upravena pro zobrazení v aplikaci; MET Norway, NOAA ani OpenStreetMap tuto aplikaci nepodporují ani neschvalují."},"da":{"ab_title":"Om appen","ab_text":"Vejrudsigt: MET Norway (licens CC BY 4.0), dag 11–15 — GFS-modellen (NOAA). Vandtemperatur: NOAA. Byer: © OpenStreetMap-bidragydere (ODbL). Data er bearbejdet til visning i appen; MET Norway, NOAA og OpenStreetMap støtter eller godkender ikke denne app."},"de":{"ab_title":"Über die App","ab_text":"Wettervorhersage: MET Norway (Lizenz CC BY 4.0), Tage 11–15 — GFS-Modell (NOAA). Wassertemperatur: NOAA. Orte: © OpenStreetMap-Mitwirkende (ODbL). Die Daten wurden für die Anzeige in der App umgewandelt; MET Norway, NOAA und OpenStreetMap unterstützen oder billigen diese App nicht."},"el":{"ab_title":"Σχετικά με την εφαρμογή","ab_text":"Πρόγνωση καιρού: MET Norway (άδεια CC BY 4.0), ημέρες 11–15 — μοντέλο GFS (NOAA). Θερμοκρασία νερού: NOAA. Πόλεις: © συνεισφέροντες του OpenStreetMap (ODbL). Τα δεδομένα μετασχηματίστηκαν για προβολή στην εφαρμογή· οι MET Norway, NOAA και OpenStreetMap δεν υποστηρίζουν ούτε εγκρίνουν αυτή την εφαρμογή."},"en":{"ab_title":"About the app","ab_text":"Weather forecast: MET Norway (licence CC BY 4.0), days 11–15 — GFS model (NOAA). Water temperature: NOAA. Cities: © OpenStreetMap contributors (ODbL). The data was converted for display in the app; MET Norway, NOAA and OpenStreetMap do not endorse or support this app."},"es":{"ab_title":"Acerca de la app","ab_text":"Previsión del tiempo: MET Norway (licencia CC BY 4.0), días 11–15 — modelo GFS (NOAA). Temperatura del agua: NOAA. Ciudades: © colaboradores de OpenStreetMap (ODbL). Los datos se han transformado para mostrarlos en la app; MET Norway, NOAA y OpenStreetMap no respaldan ni apoyan esta aplicación."},"et":{"ab_title":"Rakenduse kohta","ab_text":"Ilmaennustus: MET Norway (litsents CC BY 4.0), päevad 11–15 — GFS-mudel (NOAA). Vee temperatuur: NOAA. Linnad: © OpenStreetMapi kaastöötajad (ODbL). Andmeid on rakenduses kuvamiseks muudetud; MET Norway, NOAA ja OpenStreetMap ei toeta ega kiida seda rakendust heaks."},"eu":{"ab_title":"Aplikazioari buruz","ab_text":"Eguraldi iragarpena: MET Norway (CC BY 4.0 lizentzia), 11–15 egunak — GFS eredua (NOAA). Uraren tenperatura: NOAA. Hiriak: © OpenStreetMap-eko laguntzaileak (ODbL). Datuak aplikazioan erakusteko eraldatu dira; MET Norway, NOAA eta OpenStreetMap-ek ez dute aplikazio hau babesten edo onartzen."},"fa":{"ab_title":"درباره برنامه","ab_text":"پیش‌بینی هوا: MET Norway (مجوز CC BY 4.0)، روزهای ۱۱ تا ۱۵ — مدل GFS (NOAA). دمای آب: NOAA. شهرها: © مشارکت‌کنندگان OpenStreetMap (ODbL). داده‌ها برای نمایش در برنامه تبدیل شده‌اند؛ MET Norway، NOAA و OpenStreetMap از این برنامه پشتیبانی یا تأیید نمی‌کنند."},"fi":{"ab_title":"Tietoja sovelluksesta","ab_text":"Sääennuste: MET Norway (lisenssi CC BY 4.0), päivät 11–15 — GFS-malli (NOAA). Veden lämpötila: NOAA. Kaupungit: © OpenStreetMapin tekijät (ODbL). Tietoja on muokattu sovelluksessa näytettäväksi; MET Norway, NOAA ja OpenStreetMap eivät tue tai hyväksy tätä sovellusta."},"fr":{"ab_title":"À propos de l'application","ab_text":"Prévisions météo : MET Norway (licence CC BY 4.0), jours 11–15 — modèle GFS (NOAA). Température de l'eau : NOAA. Villes : © contributeurs OpenStreetMap (ODbL). Les données ont été transformées pour l'affichage dans l'application ; MET Norway, NOAA et OpenStreetMap ne soutiennent ni n'approuvent cette application."},"gl":{"ab_title":"Sobre a aplicación","ab_text":"Previsión do tempo: MET Norway (licenza CC BY 4.0), días 11–15 — modelo GFS (NOAA). Temperatura da auga: NOAA. Cidades: © colaboradores de OpenStreetMap (ODbL). Os datos transformáronse para amosalos na aplicación; MET Norway, NOAA e OpenStreetMap non avalan nin apoian esta aplicación."},"he":{"ab_title":"אודות האפליקציה","ab_text":"תחזית מזג אוויר: MET Norway (רישיון CC BY 4.0), ימים 11–15 — מודל GFS (NOAA). טמפרטורת המים: NOAA. ערים: © תורמי OpenStreetMap (ODbL). הנתונים הומרו להצגה באפליקציה; MET Norway, NOAA ו-OpenStreetMap אינן תומכות באפליקציה זו או מאשרות אותה."},"hi":{"ab_title":"ऐप के बारे में","ab_text":"मौसम पूर्वानुमान: MET Norway (CC BY 4.0 लाइसेंस), दिन 11–15 — GFS मॉडल (NOAA)। पानी का तापमान: NOAA। शहर: © OpenStreetMap योगदानकर्ता (ODbL)। डेटा को ऐप में दिखाने के लिए बदला गया है; MET Norway, NOAA और OpenStreetMap इस ऐप का समर्थन या अनुमोदन नहीं करते।"},"hr":{"ab_title":"O aplikaciji","ab_text":"Vremenska prognoza: MET Norway (licenca CC BY 4.0), dani 11–15 — model GFS (NOAA). Temperatura vode: NOAA. Gradovi: © suradnici OpenStreetMapa (ODbL). Podaci su pretvoreni za prikaz u aplikaciji; MET Norway, NOAA i OpenStreetMap ne podržavaju niti odobravaju ovu aplikaciju."},"hu":{"ab_title":"Az alkalmazásról","ab_text":"Időjárás-előrejelzés: MET Norway (CC BY 4.0 licenc), 11–15. nap — GFS modell (NOAA). Vízhőmérséklet: NOAA. Városok: © OpenStreetMap-közreműködők (ODbL). Az adatokat az alkalmazásban való megjelenítéshez átalakítottuk; a MET Norway, a NOAA és az OpenStreetMap nem támogatja és nem hagyja jóvá ezt az alkalmazást."},"hy":{"ab_title":"Հավելվածի մասին","ab_text":"Եղանակի կանխատեսում՝ MET Norway (CC BY 4.0 լիցենզիա), 11–15-րդ օրերը՝ GFS մոդել (NOAA)։ Ջրի ջերմաստիճան՝ NOAA։ Քաղաքներ՝ © OpenStreetMap-ի մասնակիցներ (ODbL)։ Տվյալները փոխակերպվել են հավելվածում ցուցադրելու համար. MET Norway-ը, NOAA-ն և OpenStreetMap-ը չեն աջակցում և չեն հավանություն տալիս այս հավելվածին։"},"id":{"ab_title":"Tentang aplikasi","ab_text":"Prakiraan cuaca: MET Norway (lisensi CC BY 4.0), hari ke-11–15 — model GFS (NOAA). Suhu air: NOAA. Kota: © kontributor OpenStreetMap (ODbL). Data diubah untuk ditampilkan di aplikasi; MET Norway, NOAA, dan OpenStreetMap tidak mendukung atau mengesahkan aplikasi ini."},"it":{"ab_title":"Informazioni sull'app","ab_text":"Previsioni meteo: MET Norway (licenza CC BY 4.0), giorni 11–15 — modello GFS (NOAA). Temperatura dell'acqua: NOAA. Città: © collaboratori di OpenStreetMap (ODbL). I dati sono stati trasformati per la visualizzazione nell'app; MET Norway, NOAA e OpenStreetMap non sostengono né approvano questa app."},"ja":{"ab_title":"アプリについて","ab_text":"天気予報：MET Norway（CC BY 4.0 ライセンス）、11〜15日目はGFSモデル（NOAA）。水温：NOAA。都市：© OpenStreetMap contributors（ODbL）。データはアプリでの表示用に変換されています。MET Norway、NOAA、OpenStreetMap は本アプリを支持・承認していません。"},"ka":{"ab_title":"აპლიკაციის შესახებ","ab_text":"ამინდის პროგნოზი: MET Norway (CC BY 4.0 ლიცენზია), 11–15 დღე — GFS მოდელი (NOAA). წყლის ტემპერატურა: NOAA. ქალაქები: © OpenStreetMap-ის კონტრიბუტორები (ODbL). მონაცემები აპლიკაციაში საჩვენებლად გარდაიქმნა; MET Norway, NOAA და OpenStreetMap არ უჭერენ მხარს და არ ამტკიცებენ ამ აპლიკაციას."},"ko":{"ab_title":"앱 정보","ab_text":"날씨 예보: MET Norway(CC BY 4.0 라이선스), 11–15일은 GFS 모델(NOAA). 수온: NOAA. 도시: © OpenStreetMap 기여자(ODbL). 데이터는 앱 표시용으로 변환되었으며, MET Norway, NOAA, OpenStreetMap은 이 앱을 지지하거나 보증하지 않습니다."},"lt":{"ab_title":"Apie programėlę","ab_text":"Orų prognozė: MET Norway (licencija CC BY 4.0), 11–15 dienos — GFS modelis (NOAA). Vandens temperatūra: NOAA. Miestai: © „OpenStreetMap“ bendradarbiai (ODbL). Duomenys pakeisti rodyti programėlėje; MET Norway, NOAA ir „OpenStreetMap“ šios programėlės neremia ir nepatvirtina."},"lv":{"ab_title":"Par lietotni","ab_text":"Laika prognoze: MET Norway (licence CC BY 4.0), 11.–15. diena — GFS modelis (NOAA). Ūdens temperatūra: NOAA. Pilsētas: © OpenStreetMap veidotāji (ODbL). Dati pārveidoti attēlošanai lietotnē; MET Norway, NOAA un OpenStreetMap šo lietotni neatbalsta un neapstiprina."},"ms":{"ab_title":"Perihal aplikasi","ab_text":"Ramalan cuaca: MET Norway (lesen CC BY 4.0), hari ke-11–15 — model GFS (NOAA). Suhu air: NOAA. Bandar: © penyumbang OpenStreetMap (ODbL). Data telah diubah untuk dipaparkan dalam aplikasi; MET Norway, NOAA dan OpenStreetMap tidak menyokong atau mengesahkan aplikasi ini."},"nb":{"ab_title":"Om appen","ab_text":"Værvarsel: MET Norway (lisens CC BY 4.0), dag 11–15 — GFS-modellen (NOAA). Vanntemperatur: NOAA. Byer: © OpenStreetMap-bidragsytere (ODbL). Dataene er bearbeidet for visning i appen; MET Norway, NOAA og OpenStreetMap støtter eller godkjenner ikke denne appen."},"nl":{"ab_title":"Over de app","ab_text":"Weersvoorspelling: MET Norway (licentie CC BY 4.0), dag 11–15 — GFS-model (NOAA). Watertemperatuur: NOAA. Steden: © OpenStreetMap-bijdragers (ODbL). De gegevens zijn bewerkt voor weergave in de app; MET Norway, NOAA en OpenStreetMap steunen of keuren deze app niet goed."},"pa":{"ab_title":"ਐਪ ਬਾਰੇ","ab_text":"ਮੌਸਮ ਦਾ ਪੂਰਵ-ਅਨੁਮਾਨ: MET Norway (CC BY 4.0 ਲਾਇਸੰਸ), 11–15 ਦਿਨ — GFS ਮਾਡਲ (NOAA)। ਪਾਣੀ ਦਾ ਤਾਪਮਾਨ: NOAA। ਸ਼ਹਿਰ: © OpenStreetMap ਯੋਗਦਾਨੀ (ODbL)। ਡੇਟਾ ਨੂੰ ਐਪ ਵਿੱਚ ਦਿਖਾਉਣ ਲਈ ਬਦਲਿਆ ਗਿਆ ਹੈ; MET Norway, NOAA ਅਤੇ OpenStreetMap ਇਸ ਐਪ ਦਾ ਸਮਰਥਨ ਜਾਂ ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਦਿੰਦੇ।"},"pl":{"ab_title":"O aplikacji","ab_text":"Prognoza pogody: MET Norway (licencja CC BY 4.0), dni 11–15 — model GFS (NOAA). Temperatura wody: NOAA. Miasta: © współtwórcy OpenStreetMap (ODbL). Dane zostały przetworzone na potrzeby wyświetlania w aplikacji; MET Norway, NOAA i OpenStreetMap nie popierają ani nie zatwierdzają tej aplikacji."},"pt":{"ab_title":"Sobre a aplicação","ab_text":"Previsão do tempo: MET Norway (licença CC BY 4.0), dias 11–15 — modelo GFS (NOAA). Temperatura da água: NOAA. Cidades: © colaboradores do OpenStreetMap (ODbL). Os dados foram transformados para exibição na aplicação; MET Norway, NOAA e OpenStreetMap não apoiam nem aprovam esta aplicação."},"ro":{"ab_title":"Despre aplicație","ab_text":"Prognoza meteo: MET Norway (licență CC BY 4.0), zilele 11–15 — modelul GFS (NOAA). Temperatura apei: NOAA. Orașe: © contribuitorii OpenStreetMap (ODbL). Datele au fost transformate pentru afișarea în aplicație; MET Norway, NOAA și OpenStreetMap nu susțin și nu aprobă această aplicație."},"ru":{"ab_title":"О приложении","ab_text":"Прогноз погоды: MET Norway (лицензия CC BY 4.0), дни 11–15 — модель GFS (NOAA). Температура воды: NOAA. Города: © участники OpenStreetMap (ODbL). Данные преобразованы для показа в приложении; MET Norway, NOAA и OpenStreetMap не поддерживают и не одобряют это приложение."},"sk":{"ab_title":"O aplikácii","ab_text":"Predpoveď počasia: MET Norway (licencia CC BY 4.0), dni 11–15 — model GFS (NOAA). Teplota vody: NOAA. Mestá: © prispievatelia OpenStreetMap (ODbL). Údaje boli upravené na zobrazenie v aplikácii; MET Norway, NOAA ani OpenStreetMap túto aplikáciu nepodporujú ani neschvaľujú."},"sl":{"ab_title":"O aplikaciji","ab_text":"Vremenska napoved: MET Norway (licenca CC BY 4.0), dnevi 11–15 — model GFS (NOAA). Temperatura vode: NOAA. Mesta: © sodelavci OpenStreetMap (ODbL). Podatki so preoblikovani za prikaz v aplikaciji; MET Norway, NOAA in OpenStreetMap te aplikacije ne podpirajo in ne odobravajo."},"sq":{"ab_title":"Rreth aplikacionit","ab_text":"Parashikimi i motit: MET Norway (licenca CC BY 4.0), ditët 11–15 — modeli GFS (NOAA). Temperatura e ujit: NOAA. Qytetet: © kontribuesit e OpenStreetMap (ODbL). Të dhënat janë transformuar për t'u shfaqur në aplikacion; MET Norway, NOAA dhe OpenStreetMap nuk e mbështesin dhe nuk e miratojnë këtë aplikacion."},"sr":{"ab_title":"О апликацији","ab_text":"Временска прогноза: MET Norway (лиценца CC BY 4.0), дани 11–15 — модел GFS (NOAA). Температура воде: NOAA. Градови: © сарадници OpenStreetMap-а (ODbL). Подаци су претворени за приказ у апликацији; MET Norway, NOAA и OpenStreetMap не подржавају нити одобравају ову апликацију."},"sv":{"ab_title":"Om appen","ab_text":"Väderprognos: MET Norway (licens CC BY 4.0), dag 11–15 — GFS-modellen (NOAA). Vattentemperatur: NOAA. Städer: © OpenStreetMap-bidragsgivare (ODbL). Data har bearbetats för visning i appen; MET Norway, NOAA och OpenStreetMap stöder eller godkänner inte denna app."},"sw":{"ab_title":"Kuhusu programu","ab_text":"Utabiri wa hali ya hewa: MET Norway (leseni CC BY 4.0), siku 11–15 — modeli ya GFS (NOAA). Joto la maji: NOAA. Miji: © wachangiaji wa OpenStreetMap (ODbL). Data imebadilishwa kwa ajili ya kuonyeshwa kwenye programu; MET Norway, NOAA na OpenStreetMap haziidhinishi wala kuunga mkono programu hii."},"th":{"ab_title":"เกี่ยวกับแอป","ab_text":"พยากรณ์อากาศ: MET Norway (สัญญาอนุญาต CC BY 4.0) วันที่ 11–15 ใช้แบบจำลอง GFS (NOAA) อุณหภูมิน้ำ: NOAA เมือง: © ผู้ร่วมพัฒนา OpenStreetMap (ODbL) ข้อมูลถูกแปลงเพื่อแสดงในแอป MET Norway, NOAA และ OpenStreetMap ไม่ได้สนับสนุนหรือรับรองแอปนี้"},"tl":{"ab_title":"Tungkol sa app","ab_text":"Pagtataya ng panahon: MET Norway (lisensyang CC BY 4.0), araw 11–15 — modelong GFS (NOAA). Temperatura ng tubig: NOAA. Mga lungsod: © mga nag-ambag sa OpenStreetMap (ODbL). Binago ang data para maipakita sa app; hindi sinusuportahan o inaprubahan ng MET Norway, NOAA at OpenStreetMap ang app na ito."},"tr":{"ab_title":"Uygulama hakkında","ab_text":"Hava durumu tahmini: MET Norway (CC BY 4.0 lisansı), 11–15. günler — GFS modeli (NOAA). Su sıcaklığı: NOAA. Şehirler: © OpenStreetMap katkıda bulunanlar (ODbL). Veriler uygulamada gösterilmek üzere dönüştürülmüştür; MET Norway, NOAA ve OpenStreetMap bu uygulamayı desteklemez veya onaylamaz."},"uk":{"ab_title":"Про застосунок","ab_text":"Прогноз погоди: MET Norway (ліцензія CC BY 4.0), дні 11–15 — модель GFS (NOAA). Температура води: NOAA. Міста: © учасники OpenStreetMap (ODbL). Дані перетворено для показу в застосунку; MET Norway, NOAA та OpenStreetMap не підтримують і не схвалюють цей застосунок."},"ur":{"ab_title":"ایپ کے بارے میں","ab_text":"موسم کی پیش گوئی: MET Norway (لائسنس CC BY 4.0)، دن 11–15 — GFS ماڈل (NOAA)۔ پانی کا درجہ حرارت: NOAA۔ شہر: © OpenStreetMap کے معاونین (ODbL)۔ ڈیٹا ایپ میں دکھانے کے لیے تبدیل کیا گیا ہے؛ MET Norway، NOAA اور OpenStreetMap اس ایپ کی حمایت یا توثیق نہیں کرتے۔"},"vi":{"ab_title":"Giới thiệu ứng dụng","ab_text":"Dự báo thời tiết: MET Norway (giấy phép CC BY 4.0), ngày 11–15 — mô hình GFS (NOAA). Nhiệt độ nước: NOAA. Thành phố: © những người đóng góp OpenStreetMap (ODbL). Dữ liệu đã được chuyển đổi để hiển thị trong ứng dụng; MET Norway, NOAA và OpenStreetMap không ủng hộ hay chấp thuận ứng dụng này."},"zh":{"ab_title":"关于应用","ab_text":"天气预报：MET Norway（CC BY 4.0 许可），第 11–15 天为 GFS 模型（NOAA）。水温：NOAA。城市：© OpenStreetMap 贡献者（ODbL）。数据已转换以便在应用中显示；MET Norway、NOAA 和 OpenStreetMap 不为本应用背书或提供支持。"}};
+Object.keys(ABT_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, ABT_I18N[l]); });
+const CALC_I18N = {"ar":{"calc_btn":"الحاسبة","calc_pick":"اختيار من التقويم","calc_days":"الأيام المحددة","calc_sum":"المجموع","calc_tocalc":"انسخ هذا المجموع إلى الحاسبة","calc_clear":"مسح السجل","calc_copy":"نسخ","calc_share":"إرسال","calc_confirm":"هل تريد مسح كل سجل العمليات؟","calc_hint":"مرّر إصبعك على التواريخ أو حدّد أول تاريخ وآخر تاريخ"},"az":{"calc_btn":"Kalkulyator","calc_pick":"Təqvimdən seç","calc_days":"Seçilmiş günlər","calc_sum":"Cəm","calc_tocalc":"Bu cəmi kalkulyatora köçür","calc_clear":"Tarixçəni sil","calc_copy":"Köçür","calc_share":"Göndər","calc_confirm":"Bütün hesablama tarixçəsi silinsin?","calc_hint":"Barmağınızı tarixlər üzərində çəkin və ya ilk və son tarixi seçin"},"bg":{"calc_btn":"Калкулатор","calc_pick":"Избор от календара","calc_days":"Избрани дни","calc_sum":"Сума","calc_tocalc":"Копирай тази сума в калкулатора","calc_clear":"Изтрий историята","calc_copy":"Копирай","calc_share":"Изпрати","calc_confirm":"Да се изтрие ли цялата история на изчисленията?","calc_hint":"Плъзнете пръст по датите или изберете първата и последната дата"},"bn":{"calc_btn":"ক্যালকুলেটর","calc_pick":"ক্যালেন্ডার থেকে বাছুন","calc_days":"নির্বাচিত দিন","calc_sum":"যোগফল","calc_tocalc":"এই যোগফল ক্যালকুলেটরে কপি করুন","calc_clear":"ইতিহাস মুছুন","calc_copy":"কপি","calc_share":"পাঠান","calc_confirm":"সব হিসাবের ইতিহাস মুছবেন?","calc_hint":"তারিখের উপর আঙুল টানুন বা প্রথম ও শেষ তারিখ বাছুন"},"ca":{"calc_btn":"Calculadora","calc_pick":"Tria al calendari","calc_days":"Dies seleccionats","calc_sum":"Suma","calc_tocalc":"Copia aquesta suma a la calculadora","calc_clear":"Esborra l'historial","calc_copy":"Copia","calc_share":"Envia","calc_confirm":"Vols esborrar tot l'historial de càlculs?","calc_hint":"Llisca el dit per les dates o marca la primera i l'última data"},"cs":{"calc_btn":"Kalkulačka","calc_pick":"Vybrat v kalendáři","calc_days":"Vybraných dnů","calc_sum":"Součet","calc_tocalc":"Zkopírovat tento součet do kalkulačky","calc_clear":"Smazat historii","calc_copy":"Kopírovat","calc_share":"Odeslat","calc_confirm":"Smazat celou historii výpočtů?","calc_hint":"Přejeďte prstem po datech nebo označte první a poslední datum"},"da":{"calc_btn":"Lommeregner","calc_pick":"Vælg i kalenderen","calc_days":"Valgte dage","calc_sum":"Sum","calc_tocalc":"Kopiér denne sum til lommeregneren","calc_clear":"Slet historik","calc_copy":"Kopiér","calc_share":"Send","calc_confirm":"Slet hele beregningshistorikken?","calc_hint":"Stryg med fingeren over datoerne, eller markér første og sidste dato"},"de":{"calc_btn":"Taschenrechner","calc_pick":"Im Kalender wählen","calc_days":"Ausgewählte Tage","calc_sum":"Summe","calc_tocalc":"Diese Summe in den Taschenrechner kopieren","calc_clear":"Verlauf löschen","calc_copy":"Kopieren","calc_share":"Senden","calc_confirm":"Den gesamten Rechenverlauf löschen?","calc_hint":"Mit dem Finger über die Daten streichen oder erstes und letztes Datum markieren"},"el":{"calc_btn":"Αριθμομηχανή","calc_pick":"Επιλογή από το ημερολόγιο","calc_days":"Επιλεγμένες ημέρες","calc_sum":"Άθροισμα","calc_tocalc":"Αντιγραφή αυτού του αθροίσματος στην αριθμομηχανή","calc_clear":"Διαγραφή ιστορικού","calc_copy":"Αντιγραφή","calc_share":"Αποστολή","calc_confirm":"Να διαγραφεί όλο το ιστορικό υπολογισμών;","calc_hint":"Σύρετε το δάχτυλο πάνω στις ημερομηνίες ή σημειώστε πρώτη και τελευταία ημερομηνία"},"en":{"calc_btn":"Calculator","calc_pick":"Pick on calendar","calc_days":"Days selected","calc_sum":"Sum","calc_tocalc":"Copy this sum to the calculator","calc_clear":"Clear history","calc_copy":"Copy","calc_share":"Send","calc_confirm":"Erase the whole calculation history?","calc_hint":"Swipe across the dates or mark the first and last date"},"es":{"calc_btn":"Calculadora","calc_pick":"Elegir en el calendario","calc_days":"Días seleccionados","calc_sum":"Suma","calc_tocalc":"Copiar esta suma a la calculadora","calc_clear":"Borrar historial","calc_copy":"Copiar","calc_share":"Enviar","calc_confirm":"¿Borrar todo el historial de cálculos?","calc_hint":"Desliza el dedo por las fechas o marca la primera y la última fecha"},"et":{"calc_btn":"Kalkulaator","calc_pick":"Vali kalendrist","calc_days":"Valitud päevi","calc_sum":"Summa","calc_tocalc":"Kopeeri see summa kalkulaatorisse","calc_clear":"Kustuta ajalugu","calc_copy":"Kopeeri","calc_share":"Saada","calc_confirm":"Kustutada kogu arvutuste ajalugu?","calc_hint":"Libista sõrme üle kuupäevade või märgi esimene ja viimane kuupäev"},"eu":{"calc_btn":"Kalkulagailua","calc_pick":"Aukeratu egutegian","calc_days":"Hautatutako egunak","calc_sum":"Batura","calc_tocalc":"Kopiatu batura hau kalkulagailura","calc_clear":"Ezabatu historia","calc_copy":"Kopiatu","calc_share":"Bidali","calc_confirm":"Kalkulu-historia osoa ezabatu?","calc_hint":"Pasatu hatza datetan zehar edo markatu lehen eta azken data"},"fa":{"calc_btn":"ماشین‌حساب","calc_pick":"انتخاب از تقویم","calc_days":"روزهای انتخاب‌شده","calc_sum":"جمع","calc_tocalc":"کپی این جمع به ماشین‌حساب","calc_clear":"پاک کردن تاریخچه","calc_copy":"کپی","calc_share":"ارسال","calc_confirm":"کل تاریخچه محاسبات پاک شود؟","calc_hint":"انگشت را روی تاریخ‌ها بکشید یا اولین و آخرین تاریخ را علامت بزنید"},"fi":{"calc_btn":"Laskin","calc_pick":"Valitse kalenterista","calc_days":"Valittuja päiviä","calc_sum":"Summa","calc_tocalc":"Kopioi tämä summa laskimeen","calc_clear":"Tyhjennä historia","calc_copy":"Kopioi","calc_share":"Lähetä","calc_confirm":"Poistetaanko koko laskuhistoria?","calc_hint":"Pyyhkäise sormella päivämäärien yli tai merkitse ensimmäinen ja viimeinen päivä"},"fr":{"calc_btn":"Calculatrice","calc_pick":"Choisir dans le calendrier","calc_days":"Jours sélectionnés","calc_sum":"Somme","calc_tocalc":"Copier cette somme dans la calculatrice","calc_clear":"Effacer l'historique","calc_copy":"Copier","calc_share":"Envoyer","calc_confirm":"Effacer tout l'historique des calculs ?","calc_hint":"Glissez le doigt sur les dates ou marquez la première et la dernière date"},"gl":{"calc_btn":"Calculadora","calc_pick":"Elixir no calendario","calc_days":"Días seleccionados","calc_sum":"Suma","calc_tocalc":"Copiar esta suma á calculadora","calc_clear":"Borrar o historial","calc_copy":"Copiar","calc_share":"Enviar","calc_confirm":"Borrar todo o historial de cálculos?","calc_hint":"Pasa o dedo polas datas ou marca a primeira e a última data"},"he":{"calc_btn":"מחשבון","calc_pick":"בחירה בלוח השנה","calc_days":"ימים שנבחרו","calc_sum":"סכום","calc_tocalc":"העתק סכום זה למחשבון","calc_clear":"מחק היסטוריה","calc_copy":"העתק","calc_share":"שלח","calc_confirm":"למחוק את כל היסטוריית החישובים?","calc_hint":"החליקו אצבע על התאריכים או סמנו תאריך ראשון ואחרון"},"hi":{"calc_btn":"कैलकुलेटर","calc_pick":"कैलेंडर पर चुनें","calc_days":"चुने गए दिन","calc_sum":"योग","calc_tocalc":"यह योग कैलकुलेटर में कॉपी करें","calc_clear":"इतिहास मिटाएं","calc_copy":"कॉपी","calc_share":"भेजें","calc_confirm":"क्या पूरा गणना इतिहास मिटा दें?","calc_hint":"तारीखों पर उंगली फिराएं या पहली और आख़िरी तारीख चिह्नित करें"},"hr":{"calc_btn":"Kalkulator","calc_pick":"Odaberi u kalendaru","calc_days":"Odabrani dani","calc_sum":"Zbroj","calc_tocalc":"Kopiraj ovaj zbroj u kalkulator","calc_clear":"Obriši povijest","calc_copy":"Kopiraj","calc_share":"Pošalji","calc_confirm":"Obrisati cijelu povijest izračuna?","calc_hint":"Povucite prstom preko datuma ili označite prvi i zadnji datum"},"hu":{"calc_btn":"Számológép","calc_pick":"Választás a naptárban","calc_days":"Kijelölt napok","calc_sum":"Összeg","calc_tocalc":"Összeg másolása a számológépbe","calc_clear":"Előzmények törlése","calc_copy":"Másolás","calc_share":"Küldés","calc_confirm":"Törlöd a teljes számítási előzményt?","calc_hint":"Húzza az ujját a dátumokon, vagy jelölje meg az első és az utolsó dátumot"},"hy":{"calc_btn":"Հաշվիչ","calc_pick":"Ընտրել օրացույցում","calc_days":"Ընտրված օրեր","calc_sum":"Գումար","calc_tocalc":"Պատճենել այս գումարը հաշվիչում","calc_clear":"Ջնջել պատմությունը","calc_copy":"Պատճենել","calc_share":"Ուղարկել","calc_confirm":"Ջնջե՞լ հաշվարկների ողջ պատմությունը","calc_hint":"Սահեցրեք մատը ամսաթվերի վրայով կամ նշեք առաջին և վերջին ամսաթիվը"},"id":{"calc_btn":"Kalkulator","calc_pick":"Pilih di kalender","calc_days":"Hari terpilih","calc_sum":"Jumlah","calc_tocalc":"Salin jumlah ini ke kalkulator","calc_clear":"Hapus riwayat","calc_copy":"Salin","calc_share":"Kirim","calc_confirm":"Hapus seluruh riwayat perhitungan?","calc_hint":"Geser jari di atas tanggal atau tandai tanggal pertama dan terakhir"},"it":{"calc_btn":"Calcolatrice","calc_pick":"Scegli sul calendario","calc_days":"Giorni selezionati","calc_sum":"Somma","calc_tocalc":"Copia questa somma nella calcolatrice","calc_clear":"Cancella cronologia","calc_copy":"Copia","calc_share":"Invia","calc_confirm":"Cancellare tutta la cronologia dei calcoli?","calc_hint":"Scorri il dito sulle date o segna la prima e l'ultima data"},"ja":{"calc_btn":"電卓","calc_pick":"カレンダーで選ぶ","calc_days":"選択した日数","calc_sum":"合計","calc_tocalc":"この合計を電卓にコピー","calc_clear":"履歴を消去","calc_copy":"コピー","calc_share":"送信","calc_confirm":"計算履歴をすべて消去しますか？","calc_hint":"日付の上で指をなぞるか、最初と最後の日付をタップしてください"},"ka":{"calc_btn":"კალკულატორი","calc_pick":"არჩევა კალენდარზე","calc_days":"არჩეული დღეები","calc_sum":"ჯამი","calc_tocalc":"ამ ჯამის კოპირება კალკულატორში","calc_clear":"ისტორიის წაშლა","calc_copy":"კოპირება","calc_share":"გაგზავნა","calc_confirm":"წაიშალოს გამოთვლების მთელი ისტორია?","calc_hint":"გაატარეთ თითი თარიღებზე ან მონიშნეთ პირველი და ბოლო თარიღი"},"ko":{"calc_btn":"계산기","calc_pick":"달력에서 선택","calc_days":"선택한 일수","calc_sum":"합계","calc_tocalc":"이 합계를 계산기로 복사","calc_clear":"기록 지우기","calc_copy":"복사","calc_share":"보내기","calc_confirm":"계산 기록을 모두 지울까요?","calc_hint":"날짜 위로 손가락을 밀거나 첫 날짜와 마지막 날짜를 표시하세요"},"lt":{"calc_btn":"Skaičiuotuvas","calc_pick":"Pasirinkti kalendoriuje","calc_days":"Pasirinkta dienų","calc_sum":"Suma","calc_tocalc":"Nukopijuoti šią sumą į skaičiuotuvą","calc_clear":"Išvalyti istoriją","calc_copy":"Kopijuoti","calc_share":"Siųsti","calc_confirm":"Ištrinti visą skaičiavimų istoriją?","calc_hint":"Perbraukite pirštu per datas arba pažymėkite pirmą ir paskutinę datą"},"lv":{"calc_btn":"Kalkulators","calc_pick":"Izvēlēties kalendārā","calc_days":"Izvēlētās dienas","calc_sum":"Summa","calc_tocalc":"Kopēt šo summu kalkulatorā","calc_clear":"Dzēst vēsturi","calc_copy":"Kopēt","calc_share":"Sūtīt","calc_confirm":"Dzēst visu aprēķinu vēsturi?","calc_hint":"Velciet pirkstu pār datumiem vai atzīmējiet pirmo un pēdējo datumu"},"ms":{"calc_btn":"Kalkulator","calc_pick":"Pilih pada kalendar","calc_days":"Hari dipilih","calc_sum":"Jumlah","calc_tocalc":"Salin jumlah ini ke kalkulator","calc_clear":"Padam sejarah","calc_copy":"Salin","calc_share":"Hantar","calc_confirm":"Padam seluruh sejarah pengiraan?","calc_hint":"Seret jari merentasi tarikh atau tandakan tarikh pertama dan terakhir"},"nb":{"calc_btn":"Kalkulator","calc_pick":"Velg i kalenderen","calc_days":"Valgte dager","calc_sum":"Sum","calc_tocalc":"Kopier denne summen til kalkulatoren","calc_clear":"Slett historikk","calc_copy":"Kopier","calc_share":"Send","calc_confirm":"Slette hele beregningshistorikken?","calc_hint":"Dra fingeren over datoene, eller marker første og siste dato"},"nl":{"calc_btn":"Rekenmachine","calc_pick":"Kies in de kalender","calc_days":"Geselecteerde dagen","calc_sum":"Som","calc_tocalc":"Kopieer deze som naar de rekenmachine","calc_clear":"Geschiedenis wissen","calc_copy":"Kopiëren","calc_share":"Verzenden","calc_confirm":"De hele rekengeschiedenis wissen?","calc_hint":"Veeg met je vinger over de datums of markeer de eerste en laatste datum"},"pa":{"calc_btn":"ਕੈਲਕੁਲੇਟਰ","calc_pick":"ਕੈਲੰਡਰ ਤੋਂ ਚੁਣੋ","calc_days":"ਚੁਣੇ ਦਿਨ","calc_sum":"ਜੋੜ","calc_tocalc":"ਇਹ ਜੋੜ ਕੈਲਕੁਲੇਟਰ ਵਿੱਚ ਕਾਪੀ ਕਰੋ","calc_clear":"ਇਤਿਹਾਸ ਮਿਟਾਓ","calc_copy":"ਕਾਪੀ","calc_share":"ਭੇਜੋ","calc_confirm":"ਕੀ ਸਾਰਾ ਹਿਸਾਬ ਇਤਿਹਾਸ ਮਿਟਾਉਣਾ ਹੈ?","calc_hint":"ਤਾਰੀਖਾਂ ਉੱਤੇ ਉਂਗਲ ਫੇਰੋ ਜਾਂ ਪਹਿਲੀ ਅਤੇ ਆਖਰੀ ਤਾਰੀਖ ਚੁਣੋ"},"pl":{"calc_btn":"Kalkulator","calc_pick":"Wybierz w kalendarzu","calc_days":"Wybrane dni","calc_sum":"Suma","calc_tocalc":"Skopiuj tę sumę do kalkulatora","calc_clear":"Wyczyść historię","calc_copy":"Kopiuj","calc_share":"Wyślij","calc_confirm":"Usunąć całą historię obliczeń?","calc_hint":"Przesuń palcem po datach lub zaznacz pierwszą i ostatnią datę"},"pt":{"calc_btn":"Calculadora","calc_pick":"Escolher no calendário","calc_days":"Dias selecionados","calc_sum":"Soma","calc_tocalc":"Copiar esta soma para a calculadora","calc_clear":"Apagar histórico","calc_copy":"Copiar","calc_share":"Enviar","calc_confirm":"Apagar todo o histórico de cálculos?","calc_hint":"Deslize o dedo pelas datas ou marque a primeira e a última data"},"ro":{"calc_btn":"Calculator","calc_pick":"Alege din calendar","calc_days":"Zile selectate","calc_sum":"Suma","calc_tocalc":"Copiază această sumă în calculator","calc_clear":"Șterge istoricul","calc_copy":"Copiază","calc_share":"Trimite","calc_confirm":"Ștergi tot istoricul calculelor?","calc_hint":"Trage degetul peste date sau marchează prima și ultima dată"},"ru":{"calc_btn":"Калькулятор","calc_pick":"Выбрать на календаре","calc_days":"Выделено дней","calc_sum":"Сумма","calc_tocalc":"Скопировать эту сумму в калькулятор","calc_clear":"Стереть историю","calc_copy":"Копировать","calc_share":"Отправить","calc_confirm":"Стереть всю историю расчётов?","calc_hint":"Проведите пальцем по датам или отметьте первую и последнюю дату"},"sk":{"calc_btn":"Kalkulačka","calc_pick":"Vybrať v kalendári","calc_days":"Vybraných dní","calc_sum":"Súčet","calc_tocalc":"Skopírovať tento súčet do kalkulačky","calc_clear":"Vymazať históriu","calc_copy":"Kopírovať","calc_share":"Odoslať","calc_confirm":"Vymazať celú históriu výpočtov?","calc_hint":"Prejdite prstom po dátumoch alebo označte prvý a posledný dátum"},"sl":{"calc_btn":"Kalkulator","calc_pick":"Izberi v koledarju","calc_days":"Izbrani dnevi","calc_sum":"Vsota","calc_tocalc":"Kopiraj to vsoto v kalkulator","calc_clear":"Počisti zgodovino","calc_copy":"Kopiraj","calc_share":"Pošlji","calc_confirm":"Izbrišem vso zgodovino izračunov?","calc_hint":"Podrsajte s prstom čez datume ali označite prvi in zadnji datum"},"sq":{"calc_btn":"Kalkulatori","calc_pick":"Zgjidh në kalendar","calc_days":"Ditë të zgjedhura","calc_sum":"Shuma","calc_tocalc":"Kopjo këtë shumë në kalkulator","calc_clear":"Fshi historikun","calc_copy":"Kopjo","calc_share":"Dërgo","calc_confirm":"Të fshihet i gjithë historiku i llogaritjeve?","calc_hint":"Rrëshqit gishtin mbi datat ose shëno datën e parë dhe të fundit"},"sr":{"calc_btn":"Калкулатор","calc_pick":"Изабери у календару","calc_days":"Изабрани дани","calc_sum":"Збир","calc_tocalc":"Копирај овај збир у калкулатор","calc_clear":"Обриши историју","calc_copy":"Копирај","calc_share":"Пошаљи","calc_confirm":"Обрисати целу историју израчунавања?","calc_hint":"Повуците прстом преко датума или означите први и последњи датум"},"sv":{"calc_btn":"Räknare","calc_pick":"Välj i kalendern","calc_days":"Valda dagar","calc_sum":"Summa","calc_tocalc":"Kopiera summan till räknaren","calc_clear":"Rensa historik","calc_copy":"Kopiera","calc_share":"Skicka","calc_confirm":"Radera hela beräkningshistoriken?","calc_hint":"Dra fingret över datumen eller markera första och sista datum"},"sw":{"calc_btn":"Kikokotoo","calc_pick":"Chagua kwenye kalenda","calc_days":"Siku zilizochaguliwa","calc_sum":"Jumla","calc_tocalc":"Nakili jumla hii kwenye kikokotoo","calc_clear":"Futa historia","calc_copy":"Nakili","calc_share":"Tuma","calc_confirm":"Futa historia yote ya hesabu?","calc_hint":"Telezesha kidole juu ya tarehe au weka alama tarehe ya kwanza na ya mwisho"},"th":{"calc_btn":"เครื่องคิดเลข","calc_pick":"เลือกในปฏิทิน","calc_days":"จำนวนวันที่เลือก","calc_sum":"ผลรวม","calc_tocalc":"คัดลอกผลรวมนี้ไปยังเครื่องคิดเลข","calc_clear":"ล้างประวัติ","calc_copy":"คัดลอก","calc_share":"ส่ง","calc_confirm":"ลบประวัติการคำนวณทั้งหมดหรือไม่?","calc_hint":"ลากนิ้วผ่านวันที่ หรือเลือกวันแรกและวันสุดท้าย"},"tl":{"calc_btn":"Calculator","calc_pick":"Pumili sa kalendaryo","calc_days":"Mga napiling araw","calc_sum":"Kabuuan","calc_tocalc":"Kopyahin ang kabuuang ito sa calculator","calc_clear":"Burahin ang kasaysayan","calc_copy":"Kopyahin","calc_share":"Ipadala","calc_confirm":"Burahin ang buong kasaysayan ng mga kalkulasyon?","calc_hint":"I-swipe ang daliri sa mga petsa o markahan ang una at huling petsa"},"tr":{"calc_btn":"Hesap makinesi","calc_pick":"Takvimden seç","calc_days":"Seçilen gün","calc_sum":"Toplam","calc_tocalc":"Bu toplamı hesap makinesine kopyala","calc_clear":"Geçmişi sil","calc_copy":"Kopyala","calc_share":"Gönder","calc_confirm":"Tüm hesaplama geçmişi silinsin mi?","calc_hint":"Parmağınızı tarihlerin üzerinde kaydırın veya ilk ve son tarihi işaretleyin"},"uk":{"calc_btn":"Калькулятор","calc_pick":"Вибрати на календарі","calc_days":"Виділено днів","calc_sum":"Сума","calc_tocalc":"Скопіювати цю суму в калькулятор","calc_clear":"Стерти історію","calc_copy":"Копіювати","calc_share":"Надіслати","calc_confirm":"Стерти всю історію розрахунків?","calc_hint":"Проведіть пальцем по датах або позначте першу й останню дату"},"ur":{"calc_btn":"کیلکولیٹر","calc_pick":"کیلنڈر پر منتخب کریں","calc_days":"منتخب دن","calc_sum":"میزان","calc_tocalc":"یہ میزان کیلکولیٹر میں کاپی کریں","calc_clear":"تاریخچہ مٹائیں","calc_copy":"کاپی","calc_share":"بھیجیں","calc_confirm":"کیا حساب کا پورا تاریخچہ مٹا دیں؟","calc_hint":"تاریخوں پر انگلی پھیریں یا پہلی اور آخری تاریخ نشان زد کریں"},"vi":{"calc_btn":"Máy tính","calc_pick":"Chọn trên lịch","calc_days":"Số ngày đã chọn","calc_sum":"Tổng","calc_tocalc":"Chép tổng này vào máy tính","calc_clear":"Xóa lịch sử","calc_copy":"Sao chép","calc_share":"Gửi","calc_confirm":"Xóa toàn bộ lịch sử tính toán?","calc_hint":"Vuốt ngón tay qua các ngày hoặc đánh dấu ngày đầu và ngày cuối"},"zh":{"calc_btn":"计算器","calc_pick":"在日历上选择","calc_days":"已选天数","calc_sum":"总和","calc_tocalc":"将此总和复制到计算器","calc_clear":"清除记录","calc_copy":"复制","calc_share":"发送","calc_confirm":"清除全部计算记录？","calc_hint":"在日期上滑动手指，或标记起始和结束日期"}};
+Object.keys(CALC_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, CALC_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -11078,7 +11160,7 @@ async function wxWater(g){
     }catch(e){ WX_DBG.push(name + ': ' + (e && e.message || e)); }
   }
   try{
-    const j = JSON.parse(await wxGet('https://api.met.no/weatherapi/oceanforecast/2.0/complete?lat=' + s[0] + '&lon=' + s[1]));
+    const j = JSON.parse(await wxGet('https://api.met.no/weatherapi/oceanforecast/2.0/complete?lat=' + (+s[0]).toFixed(4) + '&lon=' + (+s[1]).toFixed(4)));
     const v = (((j.properties.timeseries[0] || {}).data || {}).instant || {}).details; if(v && typeof v.sea_water_temperature === 'number') return Math.round(v.sea_water_temperature);
     WX_DBG.push('met-ocean: no value');
   }catch(e){ WX_DBG.push('met-ocean: ' + (e && e.message || e)); }
@@ -11108,7 +11190,7 @@ async function wxFetch(maxAge){
   WX.busy = true;
   try{
     const g = await wxPlace();
-    const days = wxParse(JSON.parse(await wxGet('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' + g.lat + '&lon=' + g.lon)));
+    const days = wxParse(JSON.parse(await wxGet('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' + (+g.lat).toFixed(4) + '&lon=' + (+g.lon).toFixed(4))));
     const keep = d && d.pk === pk && typeof d.water === 'number';
     WX.data = {pk, g, t: Date.now(), days, water: keep ? d.water : undefined, wt: keep ? d.wt : 0};
     wxSaveCache(); wxRepaint(); try{ wxRefreshOpen(); }catch(e){}
@@ -11311,6 +11393,185 @@ function wxOpenDay(iso){
   setInterval(()=>{ if(!document.hidden) wxFetch(); }, 10 * 60000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) wxFetch(); });
 })();
+// ================= calculator with a tape + numbers over the calendar dates =================
+var CALC_NK = 'calcNums1', CALC_TK = 'calcTape1', CALC = {nums: {}, rows: [], mem: 0, cur: '', pend: '+'};
+(function(){
+  try{ CALC.nums = JSON.parse(localStorage.getItem(CALC_NK) || '{}') || {}; }catch(e){}
+  try{ const s = JSON.parse(localStorage.getItem(CALC_TK) || 'null'); if(s){ CALC.rows = s.rows || []; CALC.mem = +s.mem || 0; } }catch(e){}
+})();
+function calcOn(){ return prefs.__calcShow === true; }
+function calcSaveNums(){ try{ localStorage.setItem(CALC_NK, JSON.stringify(CALC.nums)); }catch(e){} }
+function calcSaveTape(){ try{ localStorage.setItem(CALC_TK, JSON.stringify({rows: CALC.rows, mem: CALC.mem})); }catch(e){} }
+function calcParse(s){ s = String(s == null ? '' : s).replace(/\s/g, '').replace(',', '.'); if(s === '' || s === '-' || s === '.' || isNaN(+s)) return null; return +s; }
+const calcRound = v=> Math.round(v * 1e8) / 1e8;
+const calcFmt = v=> new Intl.NumberFormat(LOCALE, {minimumFractionDigits: 2, maximumFractionDigits: 6}).format(calcRound(v));
+const calcIso = d=> d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const $c = id=> document.getElementById(id);
+// the number field of a date (the same in the calendar and in the picker)
+function calcCellHtml(iso){ const v = CALC.nums[iso]; return '<input class="cnum" type="text" inputmode="decimal" autocomplete="off" data-iso="' + iso + '" value="' + esc(v == null ? '' : v) + '">'; }
+document.addEventListener('input', e=>{
+  const i = e.target; if(!i || !i.classList || !i.classList.contains('cnum')) return;
+  const raw = i.value.replace(/\s/g, ''); if(raw === '') delete CALC.nums[i.dataset.iso]; else CALC.nums[i.dataset.iso] = raw;
+  calcSaveNums(); if(PK.open) pkReport(); if(calcOn() && typeof calcMainPaint === 'function') calcMainPaint();
+});
+// ---- the tape: rows {k:'n',op,v} number, {k:'s',v} sum, {k:'x'} start of a new calculation
+function calcTotal(){
+  let s = 0; for(let i = CALC.rows.length - 1; i >= 0; i--) if(CALC.rows[i].k === 'x'){ s = i + 1; break; }
+  let T = 0, st = false;
+  for(let i = s; i < CALC.rows.length; i++){
+    const r = CALC.rows[i]; if(r.k !== 'n') continue;
+    if(!st){ T = r.op === '-' ? -r.v : r.v; st = true; continue; }
+    if(r.op === '+') T += r.v; else if(r.op === '-') T -= r.v; else if(r.op === '×') T *= r.v; else if(r.op === '÷') T = r.v === 0 ? T : T / r.v;
+  }
+  return calcRound(T);
+}
+function calcCommit(){ const v = parseFloat(CALC.cur); CALC.cur = ''; if(isFinite(v)) CALC.rows.push({k: 'n', op: CALC.pend, v}); }
+function calcCurVal(){ const v = CALC.cur !== '' ? parseFloat(CALC.cur) : calcTotal(); return isFinite(v) ? v : 0; }
+function calcKey(k){
+  if(/^\d$/.test(k)){ if(CALC.cur.replace(/[-.]/g, '').length < 15) CALC.cur = (CALC.cur === '0' ? '' : CALC.cur) + k; }
+  else if(k === ','){ if(CALC.cur.indexOf('.') < 0) CALC.cur = (CALC.cur || '0') + '.'; }
+  else if(k === '+' || k === '-' || k === '×' || k === '÷'){ if(CALC.cur !== '') calcCommit(); CALC.pend = k; }
+  else if(k === '='){ if(CALC.cur !== '') calcCommit(); const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') CALC.rows.push({k: 's', v: calcTotal()}); CALC.pend = '+'; }
+  else if(k === '%'){ const v = parseFloat(CALC.cur); if(isFinite(v)){ const has = CALC.rows.some(r=> r.k === 'n'); CALC.cur = String(calcRound(has ? calcTotal() * v / 100 : v / 100)); } }
+  else if(k === 'AC'){ CALC.cur = ''; CALC.pend = '+'; const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k !== 'x') CALC.rows.push({k: 'x'}); }
+  else if(k === 'BS'){ if(CALC.cur !== '') CALC.cur = CALC.cur.slice(0, -1); else if(CALC.rows.length){ const r = CALC.rows.pop(); if(r.k === 'n') CALC.pend = r.op; } }
+  else if(k === 'MC') CALC.mem = 0;
+  else if(k === 'M+') CALC.mem = calcRound(CALC.mem + calcCurVal());
+  else if(k === 'M-') CALC.mem = calcRound(CALC.mem - calcCurVal());
+  else if(k === 'MR') CALC.cur = String(calcRound(CALC.mem));
+  calcSaveTape(); calcPaint();
+}
+function calcTyped(cur){                                           // the number being typed, with thousands spaces and the local decimal mark
+  const neg = cur[0] === '-', s = neg ? cur.slice(1) : cur, p = s.split('.'), dec = (1.1).toLocaleString(LOCALE).replace(/\d/g, '') || ',';
+  return (neg ? '-' : '') + new Intl.NumberFormat(LOCALE, {maximumFractionDigits: 0}).format(+p[0] || 0) + (p.length > 1 ? dec + p[1] : '');
+}
+function calcPaint(){
+  const tp = $c('cTape'); let html = '';
+  CALC.rows.forEach(r=>{
+    if(r.k === 'x') html += '<hr>';
+    else if(r.k === 'n') html += '<div class="cr' + (r.op === '-' ? ' neg' : '') + '"><i>' + r.op + '</i><span>' + calcFmt(r.v) + '</span></div>';
+    else html += '<div class="cr sum"><i>=</i><span>' + calcFmt(r.v) + '</span></div>';
+  });
+  html += '<div class="cr cur' + (CALC.pend === '-' ? ' neg' : '') + '"><i>' + CALC.pend + '</i><span>' + (CALC.cur !== '' ? calcTyped(CALC.cur) : '') + '</span></div>';
+  tp.innerHTML = html; tp.scrollTop = tp.scrollHeight;
+  $c('cDisp').textContent = CALC.cur !== '' ? calcTyped(CALC.cur) : calcFmt(calcTotal());
+  $c('cMem').textContent = CALC.mem !== 0 ? 'M' : '';
+}
+function calcText(){
+  const out = []; CALC.rows.forEach(r=>{ if(r.k === 'x') out.push(''); else if(r.k === 'n') out.push(r.op + ' ' + calcFmt(r.v)); else out.push('= ' + calcFmt(r.v)); });
+  if(CALC.cur !== '') out.push(CALC.pend + ' ' + calcTyped(CALC.cur)); else { const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') out.push('= ' + calcFmt(calcTotal())); }
+  return out.join('\n').trim();
+}
+function calcCopyText(txt, btn){
+  const done = ()=>{ if(!btn) return; const o = btn.textContent; btn.textContent = '✓'; setTimeout(()=>{ btn.textContent = o; }, 1200); };
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, ()=>{ calcCopyOld(txt); done(); }); return; } }catch(e){}
+  calcCopyOld(txt); done();
+}
+function calcCopyOld(txt){ const a = document.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); }
+(function calcInit(){
+  const keys = [['AC', 'AC', 'ac'], ['BS', '⌫', 'bs'], ['MR', 'MR', 'fn'], ['PICK', '📅', 'fn'],
+    ['M+', 'M+', 'fn'], ['M-', 'M-', 'fn'], ['MC', 'MC', 'fn'], ['÷', '÷', 'fn'],
+    ['7', '7', ''], ['8', '8', ''], ['9', '9', ''], ['×', '×', 'fn'],
+    ['4', '4', ''], ['5', '5', ''], ['6', '6', ''], ['-', '−', 'fn'],
+    ['1', '1', ''], ['2', '2', ''], ['3', '3', ''], ['+', '+', 'fn'],
+    ['0', '0', ''], [',', (1.1).toLocaleString(LOCALE).replace(/\d/g, '') || ',', ''], ['%', '%', 'fn'], ['=', '=', 'fn']];
+  const kp = $c('cKeys');
+  keys.forEach(([k, lab, cls])=>{
+    const b = document.createElement('button'); b.type = 'button'; if(cls) b.className = cls;
+    if(k === 'PICK'){ b.innerHTML = '<span>📅</span><small>' + esc(t('calc_pick')) + '</small>'; b.onclick = ()=> pkOpen(); }
+    else { b.textContent = lab; b.onclick = ()=> calcKey(k); }
+    kp.appendChild(b);
+  });
+  $c('cTitle').textContent = t('calc_btn');
+  $c('cBtnCopy').title = t('calc_copy'); $c('cBtnShare').title = t('calc_share'); $c('cBtnMail').title = t('calc_share'); $c('cBtnClr').title = t('calc_clear');
+  $c('cBtnClose').onclick = closeCalc;
+  $c('cBtnCopy').onclick = e=> calcCopyText(calcText(), e.currentTarget);
+  $c('cDispCopy').onclick = e=> calcCopyText(calcFmt(calcCurVal()).replace(/\s/g, ' '), e.currentTarget);
+  $c('cBtnShare').onclick = ()=>{ const txt = calcText(); if(navigator.share){ navigator.share({title: t('calc_btn'), text: txt}).catch(()=>{}); } else calcCopyText(txt, $c('cBtnShare')); };
+  $c('cBtnMail').onclick = ()=>{ location.href = 'mailto:?subject=' + encodeURIComponent(t('calc_btn')) + '&body=' + encodeURIComponent(calcText()); };
+  $c('cBtnClr').onclick = ()=>{ if(confirm(t('calc_confirm'))){ CALC.rows = []; CALC.cur = ''; CALC.pend = '+'; calcSaveTape(); calcPaint(); } };
+  document.addEventListener('keydown', e=>{                          // the keyboard of the computer
+    if($c('calcOv').hidden || !$c('calcPick').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.target && e.target.tagName === 'INPUT') return;
+    const k = e.key;
+    if(/^\d$/.test(k)) calcKey(k); else if(k === '.' || k === ',') calcKey(','); else if(k === '+' || k === '-') calcKey(k);
+    else if(k === '*' || k === 'x') calcKey('×'); else if(k === '/') calcKey('÷'); else if(k === '%') calcKey('%');
+    else if(k === 'Enter' || k === '=') calcKey('='); else if(k === 'Backspace') calcKey('BS'); else if(k === 'Delete') calcKey('AC');
+    else if(k === 'Escape') closeCalc(); else return;
+    e.preventDefault();
+  });
+  const cb = $c('calcShow'), btn = $c('calcBtn');
+  btn.textContent = '🧮 ' + t('calc_btn'); cb.title = t('calc_btn');
+  const paint = ()=>{ cb.checked = calcOn(); btn.classList.toggle('on', calcOn()); };
+  cb.onchange = ()=>{ prefs.__calcShow = cb.checked; savePrefs(); paint(); renderCalendar(); };
+  btn.onclick = openCalc; paint();
+})();
+function openCalc(){ $c('calcOv').hidden = false; calcPaint(); }
+function closeCalc(){ $c('calcOv').hidden = true; if(calcOn()) renderCalendar(); }
+// ---- selection of dates: a swipe over the dates, or a tap on the first and a tap on the last date (the month calendar and the picker)
+function selRange(S){ if(!S.a) return null; const a = S.a, b = S.b || S.a; return a <= b ? [a, b] : [b, a]; }
+function selPaint(S, root){ const r = selRange(S); document.querySelectorAll(root + ' .day[data-iso]').forEach(c=> c.classList.toggle('csel', !!r && c.dataset.iso >= r[0] && c.dataset.iso <= r[1])); }
+function selSum(S){
+  const r = selRange(S); let n = 0, s = 0;
+  if(r){ const d = new Date(r[0] + 'T00:00:00'), e = new Date(r[1] + 'T00:00:00'); for(; d <= e && n < 4000; d.setDate(d.getDate() + 1)){ n++; const v = calcParse(CALC.nums[calcIso(d)]); if(v != null) s += v; } }
+  S.sum = calcRound(s); return {n, sum: S.sum, has: !!r};
+}
+function selBind(g, S, root, on, after){
+  g.addEventListener('pointerdown', e=>{ if(!on() || e.button > 0 || e.target.closest('.cnum')) return; const c = e.target.closest('.day[data-iso]'); if(!c) return; S.drag = {anchor: c.dataset.iso, moved: false}; });
+  g.addEventListener('pointermove', e=>{
+    const D = S.drag; if(!D) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest ? el.closest(root + ' .day[data-iso]') : null; if(!c) return;
+    if(c.dataset.iso !== D.anchor || D.moved){ D.moved = true; S.a = D.anchor; S.b = c.dataset.iso; S.stage = 0; selPaint(S, root); after(); }
+  });
+  g.addEventListener('pointerup', ()=>{
+    const D = S.drag; S.drag = null; if(!D) return;
+    if(!D.moved){ if(S.stage === 1){ S.b = D.anchor; S.stage = 0; } else { S.a = D.anchor; S.b = null; S.stage = 1; } selPaint(S, root); after(); }   // tap: the first date, then the last date
+    else { S.swiped = true; setTimeout(()=>{ S.swiped = false; }, 350); }
+  });
+  g.addEventListener('pointercancel', ()=>{ S.drag = null; });
+}
+// ---- the picker window: a month with the numbers
+var PK = {open: false, y: 0, m: 0, a: null, b: null, stage: 0, drag: null, sum: 0};
+function pkReport(){
+  const r = selSum(PK);
+  $c('pkRep').textContent = t('calc_days') + ': ' + r.n + ' · ' + t('calc_sum') + ': ' + calcFmt(r.sum);
+  $c('pkAdd').disabled = !r.has;
+}
+function pkRender(){
+  const grid = $c('pkGrid'); grid.innerHTML = '';
+  $c('pkLabel').textContent = monthYear(new Date(PK.y, PK.m, 1));
+  DOWS.forEach(d=>{ const el = document.createElement('div'); el.className = 'dow'; el.textContent = d; grid.appendChild(el); });
+  const off = (new Date(PK.y, PK.m, 1).getDay() + 6) % 7, dim = new Date(PK.y, PK.m + 1, 0).getDate();
+  for(let i = 0; i < off; i++){ const el = document.createElement('div'); el.className = 'day empty'; grid.appendChild(el); }
+  for(let d = 1; d <= dim; d++){
+    const iso = PK.y + '-' + String(PK.m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), el = document.createElement('div');
+    el.className = 'day calc' + (iso === todayISO ? ' today' : ''); el.dataset.iso = iso;
+    el.innerHTML = calcCellHtml(iso) + '<span class="num">' + d + '</span>'; grid.appendChild(el);
+  }
+  selPaint(PK, '#pkGrid'); pkReport();
+}
+function pkOpen(){ PK.y = calDate.getFullYear(); PK.m = calDate.getMonth(); PK.open = true; PK.stage = 0; $c('calcPick').hidden = false; pkRender(); }
+function pkClose(){ PK.open = false; $c('calcPick').hidden = true; }
+// ---- the month calendar itself (while the calculator box is ticked)
+var SELM = {a: null, b: null, stage: 0, drag: null, sum: 0, swiped: false};
+function calcMainPaint(){
+  const box = $c('calcRepBox'); if(!box) return;
+  box.hidden = !calcOn(); $c('calGrid').classList.toggle('calcmode', calcOn());
+  if(!calcOn()){ SELM.a = SELM.b = null; SELM.stage = 0; return; }
+  selPaint(SELM, '#calGrid'); const r = selSum(SELM);
+  $c('calcRepTxt').textContent = t('calc_days') + ': ' + r.n + ' · ' + t('calc_sum') + ': ' + calcFmt(r.sum);
+  $c('calcRepAdd').disabled = !r.has;
+}
+(function pkInit(){
+  $c('pkHint').textContent = t('calc_hint'); $c('pkAdd').textContent = t('calc_tocalc'); $c('calcRepAdd').textContent = t('calc_tocalc');
+  const shift = k=>{ const d = new Date(PK.y, PK.m + k, 1); PK.y = d.getFullYear(); PK.m = d.getMonth(); pkRender(); };
+  $c('pkPrev').onclick = ()=> shift(-1); $c('pkNext').onclick = ()=> shift(1); $c('pkClose').onclick = pkClose;
+  const put = S=>{ CALC.cur = String(S.sum); CALC.pend = CALC.pend || '+'; calcSaveTape(); };
+  $c('pkAdd').onclick = ()=>{ put(PK); pkClose(); openCalc(); };
+  $c('calcRepAdd').onclick = ()=>{ put(SELM); openCalc(); };
+  selBind($c('pkGrid'), PK, '#pkGrid', ()=> PK.open, ()=>{ pkReport(); });
+  selBind($c('calGrid'), SELM, '#calGrid', ()=> calcOn(), calcMainPaint);
+})();
 function renderCalendar(){
   const y = calDate.getFullYear(), m = calDate.getMonth();
   document.getElementById('monthLabel').textContent = monthYear(new Date(y,m,1));
@@ -11330,8 +11591,8 @@ function renderCalendar(){
     const bday = friendBirthdays.find(b=> b.month===(m+1) && b.day===d);
     const el = document.createElement('div');
     const closedRisk = isSunday || !!h;
-    const WXM = wxOn();
-    el.className = 'day' + (h?' holiday':'') + (iso===todayISO?' today':'') + (closedRisk?' closed-risk':'') + (WXM?' wx':'');
+    const CALCM = calcOn(), WXM = wxOn() && !CALCM;
+    el.className = 'day' + (h?' holiday':'') + (iso===todayISO?' today':'') + (closedRisk?' closed-risk':'') + (WXM?' wx':'') + (CALCM?' calc':'');
     if(h) el.style.background = tierColor(h.tier);
     let dots = '';
     if(bday) dots += '<span class="dot birthday" title="'+esc(t('bday_name',{name:bday.name}))+'"></span>';
@@ -11346,10 +11607,10 @@ function renderCalendar(){
       top.forEach((c, i)=>{ dots += dotAt(c, 'top', i + (hasDef ? 1 : 0)); });
     }
     { const iw = intlOnDay(iso); if(iw.length) dots += '<span class="dot intl" title="'+esc(iw.map(d=>intlText(d[0]).name).join(' · '))+'"></span>'; }
-    el.innerHTML = '<span class="num">'+d+'</span>' + (WXM ? wxCellHtml(iso) : dots + planStripsHtml(iso, dateObj.getDay(), d, daysInMonth));
+    el.innerHTML = (CALCM ? calcCellHtml(iso) : '') + '<span class="num">'+d+'</span>' + (CALCM ? '' : WXM ? wxCellHtml(iso) : dots + planStripsHtml(iso, dateObj.getDay(), d, daysInMonth));
     if(WXM){ const wx = wxDay(iso); if(wx) el.title = (wx.hum != null ? t('wx_hum') + ' ' + wxHum(wx.hum) : '') + (wx.pres != null ? ' · ' + t('wx_pres') + ' ' + wxPres(wx.pres) : ''); }
     el.dataset.iso = iso;
-    el.onclick = ()=> WXM ? wxOpenDay(iso) : openDaySheet(iso);
+    el.onclick = ev=>{ if(CALCM || (ev && ev.target && ev.target.classList && ev.target.classList.contains('cnum'))) return; WXM ? wxOpenDay(iso) : openDaySheet(iso); };
     grid.appendChild(el);
   }
   const note = document.getElementById('calNote');
@@ -11357,6 +11618,7 @@ function renderCalendar(){
     const c = prefs.__city, e = c && CITY_HOLIDAYS[c];
     note.textContent = (e && !e.h.some(x=> x.date.startsWith(y+'-'))) ? t('local_pending',{y}) : '';
   }
+  calcMainPaint();
   if(calView==='year') renderYear(); else if(calView==='list') renderListView(); else if(calView==='day') renderDay();
 }
 (function renderLegend(){
@@ -11389,7 +11651,7 @@ document.getElementById('nextMonth').onclick = ()=> shiftMonth(1);
   const start = (x, y)=>{ x0 = x; y0 = y; t0 = Date.now(); };
   const end = (x, y)=>{
     if(x0===null) return;
-    if(planDraw){ x0 = null; return; }   // drawing a plan: the finger does not turn pages
+    if(planDraw || calcOn()){ x0 = null; return; }   // drawing a plan / selecting days: the finger does not turn pages
     const dx = x - x0, dy = y - y0, dt = Date.now() - t0; x0 = null;
     if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)*1.5 || dt > 800) return;
     // page zoomed in with two fingers: a one-finger move pans the picture, it does not change the month
