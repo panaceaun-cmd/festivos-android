@@ -945,7 +945,8 @@ async fn http_get(url: String) -> Result<Value, String> {
         || url.starts_with("https://nominatim.openstreetmap.org/")
         || url.starts_with("https://www.ncei.noaa.gov/")
         || url.starts_with("https://coastwatch.pfeg.noaa.gov/")
-        || url.starts_with("https://nomads.ncep.noaa.gov/");
+        || url.starts_with("https://thredds.aos.wisc.edu/")
+        || url.starts_with("https://thredds.ucar.edu/");
     if !ok {
         return Err("host not allowed".into());
     }
