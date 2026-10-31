@@ -11121,10 +11121,12 @@ var WX_FAR = null, WX_FKEY = 'wxFar2';
 // Public point services (THREDDS NetCDF Subset Service, university servers) serve the NOAA GFS model as CSV for one point; the first host that answers wins.
 // (NOAA's own OpenDAP service was retired, so it is not used.)
 var WX_FHOSTS = ['https://thredds.aos.wisc.edu', 'https://thredds.ucar.edu'], WX_FDBG = [];
+// the model grid is 0.25 deg and longitudes run 0..359.75: a point just west of Greenwich (-0.25..0, e.g. Castellon) would fall outside it, so the point is snapped onto the grid
+const snap = v=> ((Math.round(v / 0.25) * 0.25) + 0).toFixed(2);
 async function wxFarQ(names, vc, g, t0, t1){
   for(const host of WX_FHOSTS){
     for(const name of names){
-      const url = host + '/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best?var=' + encodeURIComponent(name) + '&latitude=' + g.lat.toFixed(3) + '&longitude=' + g.lon.toFixed(3)
+      const url = host + '/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best?var=' + encodeURIComponent(name) + '&latitude=' + snap(g.lat) + '&longitude=' + snap(g.lon)
         + '&time_start=' + t0 + '&time_end=' + t1 + (vc ? '&vertCoord=' + vc : '') + '&accept=csv';
       try{
         let txt;
