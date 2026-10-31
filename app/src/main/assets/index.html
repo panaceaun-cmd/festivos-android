@@ -11000,7 +11000,7 @@ wxLoadCache();
 var WX_PEND = {};
 window.onNativeHttp = function(tok, status, b64){
   const p = WX_PEND[tok]; if(!p) return; delete WX_PEND[tok];
-  if(status >= 200 && status < 300){ try{ p.ok(decodeURIComponent(escape(atob(b64)))); }catch(e){ p.no(e); } } else p.no(new Error('http ' + status));
+  if(status >= 200 && status < 300){ try{ p.ok(decodeURIComponent(escape(atob(b64)))); }catch(e){ p.no(e); } } else { let m = ''; try{ m = decodeURIComponent(escape(atob(b64))).replace(/\s+/g, ' ').slice(0, 90); }catch(e){} p.no(new Error('http ' + status + (m ? ' ' + m : ''))); }
 };
 function wxGet(url){
   return new Promise((ok, no)=>{
@@ -11127,7 +11127,13 @@ async function wxFarQ(names, vc, g, t0, t1){
       const url = host + '/thredds/ncss/grid/grib/NCEP/GFS/Global_0p25deg/Best?var=' + encodeURIComponent(name) + '&latitude=' + g.lat.toFixed(3) + '&longitude=' + g.lon.toFixed(3)
         + '&time_start=' + t0 + '&time_end=' + t1 + (vc ? '&vertCoord=' + vc : '') + '&accept=csv';
       try{
-        const rows = String(await wxGet(url)).split(/\r?\n/).filter(Boolean); if(rows.length < 2) throw new Error('empty');
+        let txt;
+        try{ txt = await wxGet(url); }
+        catch(e){
+          if(!/http 400/.test(String(e && e.message))) throw e;
+          txt = await wxGet(url.replace(/time_end=[^&]*/, 'time_end=' + new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 19) + 'Z'));
+        }
+        const rows = String(txt).split(/\r?\n/).filter(Boolean); if(rows.length < 2) throw new Error('empty');
         const hd = rows[0].split(','), ci = hd.findIndex((c, i)=> i > 0 && c.indexOf(name) === 0); if(ci < 0) throw new Error('no column');
         const out = {}; rows.slice(1).forEach(r=>{ const c = r.split(','), v = parseFloat(c[ci]); if(isFinite(v) && Math.abs(v) < 1e15) out[c[0].replace(/"/g, '')] = v; });
         if(Object.keys(out).length) return out;
