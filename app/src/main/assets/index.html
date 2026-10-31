@@ -11168,10 +11168,10 @@ async function wxFarRun(force){
   try{
     const iso = ms=> new Date(ms).toISOString().slice(0, 19) + 'Z', day0 = Math.floor(Date.now() / 864e5) * 864e5, t0 = iso(day0 + 8 * 864e5), t1 = iso(Date.now() + 15.9 * 864e5);
     const q = (names, vc)=> wxFarQ(names, vc, g, t0, t1), Q = {};
-    Q.tmp = await q(['Temperature_height_above_ground'], 2);
+    Q.tmp = await q(['Temperature_height_above_ground'], 2) || await q(['Temperature_height_above_ground'], 0) || await q(['Temperature_surface'], 0);
     if(!Q.tmp) throw new Error('no GFS temperature');
     const rest = await Promise.all([q(['Relative_humidity_height_above_ground'], 2), q(['u-component_of_wind_height_above_ground'], 10), q(['v-component_of_wind_height_above_ground'], 10),
-      q(['Precipitation_rate_surface'], 0), q(['Total_cloud_cover_entire_atmosphere'], 0), q(['MSLP_Eta_model_reduction_msl', 'Pressure_reduced_to_MSL_msl'], 0)]);
+      q(['Precipitation_rate_surface', 'Precipitation_rate_surface_Mixed_intervals_Average'], 0), q(['Total_cloud_cover_entire_atmosphere', 'Total_cloud_cover_entire_atmosphere_Mixed_intervals_Average'], 0), q(['MSLP_Eta_model_reduction_msl', 'Pressure_reduced_to_MSL_msl'], 0)]);
     [Q.rh, Q.u, Q.v, Q.pr, Q.cc, Q.pres] = rest;
     const days = wxFarBuild(Q); if(Object.keys(days).length < 2) throw new Error('no GFS days');
     WX_FAR = {pk: d.pk, t: Date.now(), days};
