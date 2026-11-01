@@ -65,6 +65,11 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .day.calc .num{margin-top:40%; font-size:clamp(.85rem, 25cqw, 1.7rem); line-height:1; position:relative; z-index:1;}
 .day.calc.closed-risk::before{display:none;}
 .day.calc.csel{background:#bfe0ff !important; outline:2px solid #1e88e5; color:#111;}
+.cal-size{display:flex; align-items:center; gap:8px; justify-content:center; margin:10px auto 4px; font-size:.82rem; color:var(--muted); flex-wrap:wrap;}
+.cal-size[hidden]{display:none;}
+.cal-size button{width:34px; height:34px; border-radius:50%; border:1px solid var(--border); background:var(--card); color:var(--ink); font-size:1.2rem; font-weight:700; cursor:pointer; line-height:1;}
+.cal-size input[type=range]{width:min(320px,50%); accent-color:var(--rojo);}
+.cal-size b{min-width:3.6em; color:var(--ink); text-align:center; font-variant-numeric:tabular-nums;}
 #calGrid.calcmode{touch-action:none; user-select:none; -webkit-user-select:none;}
 #calGrid.calcmode .cnum{user-select:text; -webkit-user-select:text;}
 .calc-rep{margin-top:8px;}
@@ -399,9 +404,9 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 @keyframes remFlash{0%,100%{box-shadow:0 0 0 0 rgba(30,158,69,0)}50%{box-shadow:0 0 0 4px rgba(30,158,69,.85)}}
 .rem-card.flash{animation:remFlash .9s ease-in-out 3; border-color:#1e9e45;}
 /* ---------- Section buttons (top menu: Nacional / Regional / Local / Cumpleaños / Tiendas cerradas) ---------- */
-.secbar{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr; gap:8px; margin-bottom:14px;}
+.secbar{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr; gap:5px; margin-bottom:8px;}
 .secbtn{
-  display:flex; align-items:center; gap:10px; min-height:52px; padding:8px 10px 8px 8px;
+  display:flex; align-items:center; gap:10px; min-height:0; padding:3px 10px 3px 8px;
   background:var(--card); color:var(--ink); border:1px solid var(--border); border-left:5px solid var(--c);
   border-radius:12px; cursor:pointer; text-align:left; font:inherit; -webkit-tap-highlight-color:transparent; min-width:0;
 }
@@ -414,12 +419,12 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 }
 .secbtn.off .sq{background:transparent; color:transparent; box-shadow:none; border-style:dashed;}
 .secbtn .txt{flex:1; min-width:0; display:flex; flex-direction:column;}
-.secbtn .txt b{font-size:.92rem; line-height:1.15;}
-.secbtn .txt small{font-size:.7rem; color:var(--muted); margin-top:2px; line-height:1.25;}
+.secbtn .txt b{font-size:.92rem; line-height:1.1;}
+.secbtn .txt small{font-size:.7rem; color:var(--muted); margin-top:1px; line-height:1.15;}
 .secbtn .chev{color:var(--muted); font-size:1rem; margin-inline-start:-4px;}
 /* a bit more room for the titles: smaller square and padding */
-.secbtn{gap:8px; padding:8px 6px 8px 7px;}
-.secbtn .sq{flex-basis:30px; width:30px; height:30px; font-size:1.3rem;}
+.secbtn{gap:8px; padding:3px 6px 3px 7px;}
+.secbtn .sq{flex-basis:26px; width:26px; height:26px; font-size:1.15rem; border-radius:7px;}
 
 /* ---------- Section sheet ---------- */
 .sec-head{display:flex; align-items:center; gap:10px; margin:2px 0 12px;}
@@ -681,6 +686,9 @@ footer{text-align:center; color:var(--muted); font-size:.72rem; padding:10px 0 3
     <div class="grid7" id="calGrid"></div>
     <div class="calc-rep" id="calcRepBox" hidden><p class="xhint" id="calcRepHint" style="margin:4px 2px"></p><div class="pk-rep" id="calcRepTxt"></div><button type="button" class="pk-add" id="calcRepAdd"></button><button type="button" class="pk-clr" id="calcRepClr"></button></div>
     <p class="xhint" id="calNote" style="text-align:center;margin-top:10px;"></p>
+    <div class="cal-size" id="calSize" hidden><span id="calSizeT"></span>
+      <button type="button" id="calSzMinus" aria-label="−">−</button><input type="range" id="calSzRange" min="-200" max="200" step="10" value="0"><button type="button" id="calSzPlus" aria-label="+">+</button>
+      <b id="calSzVal">0%</b></div>
     </div>
     <div id="yearView" hidden>
       <div class="cal-head">
@@ -1388,6 +1396,8 @@ const CALR_I18N = {"ar":{"calc_reset":"إلغاء التحديد"},"az":{"calc_r
 Object.keys(CALR_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, CALR_I18N[l]); });
 const CALH_I18N = {"ar":{"calc_hint":"مرّر إصبعك على التواريخ (عدة مرات) أو المس التواريخ واحدًا تلو الآخر؛ اللمس مرة أخرى يلغي التحديد"},"az":{"calc_hint":"Barmağınızı tarixlər üzərində çəkin (bir neçə dəfə) və ya tarixlərə tək-tək toxunun; təkrar toxunuş seçimi silir"},"bg":{"calc_hint":"Плъзгайте пръст по датите (многократно) или докосвайте дати една по една; повторно докосване премахва избора"},"bn":{"calc_hint":"তারিখের উপর আঙুল টানুন (একাধিকবার) বা একটি একটি করে তারিখ ছুঁন; আবার ছুঁলে নির্বাচন মুছে যায়"},"ca":{"calc_hint":"Llisca el dit per les dates (tantes vegades com vulguis) o toca-les una a una; tocar de nou treu la selecció"},"cs":{"calc_hint":"Přejíždějte prstem po datech (opakovaně) nebo je klepejte jednotlivě; opětovné klepnutí výběr zruší"},"da":{"calc_hint":"Stryg med fingeren over datoerne (flere gange) eller tryk på dem enkeltvis; tryk igen fjerner markeringen"},"de":{"calc_hint":"Mehrfach mit dem Finger über die Daten streichen oder Tage einzeln antippen; erneutes Tippen hebt die Auswahl auf"},"el":{"calc_hint":"Σύρετε το δάχτυλο πάνω στις ημερομηνίες (πολλές φορές) ή πατήστε τες μία-μία· νέο πάτημα αφαιρεί την επιλογή"},"en":{"calc_hint":"Swipe across the dates (as many times as you like) or tap days one by one; tapping a selected day unselects it"},"es":{"calc_hint":"Desliza el dedo por las fechas (todas las veces que quieras) o toca los días uno a uno; tocar de nuevo quita la selección"},"et":{"calc_hint":"Libista sõrme üle kuupäevade (korduvalt) või puuduta päevi ükshaaval; uuesti puudutamine tühistab valiku"},"eu":{"calc_hint":"Pasatu hatza datetan zehar (nahi adina aldiz) edo ukitu egunak banan-banan; berriro ukitzeak hautapena kentzen du"},"fa":{"calc_hint":"انگشت را چندین بار روی تاریخ‌ها بکشید یا روزها را یکی‌یکی لمس کنید؛ لمس دوباره انتخاب را برمی‌دارد"},"fi":{"calc_hint":"Pyyhkäise sormella päivämäärien yli (useita kertoja) tai napauta päiviä yksitellen; uusi napautus poistaa valinnan"},"fr":{"calc_hint":"Glissez le doigt sur les dates (autant de fois que vous voulez) ou touchez les jours un à un ; toucher à nouveau retire la sélection"},"gl":{"calc_hint":"Pasa o dedo polas datas (cantas veces queiras) ou toca os días un a un; tocar de novo quita a selección"},"he":{"calc_hint":"החליקו אצבע על התאריכים (כמה פעמים) או הקישו על ימים אחד אחד; הקשה חוזרת מבטלת את הבחירה"},"hi":{"calc_hint":"तारीखों पर कई बार उंगली फिराएं या दिनों को एक-एक करके छुएं; फिर से छूने पर चयन हट जाता है"},"hr":{"calc_hint":"Povlačite prstom preko datuma (više puta) ili dodirujte dane jedan po jedan; ponovni dodir poništava odabir"},"hu":{"calc_hint":"Húzza az ujját a dátumokon (akárhányszor), vagy érintse meg a napokat egyenként; újabb érintés törli a kijelölést"},"hy":{"calc_hint":"Սահեցրեք մատը ամսաթվերի վրայով (մի քանի անգամ) կամ դիպչեք օրերին մեկ-մեկ. կրկին դիպչելը հանում է ընտրությունը"},"id":{"calc_hint":"Geser jari di atas tanggal (berkali-kali) atau ketuk hari satu per satu; mengetuk lagi membatalkan pilihan"},"it":{"calc_hint":"Scorri il dito sulle date (quante volte vuoi) o tocca i giorni uno alla volta; toccare di nuovo toglie la selezione"},"ja":{"calc_hint":"日付の上で指を何度でもなぞるか、1日ずつタップします。選択済みの日をもう一度タップすると解除されます"},"ka":{"calc_hint":"გაატარეთ თითი თარიღებზე (რამდენჯერაც გსურთ) ან შეეხეთ დღეებს სათითაოდ; განმეორებითი შეხება მონიშვნას აუქმებს"},"ko":{"calc_hint":"날짜 위로 손가락을 여러 번 밀거나 하루씩 탭하세요. 선택된 날을 다시 탭하면 해제됩니다"},"lt":{"calc_hint":"Perbraukite pirštu per datas (kelis kartus) arba bakstelėkite dienas po vieną; pakartotinis bakstelėjimas panaikina pasirinkimą"},"lv":{"calc_hint":"Velciet pirkstu pār datumiem (vairākas reizes) vai pieskarieties dienām pa vienai; atkārtots pieskāriens atceļ izvēli"},"ms":{"calc_hint":"Seret jari merentasi tarikh (berkali-kali) atau ketuk hari satu demi satu; ketuk lagi untuk membatalkan pilihan"},"nb":{"calc_hint":"Dra fingeren over datoene (flere ganger) eller trykk på dagene én og én; trykk igjen fjerner markeringen"},"nl":{"calc_hint":"Veeg meerdere keren over de datums of tik dagen één voor één aan; opnieuw tikken heft de selectie op"},"pa":{"calc_hint":"ਤਾਰੀਖਾਂ ਉੱਤੇ ਕਈ ਵਾਰ ਉਂਗਲ ਫੇਰੋ ਜਾਂ ਦਿਨਾਂ ਨੂੰ ਇੱਕ-ਇੱਕ ਕਰਕੇ ਛੋਹੋ; ਦੁਬਾਰਾ ਛੋਹਣ ਨਾਲ ਚੋਣ ਹਟ ਜਾਂਦੀ ਹੈ"},"pl":{"calc_hint":"Przesuwaj palcem po datach (wiele razy) lub stukaj dni pojedynczo; ponowne stuknięcie cofa zaznaczenie"},"pt":{"calc_hint":"Deslize o dedo pelas datas (quantas vezes quiser) ou toque nos dias um a um; tocar de novo remove a seleção"},"ro":{"calc_hint":"Trage degetul peste date (de câte ori vrei) sau atinge zilele una câte una; o nouă atingere elimină selecția"},"ru":{"calc_hint":"Проводите пальцем по датам (сколько угодно раз) или касайтесь дат по одной; повторное касание снимает выделение"},"sk":{"calc_hint":"Prejdite prstom po dátumoch (opakovane) alebo ich ťukajte po jednom; opätovné ťuknutie výber zruší"},"sl":{"calc_hint":"Podrsajte s prstom čez datume (večkrat) ali tapnite dneve enega za drugim; ponoven dotik odstrani izbor"},"sq":{"calc_hint":"Rrëshqit gishtin mbi datat (sa herë të duash) ose prek ditët një e nga një; prekja e përsëritur e heq përzgjedhjen"},"sr":{"calc_hint":"Повлачите прстом преко датума (више пута) или додирујте дане један по један; поновни додир поништава избор"},"sv":{"calc_hint":"Dra fingret över datumen (flera gånger) eller tryck på dagarna en och en; tryck igen tar bort markeringen"},"sw":{"calc_hint":"Telezesha kidole juu ya tarehe (mara nyingi) au gusa siku moja moja; kugusa tena kunaondoa uteuzi"},"th":{"calc_hint":"ลากนิ้วผ่านวันที่ได้หลายครั้ง หรือแตะทีละวัน แตะซ้ำที่วันที่เลือกไว้เพื่อยกเลิก"},"tl":{"calc_hint":"I-swipe ang daliri sa mga petsa (ilang beses) o i-tap ang mga araw nang isa-isa; ang muling pag-tap ay nag-aalis ng napili"},"tr":{"calc_hint":"Parmağınızı tarihler üzerinde (birkaç kez) kaydırın veya günlere tek tek dokunun; tekrar dokunmak seçimi kaldırır"},"uk":{"calc_hint":"Проводьте пальцем по датах (скільки завгодно разів) або торкайтеся дат по одній; повторний дотик знімає виділення"},"ur":{"calc_hint":"تاریخوں پر کئی بار انگلی پھیریں یا دنوں کو ایک ایک کر کے چھوئیں؛ دوبارہ چھونے سے انتخاب ہٹ جاتا ہے"},"vi":{"calc_hint":"Vuốt ngón tay qua các ngày (nhiều lần) hoặc chạm từng ngày; chạm lại để bỏ chọn"},"zh":{"calc_hint":"可多次在日期上滑动，或逐个点按日期；再次点按已选日期即可取消"}};
 Object.keys(CALH_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, CALH_I18N[l]); });
+const CSZ_I18N = {"ar":{"calsz_title":"حجم التقويم"},"az":{"calsz_title":"Təqvimin ölçüsü"},"bg":{"calsz_title":"Размер на календара"},"bn":{"calsz_title":"ক্যালেন্ডারের আকার"},"ca":{"calsz_title":"Mida del calendari"},"cs":{"calsz_title":"Velikost kalendáře"},"da":{"calsz_title":"Kalenderens størrelse"},"de":{"calsz_title":"Kalendergröße"},"el":{"calsz_title":"Μέγεθος ημερολογίου"},"en":{"calsz_title":"Calendar size"},"es":{"calsz_title":"Tamaño del calendario"},"et":{"calsz_title":"Kalendri suurus"},"eu":{"calsz_title":"Egutegiaren tamaina"},"fa":{"calsz_title":"اندازه تقویم"},"fi":{"calsz_title":"Kalenterin koko"},"fr":{"calsz_title":"Taille du calendrier"},"gl":{"calsz_title":"Tamaño do calendario"},"he":{"calsz_title":"גודל לוח השנה"},"hi":{"calsz_title":"कैलेंडर का आकार"},"hr":{"calsz_title":"Veličina kalendara"},"hu":{"calsz_title":"Naptár mérete"},"hy":{"calsz_title":"Օրացույցի չափը"},"id":{"calsz_title":"Ukuran kalender"},"it":{"calsz_title":"Dimensione del calendario"},"ja":{"calsz_title":"カレンダーのサイズ"},"ka":{"calsz_title":"კალენდრის ზომა"},"ko":{"calsz_title":"달력 크기"},"lt":{"calsz_title":"Kalendoriaus dydis"},"lv":{"calsz_title":"Kalendāra izmērs"},"ms":{"calsz_title":"Saiz kalendar"},"nb":{"calsz_title":"Kalenderstørrelse"},"nl":{"calsz_title":"Kalendergrootte"},"pa":{"calsz_title":"ਕੈਲੰਡਰ ਦਾ ਆਕਾਰ"},"pl":{"calsz_title":"Rozmiar kalendarza"},"pt":{"calsz_title":"Tamanho do calendário"},"ro":{"calsz_title":"Dimensiunea calendarului"},"ru":{"calsz_title":"Размер календаря"},"sk":{"calsz_title":"Veľkosť kalendára"},"sl":{"calsz_title":"Velikost koledarja"},"sq":{"calsz_title":"Madhësia e kalendarit"},"sr":{"calsz_title":"Величина календара"},"sv":{"calsz_title":"Kalenderstorlek"},"sw":{"calsz_title":"Ukubwa wa kalenda"},"th":{"calsz_title":"ขนาดปฏิทิน"},"tl":{"calsz_title":"Laki ng kalendaryo"},"tr":{"calsz_title":"Takvim boyutu"},"uk":{"calsz_title":"Розмір календаря"},"ur":{"calsz_title":"کیلنڈر کا سائز"},"vi":{"calsz_title":"Kích thước lịch"},"zh":{"calsz_title":"日历大小"}};
+Object.keys(CSZ_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, CSZ_I18N[l]); });
 initLangUI();
 
 const HOLIDAYS = [
@@ -11586,6 +11596,28 @@ function calcMainPaint(){
   selBind($c('pkGrid'), PK, '#pkGrid', ()=> PK.open, ()=>{ pkReport(); });
   selBind($c('calGrid'), SELM, '#calGrid', ()=> calcOn(), calcMainPaint);
 })();
+// month calendar size (Windows program only, wide window): the squares are 1.5 times smaller by default (the middle of the scale), -200..+200
+(function calSizeInit(){
+  if(window.__festivosPlatform !== 'windows') return;
+  const box = document.getElementById('calSize'), rg = document.getElementById('calSzRange'), val = document.getElementById('calSzVal'), g = document.getElementById('calGrid');
+  document.getElementById('calSizeT').textContent = t('calsz_title');
+  box.hidden = false;
+  const get = ()=> Math.max(-200, Math.min(200, +prefs.__calSize || 0));
+  window.calSizeApply = function(){
+    const v = get(), mv = g.parentElement;
+    rg.value = v; val.textContent = (v > 0 ? '+' : '') + v + '%';
+    if(window.innerWidth < 900){ g.style.width = ''; g.style.marginInline = ''; return; }          // a narrow window keeps the normal size
+    const f = Math.pow(1 / 1.5, 1 - v / 200);                 // -200 -> 0.44 of the full width, 0 -> 1/1.5 (the default), +200 -> the full width
+    const cs = getComputedStyle(mv), W = mv.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+    g.style.width = Math.round(W * f) + 'px'; g.style.marginInline = 'auto';
+  };
+  const set = v=>{ prefs.__calSize = Math.max(-200, Math.min(200, v)); savePrefs(); calSizeApply(); };
+  rg.oninput = ()=> set(+rg.value);
+  document.getElementById('calSzMinus').onclick = ()=> set(get() - 20);
+  document.getElementById('calSzPlus').onclick = ()=> set(get() + 20);
+  window.addEventListener('resize', calSizeApply);
+  calSizeApply();
+})();
 function renderCalendar(){
   const y = calDate.getFullYear(), m = calDate.getMonth();
   document.getElementById('monthLabel').textContent = monthYear(new Date(y,m,1));
@@ -11632,7 +11664,7 @@ function renderCalendar(){
     const c = prefs.__city, e = c && CITY_HOLIDAYS[c];
     note.textContent = (e && !e.h.some(x=> x.date.startsWith(y+'-'))) ? t('local_pending',{y}) : '';
   }
-  calcMainPaint();
+  calcMainPaint(); if(window.calSizeApply) calSizeApply();
   if(calView==='year') renderYear(); else if(calView==='list') renderListView(); else if(calView==='day') renderDay();
 }
 (function renderLegend(){
