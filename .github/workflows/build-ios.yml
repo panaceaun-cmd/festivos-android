@@ -1,0 +1,51 @@
+name: "🍏 iPhone"
+run-name: "🍏 iPhone · ${{ github.event.head_commit.message || 'manual build' }}"
+
+# iPhone app, built on a Mac of GitHub (no Mac needed at home) from ios/ and the same app page.
+# Result: an unsigned .ipa to install with AltStore (free Apple ID; AltStore renews the signature every week).
+# Manual run only (Actions -> iPhone -> Run workflow): a Mac build costs 10 times the minutes of a Linux one,
+# so it no longer starts by itself on every upload.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -project Calendario.xcodeproj -scheme Calendario -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.${{ github.run_number }} \
+            build
+
+      - name: Package .ipa
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Calendario.app Payload/
+          zip -qry Calendario-Espanol-iPhone.ipa Payload
+
+      # a Release instead of an artifact: release files do not use the Actions storage quota
+      - name: Publish to Release (iphone-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete iphone-latest --cleanup-tag --yes || true
+          gh release create iphone-latest ios/Calendario-Espanol-iPhone.ipa --target "${{ github.sha }}" --prerelease \
+            --title "iPhone (build ${{ github.run_number }})" \
+            --notes "Automatic build #${{ github.run_number }} of commit ${{ github.sha }}. Replaced by the next build."
