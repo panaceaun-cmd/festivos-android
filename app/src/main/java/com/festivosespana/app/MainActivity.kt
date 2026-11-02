@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private val CONTACTS_REQ = 2001
     private val NOTIF_REQ = 1001
+    private val STEPS_REQ = 2002
 
     private val voiceLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -314,10 +315,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        StepCounter.sample(this)
+    }
+
     override fun onResume() {
         super.onResume()
         // "remind again until the app is opened": opening the app ends the repeats and a melody that is still playing
         ReminderRepeat.cancelAll(this)
+        StepCounter.sample(this)
+        StepCounter.scheduleMidnight(this)
+        StepCounter.scheduleTick(this)
         // Reload birthdays every time the app comes back (new or edited contacts appear by themselves)
         if (::webView.isInitialized) {
             webView.evaluateJavascript("if(window.onAppResume) window.onAppResume()", null)
@@ -329,6 +338,16 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         // Contacts may be asked alone (button) or together with notifications (app start)
+        if (Build.VERSION.SDK_INT >= 29) {
+            val si = permissions.indexOf(Manifest.permission.ACTIVITY_RECOGNITION)
+            if (si >= 0) {
+                val ok = grantResults.getOrNull(si) == PackageManager.PERMISSION_GRANTED
+                if (ok) StepCounter.sample(this)
+                webView.post {
+                    webView.evaluateJavascript("if(window.onStepsPermission) window.onStepsPermission($ok)", null)
+                }
+            }
+        }
         val idx = permissions.indexOf(Manifest.permission.READ_CONTACTS)
         if (idx >= 0) {
             val granted = grantResults.getOrNull(idx) == PackageManager.PERMISSION_GRANTED
@@ -394,6 +413,34 @@ class MainActivity : AppCompatActivity() {
         }
 
         /** Devuelve un JSON con los cumpleaños de los contactos: [{"name":"...","month":M,"day":D}, ...] */
+        /** Switches the offline pedometer on (asks for "Physical activity" once). */
+        @JavascriptInterface
+        fun stepsStart() {
+            activity.runOnUiThread {
+                StepCounter.enable(activity)
+                if (StepCounter.hasPermission(activity)) {
+                    StepCounter.sample(activity)
+                } else if (Build.VERSION.SDK_INT >= 29) {
+                    ActivityCompat.requestPermissions(
+                        activity, arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), STEPS_REQ
+                    )
+                }
+            }
+        }
+
+        /** Switches the pedometer off (a last reading is stored first). */
+        @JavascriptInterface
+        fun stepsStop() {
+            activity.runOnUiThread { StepCounter.disable(activity) }
+        }
+
+        /** JSON with the steps per day collected by the sensor (see StepCounter). */
+        @JavascriptInterface
+        fun stepsState(): String {
+            activity.runOnUiThread { StepCounter.sample(activity) }
+            return StepCounter.stateJson(activity)
+        }
+
         @JavascriptInterface
         fun getFriendsBirthdays(): String = ContactsBirthdays.fetch(activity)
 

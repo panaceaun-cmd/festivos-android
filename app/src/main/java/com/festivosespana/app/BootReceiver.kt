@@ -21,6 +21,8 @@ class BootReceiver : BroadcastReceiver() {
             NotificationScheduler.ACTION_RESYNC -> {
                 NotificationScheduler.rescheduleAll(context)
                 NotificationScheduler.scheduleDailyResync(context)
+                StepCounter.scheduleMidnight(context)
+                StepCounter.scheduleTick(context, 60 * 1000L)      // first reading one minute after the start: counts the steps since boot
             }
         }
     }
