@@ -63,6 +63,7 @@ object StepCounter {
     /** Switches the pedometer off: one last reading, then no more alarms and no baseline (it restarts when switched on again). */
     fun disable(ctx: Context) {
         val app = ctx.applicationContext
+        stopLive(app)
         sample(app, 0L) {
             app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean("on", false).remove("last_total").remove("last_ms").remove("last_elapsed").apply()
@@ -92,6 +93,36 @@ object StepCounter {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
             }
         } catch (e: Exception) { /* alarms not allowed: the readings at app open / close still work */ }
+    }
+
+    // while the app is on the screen the sensor is listened to all the time: the numbers are live
+    @Volatile private var live = -1f
+    private var liveListener: SensorEventListener? = null
+    private var lastRec = 0L
+
+    fun startLive(ctx: Context) {
+        if (liveListener != null || !enabled(ctx) || !hasPermission(ctx)) return
+        val app = ctx.applicationContext
+        val sm = app.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return
+        val l = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                if (event.values.isEmpty()) return
+                live = event.values[0]
+                val n = System.currentTimeMillis()
+                if (n - lastRec > 10000L) { lastRec = n; record(app, live, 0L) }
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+        liveListener = l
+        sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_UI)
+    }
+
+    fun stopLive(ctx: Context) {
+        val l = liveListener ?: return
+        val sm = ctx.applicationContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        sm.unregisterListener(l)
+        liveListener = null
     }
 
     private fun enabled(ctx: Context) =
@@ -161,11 +192,16 @@ object StepCounter {
                 days.put(k, days.optLong(k, 0L) + add)
             }
         }
+        if (!atMidnight) {                                   // today always has an entry (0 at first), so the calendar shows a number from the start
+            val tk = dayKey(Calendar.getInstance())
+            if (!days.has(tk)) days.put(tk, 0L)
+        }
         sp.edit().putFloat("last_total", total).putLong("last_ms", stamp).putLong("last_elapsed", elapsed).putString("days", days.toString()).apply()
     }
 
     /** {"avail":bool,"perm":bool,"on":bool,"days":{"2026-11-01":1234,...}} */
     fun stateJson(ctx: Context): String {
+        if (liveListener != null && live >= 0f && enabled(ctx)) record(ctx.applicationContext, live, 0L)   // fresh value at any moment
         val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val o = JSONObject()
         o.put("avail", available(ctx))

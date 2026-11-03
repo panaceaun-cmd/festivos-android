@@ -318,6 +318,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         StepCounter.sample(this)
+        StepCounter.stopLive(this)
     }
 
     override fun onResume() {
@@ -325,6 +326,7 @@ class MainActivity : AppCompatActivity() {
         // "remind again until the app is opened": opening the app ends the repeats and a melody that is still playing
         ReminderRepeat.cancelAll(this)
         StepCounter.sample(this)
+        StepCounter.startLive(this)
         StepCounter.scheduleMidnight(this)
         StepCounter.scheduleTick(this)
         // Reload birthdays every time the app comes back (new or edited contacts appear by themselves)
@@ -342,7 +344,7 @@ class MainActivity : AppCompatActivity() {
             val si = permissions.indexOf(Manifest.permission.ACTIVITY_RECOGNITION)
             if (si >= 0) {
                 val ok = grantResults.getOrNull(si) == PackageManager.PERMISSION_GRANTED
-                if (ok) StepCounter.sample(this)
+                if (ok) { StepCounter.sample(this); StepCounter.startLive(this) }
                 webView.post {
                     webView.evaluateJavascript("if(window.onStepsPermission) window.onStepsPermission($ok)", null)
                 }
@@ -420,6 +422,7 @@ class MainActivity : AppCompatActivity() {
                 StepCounter.enable(activity)
                 if (StepCounter.hasPermission(activity)) {
                     StepCounter.sample(activity)
+                    StepCounter.startLive(activity)
                 } else if (Build.VERSION.SDK_INT >= 29) {
                     ActivityCompat.requestPermissions(
                         activity, arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), STEPS_REQ
