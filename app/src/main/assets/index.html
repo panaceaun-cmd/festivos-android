@@ -161,6 +161,11 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .hrule input[type=color]{width:46px; height:36px; padding:2px; border-radius:8px; border:1px solid var(--border); background:var(--bg); cursor:pointer;}
 .hrule button{width:38px; height:36px; border-radius:8px; border:1px solid var(--border); background:var(--bg); cursor:pointer;}
 .hrule span{font-size:.82rem; color:var(--muted);}
+.hbig{position:absolute; z-index:5; background:var(--card); border:2px solid #1e88e5; border-radius:12px; padding:6px 8px; box-shadow:0 8px 24px rgba(0,0,0,.35);}
+.hbig small{display:block; font-size:.72rem; color:var(--muted); margin-bottom:3px;}
+.hbig div{display:flex; gap:6px; align-items:center;}
+.hbig input{width:7em; font-size:1.6rem; font-weight:700; padding:4px 8px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--ink); text-align:center;}
+.hbig button{width:44px; height:44px; border-radius:10px; border:none; background:#2e7d32; color:#fff; font-size:1.3rem; font-weight:700; cursor:pointer;}
 .pk-add:disabled{opacity:.45; cursor:default;}
 /* the month (arrows + weekdays + up to 6 weeks) always fits in the window height */
 #monthView{max-width:max(300px, calc((100vh - 180px) * 7 / 6 + 24px)); max-width:max(300px, calc((100dvh - 180px) * 7 / 6 + 24px)); margin:0 auto;}
@@ -11847,7 +11852,7 @@ function histDraw(){
   for(let d = 1; d <= dim; d++){ const v = calcParse(c.nums[y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0')]); vals.push(v); if(v != null) has = true; }
   const nz = vals.filter(v=> v != null), mn = Math.min(0, ...nz, 0), mx = Math.max(...nz, 0, 0);
   const step = histStep(Math.max(mx - mn, 1)), top = Math.ceil(mx / step) * step || step, bot = Math.floor(mn / step) * step;
-  const W = 700, H = 340, L = 50, R = 10, T = 14, B = 34, pw = W - L - R, ph = H - T - B, sy = v=> T + ph - (v - bot) / (top - bot) * ph;
+  const W = 700, H = 340, L = 50, R = 10, T = 24, B = 34, pw = W - L - R, ph = H - T - B, sy = v=> T + ph - (v - bot) / (top - bot) * ph;
   const fmt = v=> new Intl.NumberFormat(LOCALE, {maximumFractionDigits: 2}).format(v);
   let s = '<svg class="hist-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">';
   for(let v = bot; v <= top + step / 1000; v += step){ const yy = sy(v); s += '<line class="gl" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/><text x="' + (L - 6) + '" y="' + (yy + 5) + '" text-anchor="end">' + esc(fmt(Math.round(v / step * 1e6) / 1e6 * step)) + '</text>'; }
@@ -11857,18 +11862,50 @@ function histDraw(){
     const x = L + i * slot + (slot - bw) / 2;
     if(v != null && v !== 0){ const y0 = sy(0), y1 = sy(v), ty = Math.min(y0, y1), hh = Math.max(1, Math.abs(y1 - y0));
       s += '<rect x="' + x.toFixed(1) + '" y="' + ty.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '" fill="' + histColor(c, v) + '"><title>' + esc(fdate(new Date(y, m, i + 1), {day: 'numeric', month: 'long'}) + ': ' + calcFmt(v) + (u ? ' ' + u : '')) + '</title></rect>'; }
+    const ly = (v != null && v !== 0) ? (v > 0 ? sy(v) - 4 : sy(v) + 12) : sy(0) - 4, lx = L + i * slot;
+    s += '<g class="hv" data-i="' + i + '" style="cursor:pointer"><rect x="' + lx.toFixed(1) + '" y="' + (ly - 15).toFixed(1) + '" width="' + slot.toFixed(1) + '" height="22" fill="transparent"/><text x="' + (lx + slot / 2).toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" style="font-size:10px;' + (v == null ? 'opacity:.35' : '') + '">' + (v == null ? '＋' : esc(fmt(v))) + '</text></g>';
     s += '<text x="' + (L + i * slot + slot / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" style="font-size:' + (dim > 28 ? 13 : 15) + 'px">' + (i + 1) + '</text>';
   });
   s += '</svg>';
   const R2 = Array.isArray(c.hr) ? c.hr : [];
   let lg = '<span><i style="background:' + (c.hb || HIST_BASE) + '"></i>' + esc(calName(c) + (u ? ', ' + u : '')) + '</span>';
   R2.forEach(r=>{ lg += '<span><i style="background:' + r.c + '"></i>' + esc(fmt(r.f) + ' – ' + (r.t == null ? '∞' : fmt(r.t))) + '</span>'; });
-  document.getElementById('histChart').innerHTML = (has ? '' : '<p class="xs" style="text-align:center">' + esc(t('cal_hist_empty')) + '</p>') + s + '<div class="hleg">' + lg + '</div>';
+  const chEl = document.getElementById('histChart');
+  chEl.innerHTML = (has ? '' : '<p class="xs" style="text-align:center">' + esc(t('cal_hist_empty')) + '</p>') + s + '<div class="hleg">' + lg + '</div>';
+  chEl.querySelectorAll('.hv').forEach(g=>{ g.onclick = ()=> histTag(+g.dataset.i); });
+}
+var HTAG = -1;
+function histTagClose(){
+  const old = document.getElementById('histTag'); if(old) old.remove(); HTAG = -1;
+  if(calcOn()) renderCalendar(); if(PK.open) pkRender();
+}
+// the number over a bar becomes big and editable; a second tap on the same number (or the tick, Enter, Esc) makes it small again
+function histTag(i){
+  const wrap = document.getElementById('histWrap'); if(!wrap) return;
+  if(HTAG === i){ histTagClose(); return; }
+  const old = document.getElementById('histTag'); if(old) old.remove(); HTAG = i;
+  const c = calCur(), y = HIST.y, m = HIST.m, iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(i + 1).padStart(2, '0');
+  const svg = wrap.querySelector('svg'), dim = new Date(y, m + 1, 0).getDate(), k = svg.clientWidth / 700, slot = (700 - 50 - 10) / dim;
+  const tag = document.createElement('div'); tag.id = 'histTag'; tag.className = 'hbig';
+  tag.innerHTML = '<small>' + esc(fdate(new Date(y, m, i + 1), {day: 'numeric', month: 'long'})) + '</small><div><input type="text" inputmode="decimal" autocomplete="off" value="' + esc(c.nums[iso] == null ? '' : c.nums[iso]) + '"><button type="button">✓</button></div>';
+  wrap.appendChild(tag);
+  const w = tag.offsetWidth, cx = (50 + i * slot + slot / 2) * k, g = wrap.querySelectorAll('.hv')[i], gy = g ? g.getBoundingClientRect().top - wrap.getBoundingClientRect().top : 0;
+  tag.style.left = Math.max(0, Math.min(wrap.clientWidth - w, cx - w / 2)) + 'px'; tag.style.top = Math.max(0, gy - tag.offsetHeight - 6) + 'px';
+  const inp = tag.querySelector('input');
+  inp.oninput = ()=>{
+    const raw = inp.value.replace(/\s/g, ''); if(raw === '') delete c.nums[iso]; else c.nums[iso] = raw;
+    calTouch(iso); histDraw();
+  };
+  inp.onkeydown = e=>{ if(e.key === 'Enter' || e.key === 'Escape') histTagClose(); };
+  tag.querySelector('button').onclick = histTagClose;
+  tag.onclick = e=>{ if(e.target === tag || e.target.tagName === 'SMALL') histTagClose(); };          // a tap on the big number (its caption) makes it small again
+  setTimeout(()=>{ inp.focus(); inp.select(); }, 30);
 }
 function histRender(){
+  HTAG = -1;
   const o = document.getElementById('histOv'), c = calCur(); if(!Array.isArray(c.hr)) c.hr = [];
   let html = '<div class="calbox histbox"><div class="cmh"><div class="hnav" style="flex:1"><button type="button" id="hPrev">‹</button><b>' + esc(t('cal_hist_title') + ' · ' + monthYear(new Date(HIST.y, HIST.m, 1))) + '</b><button type="button" id="hNext">›</button></div><button type="button" class="cmx" id="hX">✕</button></div>'
-    + '<div id="histChart"></div><h3 style="margin-top:12px;font-size:.95rem">' + esc(t('cal_hist_colors')) + '</h3><div id="hRules"></div>'
+    + '<div id="histWrap" style="position:relative"><div id="histChart"></div></div><h3 style="margin-top:12px;font-size:.95rem">' + esc(t('cal_hist_colors')) + '</h3><div id="hRules"></div>'
     + '<div class="hrule"><span>' + esc(t('cal_hist_base')) + '</span><input type="color" id="hBase" value="' + (c.hb || HIST_BASE) + '"></div>'
     + '<button type="button" class="addcal" id="hAdd">＋ ' + esc(t('cal_hist_add')) + '</button><p class="xs">' + esc(t('cal_hist_hint')) + '</p></div>';
   o.innerHTML = html;
