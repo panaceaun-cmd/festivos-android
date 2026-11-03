@@ -310,6 +310,13 @@ class MainActivity : AppCompatActivity() {
             wanted.add(Manifest.permission.READ_CONTACTS)
             flags.edit().putBoolean("contacts_asked", true).apply()
         }
+        // the pedometer needs "Physical activity": it is offered together with the other permissions at the first start
+        if (Build.VERSION.SDK_INT >= 29 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION)
+            != PackageManager.PERMISSION_GRANTED && !flags.getBoolean("steps_asked", false)) {
+            wanted.add(Manifest.permission.ACTIVITY_RECOGNITION)
+            flags.edit().putBoolean("steps_asked", true).apply()
+        }
         if (wanted.isNotEmpty()) {
             ActivityCompat.requestPermissions(this, wanted.toTypedArray(), NOTIF_REQ)
         }
@@ -415,6 +422,19 @@ class MainActivity : AppCompatActivity() {
         }
 
         /** Devuelve un JSON con los cumpleaños de los contactos: [{"name":"...","month":M,"day":D}, ...] */
+        /** Opens the system settings page of this app (where "Physical activity" can be allowed). */
+        @JavascriptInterface
+        fun openAppSettings() {
+            activity.runOnUiThread {
+                try {
+                    val i = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + activity.packageName))
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    activity.startActivity(i)
+                } catch (e: Exception) { }
+            }
+        }
+
         /** Switches the offline pedometer on (asks for "Physical activity" once). */
         @JavascriptInterface
         fun stepsStart() {
