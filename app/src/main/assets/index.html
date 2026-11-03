@@ -11725,6 +11725,9 @@ function stepsStatus(){
   if(STEPS_ST && STEPS_ST.on){ if(!STEPS_ST.avail) s = t('cal_nosensor'); else if(!STEPS_ST.perm) s = t('cal_perm_no'); }
   else if(!(window.AndroidBridge && AndroidBridge.stepsState) && !s) s = t('cal_nosensor');
   el.textContent = s;
+  if(STEPS_ST && STEPS_ST.on && STEPS_ST.avail && !STEPS_ST.perm && window.AndroidBridge && AndroidBridge.openAppSettings){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'addcal'; b.textContent = t('tab_settings'); b.onclick = stepsSettingsDlg; el.appendChild(b);
+  }
 }
 function stepsApply(days){
   const c = stepsCal(); if(!c) return; const now = calNow(); let ch = false;
@@ -11747,7 +11750,12 @@ function stepsStart(){
   try{ AndroidBridge.stepsStart(); }catch(e){}
   setTimeout(()=>{ let s = null; try{ s = JSON.parse(AndroidBridge.stepsState()); }catch(e){} STEPS_ST = s; if(s && !s.avail) showToast(t('cal_nosensor'), 5000); stepsPull(); }, 800);
 }
-window.onStepsPermission = ok=>{ if(ok) stepsPull(); else showToast(t('cal_perm_no'), 6000); };
+function stepsSettingsDlg(){                                    // the permission was refused: one tap to the page where it can be allowed
+  if(!(window.AndroidBridge && AndroidBridge.openAppSettings)){ showToast(t('cal_perm_no'), 6000); return; }
+  const o = calDlg('<p><b>' + esc(t('cal_perm_no')) + '</b></p><div class="brow"><button type="button" id="dlgNo">' + esc(t('cal_cancel')) + '</button><button type="button" class="pri" id="dlgSet">' + esc(t('tab_settings')) + '</button></div>');
+  o.querySelector('#dlgNo').onclick = calDlgClose; o.querySelector('#dlgSet').onclick = ()=>{ calDlgClose(); try{ AndroidBridge.openAppSettings(); }catch(e){} };
+}
+window.onStepsPermission = ok=>{ if(ok){ stepsPull(); stepsStatus(); } else stepsSettingsDlg(); };
 (function(){
   const prev = window.onAppResume; window.onAppResume = function(){ try{ if(prev) prev.apply(this, arguments); }catch(e){} stepsPull(); };
   setInterval(()=>{ if(!document.hidden) stepsPull(false); }, 5000);
