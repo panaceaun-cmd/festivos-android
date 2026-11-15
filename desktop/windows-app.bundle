@@ -1,10 +1,10 @@
-# Windows app of Calendario Español (Tauri) in one text file, so it can be uploaded to GitHub in one go.
+# Windows app of Súper Calendario Español (Tauri) in one text file, so it can be uploaded to GitHub in one go.
 # The build (.github/workflows/build-windows.yml) unpacks it into desktop/ before building. Do not edit by hand.
 ===== FILE: src-tauri/Cargo.toml =====
 [package]
 name = "calendario"
 version = "1.0.0"
-description = "Calendario Español - festivos de España con recordatorios"
+description = "Súper Calendario Español - festivos de España con recordatorios"
 edition = "2021"
 rust-version = "1.77.2"
 
@@ -30,7 +30,7 @@ fn main() {
 ===== FILE: src-tauri/tauri.conf.json =====
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Calendario Español",
+  "productName": "Súper Calendario Español",
   "version": "1.0.0",
   "identifier": "com.festivosespana.windows",
   "build": {
@@ -49,7 +49,7 @@ fn main() {
   }
 }
 ===== FILE: src-tauri/bridge.js =====
-// Calendario Español for Windows (Tauri + WebView2): gives the app page the same window.AndroidBridge it uses on
+// Súper Calendario Español for Windows (Tauri + WebView2): gives the app page the same window.AndroidBridge it uses on
 // Android, done with web features plus a few commands of the Windows program (src/main.rs):
 //   reminders  - kept here (localStorage) and checked every 15 s; a due one rings and opens a pop-up at the bottom right
 //   sound      - played here; a chosen file is kept in IndexedDB
@@ -645,7 +645,7 @@ fn main() {
   };
 })();
 ===== FILE: src-tauri/src/main.rs =====
-// Calendario Español for Windows: the same app page as the Android / iPhone apps (../app/index.html) shown by the
+// Súper Calendario Español for Windows: the same app page as the Android / iPhone apps (../app/index.html) shown by the
 // WebView2 browser engine that is part of Windows, so the program itself stays small.
 // Most of the work is done by the page and bridge.js; this program adds what a web page cannot do:
 // the icon next to the clock, the reminder pop-ups, offline speech recognition (whisper.cpp) and opening web links.
@@ -729,7 +729,7 @@ async fn show_popup(app: AppHandle, data: String, x: f64, y: f64, w: f64, h: f64
     // re-serialized by serde_json: a plain JSON value, safe to put into the script
     let script = format!("window.__ALERT__ = {};", v);
     WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("alert.html".into()))
-        .title("Calendario Español")
+        .title("Súper Calendario Español")
         .inner_size(w, h)
         .position(x, y)
         .decorations(false)
@@ -1003,7 +1003,7 @@ fn main() {
             // started with Windows: only next to the clock
             let hidden = std::env::args().any(|a| a == "--hidden");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("Calendario Español")
+                .title("Súper Calendario Español")
                 .inner_size(520.0, 920.0)
                 .min_inner_size(360.0, 560.0)
                 .visible(!hidden)
@@ -1011,11 +1011,11 @@ fn main() {
                 .additional_browser_args(BROWSER_ARGS)
                 .build()?;
 
-            let show_item = MenuItem::with_id(app, "show", "📅 Calendario Español", true, None::<&str>)?;
+            let show_item = MenuItem::with_id(app, "show", "📅 Súper Calendario Español", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Salir / Exit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
             let mut tray = TrayIconBuilder::with_id("main")
-                .tooltip("Calendario Español")
+                .tooltip("Súper Calendario Español")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
@@ -1040,7 +1040,7 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Calendario Español");
+        .expect("error while running Súper Calendario Español");
 }
 
 #[cfg(test)]
@@ -1070,7 +1070,7 @@ mod tests {
 <html>
 <head>
 <meta charset="utf-8">
-<title>Calendario Español</title>
+<title>Súper Calendario Español</title>
 <style>
   :root{ --bg:#ffffff; --ink:#1a1a1a; --muted:#6b6b6b; --line:#e7e2da; --rojo:#c60b1e; }
   @media (prefers-color-scheme: dark){ :root{ --bg:#201f1c; --ink:#f2efe9; --muted:#a8a39a; --line:#3a3833; --rojo:#e5303f; } }
@@ -1104,7 +1104,7 @@ mod tests {
   <div class="card" role="alertdialog" aria-labelledby="t">
     <div class="head">
       <img src="icon.png" alt="">
-      <span class="app">Calendario Español</span>
+      <span class="app">Súper Calendario Español</span>
       <button class="x" id="x" title="✕" aria-label="✕">✕</button>
     </div>
     <div class="body" id="body">
@@ -1139,7 +1139,7 @@ mod tests {
   document.addEventListener('contextmenu', e => e.preventDefault());
 })();
 ===== FILE: installer.iss =====
-; Installer of Calendario Español for Windows (Inno Setup 6).
+; Installer of Súper Calendario Español for Windows (Inno Setup 6).
 ; Small download: the program (Tauri, uses WebView2 that comes with Windows) + the whisper.cpp program.
 ; The speech recognition model (~190 MB) is downloaded DURING the installation, with a progress bar,
 ; so the voice button works right away and the app never downloads anything later.
@@ -1148,7 +1148,7 @@ mod tests {
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
-#define AppName "Calendario Español"
+#define AppName "Súper Calendario Español"
 #define AppExe "CalendarioEspanol.exe"
 #define ModelFile "ggml-small-q5_1.bin"
 #define ModelUrl "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin"
@@ -1326,9 +1326,9 @@ begin
     for I := 0 to GetArrayLength(Keys) - 1 do begin
       if Pos('_is1', Keys[I]) > 0 then continue;
       if not RegQueryStringValue(HKCU, Base + '\' + Keys[I], 'DisplayName', Name) then continue;
-      if Pos('Calendario Espa', Name) <> 1 then continue;
+      if Pos('Calendario Espa', Name) = 0 then continue;
       if not RegQueryStringValue(HKCU, Base + '\' + Keys[I], 'QuietUninstallString', Quiet) then continue;
-      // "C:\...\Uninstall Calendario Español.exe" /currentuser /S
+      // "C:\...\Uninstall Súper Calendario Español.exe" /currentuser /S
       if Length(Quiet) < 2 then continue;
       if Quiet[1] = '"' then begin
         Exe := Copy(Quiet, 2, Length(Quiet));
