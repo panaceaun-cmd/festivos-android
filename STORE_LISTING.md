@@ -1,10 +1,10 @@
 # Textos para la ficha de Google Play
 
 ## Nombre de la app (máx. 30 caracteres)
-Calendario Español
+Súper Calendario Español
 
 ## Descripción breve (máx. 80 caracteres)
-Festivos de España, recordatorios y notas con voz. 100% offline.
+Festivos de tu ciudad, tiempo, agenda y recordatorios. Calendario España 2027
 
 ## Descripción completa (máx. 4000 caracteres)
 
