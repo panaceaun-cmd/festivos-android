@@ -2,7 +2,17 @@ package com.festivosespana.app
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.view.View
+import android.webkit.WebResourceRequest
+import android.widget.LinearLayout
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -20,9 +30,18 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        const val ACTION_OPEN_REMINDER = "com.festivosespana.app.OPEN_REMINDER"
+    }
+
+    // A notification tap that arrived before the page finished loading waits here
+    private var pageReady = false
+    private var pendingOpen: String? = null
+
     private lateinit var webView: WebView
     private val CONTACTS_REQ = 2001
     private val NOTIF_REQ = 1001
+    private val STEPS_REQ = 2002
 
     private val voiceLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -55,9 +74,120 @@ class MainActivity : AppCompatActivity() {
             try {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (e: Exception) {}
-            ReminderSound.setSound(this, "file", uri.toString(), displayName(uri))
+            val name = displayName(uri)
+            // own copy: a file from Google Drive or an SD card keeps playing when the original is not reachable
+            val copy = SoundFiles.importAudio(this, uri, name)
+            ReminderSound.setSound(this, "file", copy ?: uri.toString(), name)
         }
         notifySoundChanged()
+    }
+
+    // Melody of one reminder / plan / section: the page waits for window.onItemSoundPicked(token, {kind, uri, name})
+    private var itemSoundToken = ""
+    private fun sendItemSound(kind: String, uri: String?, name: String) {
+        if (!::webView.isInitialized) return
+        val tok = itemSoundToken
+        itemSoundToken = ""
+        val obj = if (uri == null) "null" else org.json.JSONObject().put("kind", kind).put("uri", uri).put("name", name).toString()
+        webView.evaluateJavascript("if(window.onItemSoundPicked) window.onItemSoundPicked(${org.json.JSONObject.quote(tok)}, $obj)", null)
+    }
+
+    private val itemFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) { sendItemSound("file", null, ""); return@registerForActivityResult }
+        val name = displayName(uri)
+        val copy = SoundFiles.importAudio(this, uri, name)
+        if (copy == null) {
+            Toast.makeText(this, "♪ ✕ (max 25 MB)", Toast.LENGTH_LONG).show()
+            sendItemSound("file", null, "")
+        } else sendItemSound("file", copy, name)
+    }
+
+    private val itemRingtoneLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        @Suppress("DEPRECATION")
+        val uri: Uri? = if (result.resultCode == RESULT_OK) result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI) else null
+        if (uri == null) { sendItemSound("system", null, ""); return@registerForActivityResult }
+        val name = try { RingtoneManager.getRingtone(this, uri)?.getTitle(this) } catch (e: Exception) { null }
+        sendItemSound("system", uri.toString(), name ?: "♪")
+    }
+
+    // Sync file from the other device (email / messenger / Drive attachment): its text goes to the page
+    private val syncFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        var text = ""
+        if (uri != null) {
+            try {
+                contentResolver.openInputStream(uri)?.use { stream ->
+                    val bytes = stream.readBytes()
+                    if (bytes.size <= 3_000_000) text = String(bytes, Charsets.UTF_8)
+                }
+            } catch (e: Exception) {}
+        }
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("if(window.onSyncFile) window.onSyncFile(${org.json.JSONObject.quote(text)})", null)
+        }
+    }
+
+    /** Writes the sync file to the app cache and opens the system share sheet (mail, messengers, Drive...). */
+    private fun shareSyncFile(name: String, content: String) {
+        try {
+            val dir = java.io.File(cacheDir, "sync").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "calendario-sync.json" }
+            val file = java.io.File(dir, safe)
+            file.writeText(content, Charsets.UTF_8)
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, safe)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, safe))
+        } catch (e: Exception) {
+            Toast.makeText(this, "✕", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Writes a shared file (readable page with the import code) to the app cache and opens the system share sheet with the text as well. */
+    private fun shareContent(name: String, mime: String, content: String, text: String) {
+        try {
+            val dir = java.io.File(cacheDir, "sync").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "calendario.html" }
+            val file = java.io.File(dir, safe)
+            file.writeText(content, Charsets.UTF_8)
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_TEXT, text)
+                putExtra(Intent.EXTRA_SUBJECT, safe)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, safe))
+        } catch (e: Exception) {
+            Toast.makeText(this, "✕", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Opens the contacts app with a new contact (name + birthday) already filled in; the user taps Save. No WRITE_CONTACTS permission needed. */
+    private fun insertContactBirthday(name: String, month: Int, day: Int) {
+        try {
+            val ev = android.content.ContentValues().apply {
+                put(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE)
+                put(android.provider.ContactsContract.CommonDataKinds.Event.TYPE, android.provider.ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY)
+                put(android.provider.ContactsContract.CommonDataKinds.Event.START_DATE, String.format("--%02d-%02d", month, day))
+            }
+            val i = Intent(android.provider.ContactsContract.Intents.Insert.ACTION).apply {
+                type = android.provider.ContactsContract.RawContacts.CONTENT_TYPE
+                putExtra(android.provider.ContactsContract.Intents.Insert.NAME, name)
+                putParcelableArrayListExtra(android.provider.ContactsContract.Intents.Insert.DATA, arrayListOf(ev))
+            }
+            startActivity(i)
+        } catch (e: Exception) {
+            Toast.makeText(this, "✕", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun displayName(uri: Uri): String {
@@ -69,13 +199,26 @@ class MainActivity : AppCompatActivity() {
         return uri.lastPathSegment ?: "♪"
     }
 
-    private fun launchRingtonePicker(title: String) {
-        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
-            if (title.isNotBlank()) putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, title)
+    private fun ringtoneIntent(title: String) = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
+        if (title.isNotBlank()) putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, title)
+    }
+
+    private fun launchItemSoundPicker(token: String, kind: String, title: String) {
+        itemSoundToken = token
+        try {
+            if (kind == "system") itemRingtoneLauncher.launch(ringtoneIntent(title))
+            else itemFileLauncher.launch(arrayOf("audio/*"))
+        } catch (e: Exception) {
+            Toast.makeText(this, "♪ ✕", Toast.LENGTH_SHORT).show()
+            sendItemSound(kind, null, "")
         }
+    }
+
+    private fun launchRingtonePicker(title: String) {
+        val intent = ringtoneIntent(title)
         try { ringtoneLauncher.launch(intent) } catch (e: Exception) {
             Toast.makeText(this, "♪ ✕", Toast.LENGTH_SHORT).show()
         }
@@ -89,19 +232,106 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // reminders are re-armed every night with the phone's current clock (see NotificationScheduler)
+        NotificationScheduler.scheduleDailyResync(this)
 
+        // Android 15+ (targetSdk 35/36) always draws edge-to-edge: the page gets the space between the
+        // status bar (red strip, like the page header) and the navigation bar / keyboard.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.BLACK)
+        }
+        val statusStrip = View(this).apply { setBackgroundColor(Color.parseColor("#c60b1e")) }
         webView = WebView(this)
-        setContentView(webView)
+        root.addView(statusStrip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0))
+        root.addView(webView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        setContentView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            statusStrip.layoutParams = statusStrip.layoutParams.apply { height = bars.top }
+            v.setPadding(bars.left, 0, bars.right, maxOf(bars.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
+        }
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true // localStorage sigue funcionando igual que en la web
-        webView.webViewClient = WebViewClient()
+        // Security: the page only needs its own asset file; no file system, no content providers, no location
+        webView.settings.allowFileAccess = false          // file:///android_asset keeps working
+        webView.settings.allowContentAccess = false
+        webView.settings.setGeolocationEnabled(false)
+        // Pinch with two fingers zooms the page in and out like a picture; no +/- buttons on the screen
+        webView.settings.setSupportZoom(true)
+        webView.settings.builtInZoomControls = true
+        webView.settings.displayZoomControls = false
+        WebView.setWebContentsDebuggingEnabled((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                pageReady = true
+                deliverOpen()
+            }
+
+            // Only the app's own page may load inside the WebView (it has access to AndroidBridge);
+            // web links open in the phone's browser, anything else is blocked.
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url ?: return true
+                if (url.scheme == "file" && (url.path ?: "").startsWith("/android_asset/")) return false
+                if (url.scheme == "https" || url.scheme == "http" || url.scheme == "mailto") {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, url)) } catch (e: Exception) {}
+                }
+                return true
+            }
+        }
+
+        // Back key / back gesture (Android 16 predictive back): the page closes an open sheet or returns
+        // to the calendar first; only when it has nothing to close does the app go to the background.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript("(window.onAndroidBack && window.onAndroidBack()) ? 1 : 0") { r ->
+                    if (r != "1") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+        })
         webView.addJavascriptInterface(AndroidBridge(this), "AndroidBridge")
 
         // Carga el HTML empaquetado dentro del propio APK: sin dominio, sin internet.
         webView.loadUrl("file:///android_asset/index.html")
 
         requestStartupPermissions()
+        handleOpenIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenIntent(intent)
+    }
+
+    /** Notification tap: remember what to show and pass it to the page once it is loaded. */
+    private fun handleOpenIntent(i: Intent?) {
+        if (i?.action != ACTION_OPEN_REMINDER) return
+        pendingOpen = org.json.JSONObject()
+            .put("id", i.getStringExtra("openId") ?: "")
+            .put("date", i.getStringExtra("openDate") ?: "")
+            .put("title", i.getStringExtra("openTitle") ?: "")
+            .toString()
+        i.action = null   // do not reopen the same reminder after a screen rotation
+        deliverOpen()
+    }
+
+    private fun deliverOpen() {
+        val json = pendingOpen ?: return
+        if (!pageReady || !::webView.isInitialized) return
+        pendingOpen = null
+        webView.evaluateJavascript("if(window.openFromNotification) window.openFromNotification($json)", null)
     }
 
     /**
@@ -121,21 +351,36 @@ class MainActivity : AppCompatActivity() {
             wanted.add(Manifest.permission.READ_CONTACTS)
             flags.edit().putBoolean("contacts_asked", true).apply()
         }
+        // the pedometer needs "Physical activity": it is offered together with the other permissions at the first start
+        if (Build.VERSION.SDK_INT >= 29 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION)
+            != PackageManager.PERMISSION_GRANTED && !flags.getBoolean("steps_asked", false)) {
+            wanted.add(Manifest.permission.ACTIVITY_RECOGNITION)
+            flags.edit().putBoolean("steps_asked", true).apply()
+        }
         if (wanted.isNotEmpty()) {
             ActivityCompat.requestPermissions(this, wanted.toTypedArray(), NOTIF_REQ)
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        StepCounter.sample(this)
+        StepCounter.stopLive(this)
+    }
+
     override fun onResume() {
         super.onResume()
+        // "remind again until the app is opened": opening the app ends the repeats and a melody that is still playing
+        ReminderRepeat.cancelAll(this)
+        StepCounter.sample(this)
+        StepCounter.startLive(this)
+        StepCounter.scheduleMidnight(this)
+        StepCounter.scheduleTick(this)
         // Reload birthdays every time the app comes back (new or edited contacts appear by themselves)
         if (::webView.isInitialized) {
             webView.evaluateJavascript("if(window.onAppResume) window.onAppResume()", null)
         }
-    }
-
-    override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
     override fun onRequestPermissionsResult(
@@ -143,6 +388,16 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         // Contacts may be asked alone (button) or together with notifications (app start)
+        if (Build.VERSION.SDK_INT >= 29) {
+            val si = permissions.indexOf(Manifest.permission.ACTIVITY_RECOGNITION)
+            if (si >= 0) {
+                val ok = grantResults.getOrNull(si) == PackageManager.PERMISSION_GRANTED
+                if (ok) { StepCounter.sample(this); StepCounter.startLive(this) }
+                webView.post {
+                    webView.evaluateJavascript("if(window.onStepsPermission) window.onStepsPermission($ok)", null)
+                }
+            }
+        }
         val idx = permissions.indexOf(Manifest.permission.READ_CONTACTS)
         if (idx >= 0) {
             val granted = grantResults.getOrNull(idx) == PackageManager.PERMISSION_GRANTED
@@ -208,6 +463,48 @@ class MainActivity : AppCompatActivity() {
         }
 
         /** Devuelve un JSON con los cumpleaños de los contactos: [{"name":"...","month":M,"day":D}, ...] */
+        /** Opens the system settings page of this app (where "Physical activity" can be allowed). */
+        @JavascriptInterface
+        fun openAppSettings() {
+            activity.runOnUiThread {
+                try {
+                    val i = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + activity.packageName))
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    activity.startActivity(i)
+                } catch (e: Exception) { }
+            }
+        }
+
+        /** Switches the offline pedometer on (asks for "Physical activity" once). */
+        @JavascriptInterface
+        fun stepsStart() {
+            activity.runOnUiThread {
+                StepCounter.enable(activity)
+                if (StepCounter.hasPermission(activity)) {
+                    StepCounter.sample(activity)
+                    StepCounter.startLive(activity)
+                } else if (Build.VERSION.SDK_INT >= 29) {
+                    ActivityCompat.requestPermissions(
+                        activity, arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), STEPS_REQ
+                    )
+                }
+            }
+        }
+
+        /** Switches the pedometer off (a last reading is stored first). */
+        @JavascriptInterface
+        fun stepsStop() {
+            activity.runOnUiThread { StepCounter.disable(activity) }
+        }
+
+        /** JSON with the steps per day collected by the sensor (see StepCounter). */
+        @JavascriptInterface
+        fun stepsState(): String {
+            activity.runOnUiThread { StepCounter.sample(activity) }
+            return StepCounter.stateJson(activity)
+        }
+
         @JavascriptInterface
         fun getFriendsBirthdays(): String = ContactsBirthdays.fetch(activity)
 
@@ -242,11 +539,71 @@ class MainActivity : AppCompatActivity() {
         fun pickSoundFile() { activity.runOnUiThread { activity.soundFileLauncher.launch(arrayOf("audio/*")) } }
 
         @JavascriptInterface
+        fun pickSyncFile() { activity.runOnUiThread { activity.syncFileLauncher.launch(arrayOf("*/*")) } }
+
+        @JavascriptInterface
+        fun shareSyncFile(name: String, content: String) { activity.runOnUiThread { activity.shareSyncFile(name, content) } }
+
+        @JavascriptInterface
+        fun insertContactBirthday(name: String, month: Int, day: Int) { activity.runOnUiThread { activity.insertContactBirthday(name, month, day) } }
+
+        @JavascriptInterface
+        fun shareContent(name: String, mime: String, content: String, text: String) { activity.runOnUiThread { activity.shareContent(name, mime, content, text) } }
+
+        /** GET for the weather forecast: done natively so the request carries an identifying User-Agent (MET Norway asks for it). */
+        @JavascriptInterface
+        fun httpGet(url: String, token: String) {
+            if (!url.startsWith("https://api.met.no/") && !url.startsWith("https://nominatim.openstreetmap.org/") && !url.startsWith("https://www.ncei.noaa.gov/") && !url.startsWith("https://coastwatch.pfeg.noaa.gov/") && !url.startsWith("https://thredds.aos.wisc.edu/") && !url.startsWith("https://thredds.ucar.edu/")) return
+            Thread {
+                var status = 0
+                var b64 = ""
+                try {
+                    val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 15000; c.readTimeout = 25000
+                    c.setRequestProperty("User-Agent", "CalendarioEspanol/1.0 (panaceaun@gmail.com)")
+                    status = c.responseCode
+                    val bytes = (if (status in 200..299) c.inputStream else c.errorStream)?.readBytes() ?: ByteArray(0)
+                    if (bytes.size < 3_000_000) b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                } catch (e: Exception) { status = 0 }
+                val js = "if(window.onNativeHttp) window.onNativeHttp(${org.json.JSONObject.quote(token)}, $status, ${org.json.JSONObject.quote(b64)})"
+                activity.runOnUiThread { activity.webView.evaluateJavascript(js, null) }
+            }.start()
+        }
+
+        @JavascriptInterface
         fun previewSound() { activity.runOnUiThread { ReminderSound.preview(activity) } }
+
+        /** Seconds to play (0 = once), repeats and minutes between them, for the melody from the settings. */
+        @JavascriptInterface
+        fun setSoundTiming(durSec: Int, repeats: Int, gapMin: Int) { ReminderSound.setTiming(activity, durSec, repeats, gapMin) }
+
+        /** Own melody of a reminder / plan / section: alarms whose id starts with [prefix] use it; json "" removes it. */
+        @JavascriptInterface
+        fun setItemSound(prefix: String, json: String) { ReminderSound.setItem(activity, prefix, json) }
+
+        /** kind "file" (any audio file, also from Google Drive) or "system" (phone ringtones); answer: window.onItemSoundPicked(token, ...) */
+        @JavascriptInterface
+        fun pickItemSound(token: String, kind: String, title: String) {
+            activity.runOnUiThread { activity.launchItemSoundPicker(token, kind, title) }
+        }
+
+        @JavascriptInterface
+        fun previewItemSound(json: String) {
+            activity.runOnUiThread {
+                ReminderSound.parseCfg(json, ReminderSound.globalCfg(activity))?.let { ReminderSound.preview(activity, it) }
+            }
+        }
 
         @JavascriptInterface
         fun scheduleCustomReminder(id: String, title: String, note: String, dateISO: String, time: String, recurrence: String, advanceDays: Int) {
             NotificationScheduler.scheduleCustom(activity, id, title, note, dateISO, time, recurrence, advanceDays)
+        }
+
+        /** Exact timer alarm: epochMs is passed as a string (a JS number would be converted lossy on some WebViews). */
+        @JavascriptInterface
+        fun scheduleTimerAt(id: String, title: String, note: String, epochMs: String) {
+            val at = epochMs.toLongOrNull() ?: return
+            NotificationScheduler.scheduleAt(activity, id, title, note, at)
         }
 
         @JavascriptInterface
