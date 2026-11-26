@@ -149,6 +149,71 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Writes a shared file (readable page with the import code) to the app cache and opens the system share sheet with the text as well. */
+    private fun shareContent(name: String, mime: String, content: String, text: String) {
+        try {
+            val dir = java.io.File(cacheDir, "sync").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "calendario.html" }
+            val file = java.io.File(dir, safe)
+            file.writeText(content, Charsets.UTF_8)
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_TEXT, text)
+                putExtra(Intent.EXTRA_SUBJECT, safe)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, safe))
+        } catch (e: Exception) {
+            Toast.makeText(this, "✕", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Opens the contacts app with a new contact (name + birthday) already filled in; the user taps Save. No WRITE_CONTACTS permission needed. */
+    private fun insertContactBirthday(name: String, month: Int, day: Int) {
+        try {
+            val ev = android.content.ContentValues().apply {
+                put(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE)
+                put(android.provider.ContactsContract.CommonDataKinds.Event.TYPE, android.provider.ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY)
+                put(android.provider.ContactsContract.CommonDataKinds.Event.START_DATE, String.format("--%02d-%02d", month, day))
+            }
+            val i = Intent(android.provider.ContactsContract.Intents.Insert.ACTION).apply {
+                type = android.provider.ContactsContract.RawContacts.CONTENT_TYPE
+                putExtra(android.provider.ContactsContract.Intents.Insert.NAME, name)
+                putParcelableArrayListExtra(android.provider.ContactsContract.Intents.Insert.DATA, arrayListOf(ev))
+            }
+            startActivity(i)
+        } catch (e: Exception) {
+            Toast.makeText(this, "✕", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Fingerprint / face / device screen-lock prompt (system BiometricPrompt, Android 10+). The page gets window.onBiometricResult(true|false). */
+    private fun biometricAvailable(): Boolean {
+        if (Build.VERSION.SDK_INT < 29) return false
+        return try {
+            val bm = getSystemService(android.hardware.biometrics.BiometricManager::class.java)
+            bm != null && bm.canAuthenticate() == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS
+        } catch (e: Exception) { false }
+    }
+
+    private fun biometricAuth(title: String, cancelText: String) {
+        fun reply(ok: Boolean) { webView.post { webView.evaluateJavascript("if(window.onBiometricResult) window.onBiometricResult($ok)", null) } }
+        if (Build.VERSION.SDK_INT < 28) { reply(false); return }
+        try {
+            val prompt = android.hardware.biometrics.BiometricPrompt.Builder(this)
+                .setTitle(title)
+                .setNegativeButton(cancelText, mainExecutor) { _, _ -> reply(false) }
+                .build()
+            prompt.authenticate(android.os.CancellationSignal(), mainExecutor, object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) { reply(true) }
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) { reply(false) }
+            })
+        } catch (e: Exception) { reply(false) }
+    }
+
     private fun displayName(uri: Uri): String {
         try {
             contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -503,6 +568,18 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun shareSyncFile(name: String, content: String) { activity.runOnUiThread { activity.shareSyncFile(name, content) } }
 
+        @JavascriptInterface
+        fun insertContactBirthday(name: String, month: Int, day: Int) { activity.runOnUiThread { activity.insertContactBirthday(name, month, day) } }
+
+        @JavascriptInterface
+        fun biometricAvailable(): Boolean = activity.biometricAvailable()
+
+        @JavascriptInterface
+        fun biometricAuth(title: String, cancelText: String) { activity.runOnUiThread { activity.biometricAuth(title, cancelText) } }
+
+        @JavascriptInterface
+        fun shareContent(name: String, mime: String, content: String, text: String) { activity.runOnUiThread { activity.shareContent(name, mime, content, text) } }
+
         /** GET for the weather forecast: done natively so the request carries an identifying User-Agent (MET Norway asks for it). */
         @JavascriptInterface
         fun httpGet(url: String, token: String) {
@@ -550,6 +627,13 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun scheduleCustomReminder(id: String, title: String, note: String, dateISO: String, time: String, recurrence: String, advanceDays: Int) {
             NotificationScheduler.scheduleCustom(activity, id, title, note, dateISO, time, recurrence, advanceDays)
+        }
+
+        /** Exact timer alarm: epochMs is passed as a string (a JS number would be converted lossy on some WebViews). */
+        @JavascriptInterface
+        fun scheduleTimerAt(id: String, title: String, note: String, epochMs: String) {
+            val at = epochMs.toLongOrNull() ?: return
+            NotificationScheduler.scheduleAt(activity, id, title, note, at)
         }
 
         @JavascriptInterface
