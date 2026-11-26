@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script>try{ if(window.AndroidBridge) document.documentElement.classList.add("droid"); }catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
 <title>Súper Calendario Español</title>
 <link rel="manifest" href='data:application/manifest+json,{"name":"S%C3%BAper%20Calendario%20Espa%C3%B1ol","short_name":"Festivos","start_url":".","display":"standalone","background_color":"%23c60b1e","theme_color":"%23c60b1e","icons":[]}'>
@@ -44,12 +45,16 @@ header p#subtitle{margin:0; font-size:1.001rem; line-height:1.15;}
 html header{gap:3px !important; padding-left:7px !important; padding-right:7px !important;}
 html header h1{width:96.5% !important; margin-inline:auto !important;}
 header p{margin:0; opacity:.85; font-size:.85rem;}
+/* Android app only: logo 1.2x smaller, the picture title takes the whole freed column, "next holiday" line 1.5x smaller */
+html.droid header > img{height:59.6px !important;}
+html.droid header h1{width:100% !important; margin-inline:0 !important;}
+html.droid header p#subtitle{font-size:.667rem;}
 .voice-top{max-width:720px; margin:0 auto; padding:10px 16px; background:var(--bg);}
 nav.tabs{
   display:flex; background:var(--card); border-bottom:1px solid var(--border);
   position:sticky; top:0; z-index:5; overflow-x:auto;
 }
-nav.tabs{gap:4px; padding:6px; overflow-x:hidden;}
+nav.tabs{gap:4px; padding:6px; overflow-x:hidden; position:static !important;}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) nav.tabs button, :root:not([data-theme="light"]) .vsw button{background:#f2f0ec;} :root:not([data-theme="light"]) nav.tabs button.active, :root:not([data-theme="light"]) .vsw button.on{background:#fff59d;} }
 :root[data-theme="dark"] nav.tabs button, :root[data-theme="dark"] .vsw button{background:#f2f0ec;}
 :root[data-theme="dark"] nav.tabs button.active, :root[data-theme="dark"] .vsw button.on{background:#fff59d;}
@@ -928,6 +933,18 @@ html .plrow{margin:4px 0 !important;}
 html .wx-legend{margin:-1px 0 4px 34px;}
 html .cal-tools{margin-bottom:5px !important;}
 html .cal-head{margin:3px 0 5px !important;}
+/* vertical gaps halved once more (buttons / tabs / page edges) */
+html header{padding-top:calc(3px + env(safe-area-inset-top,0px)) !important; padding-bottom:3px !important;}
+html .voice-top{padding:2.5px 16px !important;}
+html .clockbar{padding-top:2.5px !important;}
+html nav.tabs{padding-top:2.5px !important; padding-bottom:3px !important;}
+html.aero nav.tabs button:not(.active), html nav.tabs button:not(.active){margin-top:6px !important;}
+html.aero nav.tabs button.active, html nav.tabs button.active{transform:translateY(2px) !important;}
+html main{padding-top:2px !important;}
+html .plrow.calcrow{margin:-3px 0 !important;}
+html .plrow{margin:2px 0 !important;}
+html .cal-tools{margin-bottom:2.5px !important;}
+html .cal-head{margin:1.5px 0 2.5px !important;}
 /* month / year label is a button that opens the picker */
 #monthLabel, #yearLabel, #listLabel{cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none;}
 #monthLabel::after, #yearLabel::after, #listLabel::after{content:' \25BE'; font-size:.75em;}
@@ -11506,7 +11523,6 @@ function loadBirthdaysFromBridge(){
 }
 var contactsBtn = document.getElementById('contactsBtn');
 if(window.AndroidBridge){
-  contactsBtn.style.display = 'inline-block';
   if(AndroidBridge.hasContactsPermission && AndroidBridge.hasContactsPermission()){
     loadBirthdaysFromBridge();
   }
@@ -15190,6 +15206,15 @@ function renderSecBar(){
     sheet.innerHTML = '<button class="close" onclick="closeSheet()">✕</button><h2 class="ico-h">' + icoImg('holidays', 'big') + ' ' + esc(t('allhol')) + '</h2><div class="secbar" id="secBar"></div>';
     document.getElementById('overlay').classList.add('active'); sheet.scrollTop = 0;
     renderSecBar();
+    // Android only: "Update birthdays from contacts" at the bottom of this window (same action as before)
+    if(window.AndroidBridge && contactsBtn){
+      const cb = document.createElement('button'); cb.type = 'button'; cb.id = 'contactsBtn2'; cb.className = 'extratog';
+      cb.style.cssText = 'margin-top:12px;width:100%;';
+      const lab = ()=>{ cb.textContent = contactsBtn.textContent || t('contacts_import'); };
+      lab();
+      cb.onclick = ()=>{ contactsBtn.onclick && contactsBtn.onclick(); setTimeout(lab, 400); setTimeout(lab, 1500); };
+      sheet.appendChild(cb);
+    }
   };
 })();
 // emoji -> <span class="ei"> (2x size) on the main buttons; re-applied when a label is rewritten (language change etc.)
