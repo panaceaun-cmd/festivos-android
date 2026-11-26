@@ -654,12 +654,12 @@ fn main() {
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 use serde_json::{json, Value};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, LogicalPosition, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, LogicalPosition, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 const BRIDGE_JS: &str = include_str!("../bridge.js");
 const MODEL_FILE: &str = "ggml-small-q5_1.bin";
@@ -669,6 +669,87 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const BROWSER_ARGS: &str =
     "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
 static POPUP_COUNT: AtomicU32 = AtomicU32::new(0);
+
+// ---------------- window position and size: the window opens where and as big as it was closed ----------------
+
+fn state_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_local_data_dir().ok().map(|d| d.join("window.json"))
+}
+
+/// Saves position, size and "maximized" of the main window (not while minimized: Windows reports a fake position then).
+fn save_window_state(win: &WebviewWindow) {
+    if win.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let Some(path) = state_file(win.app_handle()) else { return };
+    let mut v: Value = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_else(|| json!({}));
+    let maxed = win.is_maximized().unwrap_or(false);
+    v["max"] = json!(maxed);
+    if !maxed {
+        if let (Ok(p), Ok(s)) = (win.outer_position(), win.inner_size()) {
+            v["x"] = json!(p.x);
+            v["y"] = json!(p.y);
+            v["w"] = json!(s.width);
+            v["h"] = json!(s.height);
+        }
+    }
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let _ = std::fs::write(&path, v.to_string());
+}
+
+/// Puts the window back where it was; ignored when that place is no longer on any screen (monitor unplugged).
+fn restore_window_state(win: &WebviewWindow) {
+    let Some(path) = state_file(win.app_handle()) else { return };
+    let Some(v) = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) else { return };
+    let (Some(x), Some(y), Some(w), Some(h)) = (
+        v["x"].as_i64(),
+        v["y"].as_i64(),
+        v["w"].as_u64(),
+        v["h"].as_u64(),
+    ) else { return };
+    if w < 300 || h < 300 {
+        return;
+    }
+    let on_screen = win
+        .available_monitors()
+        .map(|ms| {
+            ms.iter().any(|m| {
+                let (mp, ms) = (m.position(), m.size());
+                let (px, py) = (x + 80, y + 20); // a visible bit of the title bar
+                px >= mp.x as i64 && px < mp.x as i64 + ms.width as i64 && py >= mp.y as i64 && py < mp.y as i64 + ms.height as i64
+            })
+        })
+        .unwrap_or(false);
+    if !on_screen {
+        return;
+    }
+    let _ = win.set_size(PhysicalSize::new(w as u32, h as u32));
+    let _ = win.set_position(PhysicalPosition::new(x as i32, y as i32));
+    if v["max"].as_bool().unwrap_or(false) {
+        let _ = win.maximize();
+    }
+}
+
+static LAST_SAVE_MS: AtomicU64 = AtomicU64::new(0);
+
+fn save_main_throttled(app: &AppHandle, force: bool) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    if !force && now.saturating_sub(LAST_SAVE_MS.load(Ordering::Relaxed)) < 400 {
+        return;
+    }
+    LAST_SAVE_MS.store(now, Ordering::Relaxed);
+    if let Some(w) = app.get_webview_window("main") {
+        save_window_state(&w);
+    }
+}
 
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -993,23 +1074,33 @@ fn main() {
         // closing the window keeps the app next to the clock, so reminders still come
         .on_window_event(|window, event| {
             if window.label() == "main" {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = window.hide();
+                match event {
+                    WindowEvent::CloseRequested { api, .. } => {
+                        save_main_throttled(window.app_handle(), true);
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                    // while it is moved / resized (saved at most every 0.4 s, and finally on close)
+                    WindowEvent::Moved(_) | WindowEvent::Resized(_) => save_main_throttled(window.app_handle(), false),
+                    _ => {}
                 }
             }
         })
         .setup(|app| {
             // started with Windows: only next to the clock
             let hidden = std::env::args().any(|a| a == "--hidden");
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let main_win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Súper Calendario Español")
                 .inner_size(520.0, 920.0)
                 .min_inner_size(360.0, 560.0)
-                .visible(!hidden)
+                .visible(false) // shown after the saved place is applied, so it does not jump
                 .initialization_script(BRIDGE_JS)
                 .additional_browser_args(BROWSER_ARGS)
                 .build()?;
+            restore_window_state(&main_win);
+            if !hidden {
+                let _ = main_win.show();
+            }
 
             let show_item = MenuItem::with_id(app, "show", "📅 Súper Calendario Español", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Salir / Exit", true, None::<&str>)?;
@@ -1020,7 +1111,10 @@ fn main() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "show" => show_main(app),
-                    "quit" => app.exit(0),
+                    "quit" => {
+                        save_main_throttled(app, true);
+                        app.exit(0)
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
