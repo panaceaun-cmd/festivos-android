@@ -201,11 +201,12 @@ object NotificationScheduler {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         am.cancel(pi)
         customPrefs(ctx).edit().remove(id).apply()
+        timerPrefs(ctx).edit().remove(id).apply()
     }
 
     /** Tras disparar una alarma recurrente, programa automáticamente la siguiente ocurrencia. */
     fun advanceCustomAfterFiring(ctx: Context, id: String, title: String, note: String, anchorDateISO: String, time: String, recurrence: String, advanceDays: Int) {
-        if (recurrence == "none") { customPrefs(ctx).edit().remove(id).apply(); return }
+        if (recurrence == "none") { customPrefs(ctx).edit().remove(id).apply(); timerPrefs(ctx).edit().remove(id).apply(); return }
         val anchorDate = dateFmt.parse(anchorDateISO) ?: return
         val cal = Calendar.getInstance()
         cal.time = anchorDate
@@ -218,11 +219,50 @@ object NotificationScheduler {
     }
 
     fun rescheduleAllCustom(ctx: Context) {
+        rescheduleTimers(ctx)
         val all = customPrefs(ctx).all
         for ((id, v) in all) {
             val parts = (v as? String)?.split("|") ?: continue
             if (parts.size != 6) continue
             scheduleCustom(ctx, id, parts[0], parts[1], parts[2], parts[3], parts[4], parts[5].toIntOrNull() ?: 0)
+        }
+    }
+
+    // ---------------- Exact one-off alarms by absolute time (timers of the clock panel) ----------------
+
+    private const val TIMER_PREFS = "timer_store"
+    private fun timerPrefs(ctx: Context): SharedPreferences =
+        ctx.getSharedPreferences(TIMER_PREFS, Context.MODE_PRIVATE)
+
+    /** Rings at the exact millisecond timestamp (not rounded to a minute). Survives a reboot via TIMER_PREFS. */
+    fun scheduleAt(ctx: Context, id: String, title: String, note: String, triggerAt: Long) {
+        if (triggerAt <= System.currentTimeMillis()) { timerPrefs(ctx).edit().remove(id).apply(); return }
+        val intent = Intent(ctx, ReminderReceiver::class.java).apply {
+            putExtra("mode", "custom")
+            putExtra("customId", id)
+            putExtra("holidayName", title)
+            putExtra("note", note)
+            putExtra("anchorDateISO", dateFmt.format(Date(triggerAt)))
+            putExtra("time", "00:00")
+            putExtra("recurrence", "none")
+            putExtra("advanceDays", 0)
+            putExtra("daysBefore", 0)
+        }
+        val pi = PendingIntent.getBroadcast(
+            ctx, id.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        setAlarm(am, triggerAt, pi)
+        timerPrefs(ctx).edit().putString(id, "$title|$note|$triggerAt").apply()
+    }
+
+    private fun rescheduleTimers(ctx: Context) {
+        for ((id, v) in timerPrefs(ctx).all) {
+            val parts = (v as? String)?.split("|") ?: continue
+            if (parts.size != 3) continue
+            val at = parts[2].toLongOrNull() ?: continue
+            scheduleAt(ctx, id, parts[0], parts[1], at)
         }
     }
 }
