@@ -112,6 +112,31 @@ class MainActivity : AppCompatActivity() {
         sendItemSound("system", uri.toString(), name ?: "♪")
     }
 
+    // Custom background picture: chosen natively (WebView cannot open <input type=file>), shrunk to 1600 px JPEG, sent to the page
+    private val imageLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        var data = ""
+        if (uri != null) {
+            try {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2400) sample *= 2
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                val bmp = contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+                if (bmp != null) {
+                    val k = minOf(1f, 1600f / maxOf(bmp.width, bmp.height))
+                    val out = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt().coerceAtLeast(1), (bmp.height * k).toInt().coerceAtLeast(1), true) else bmp
+                    val bos = java.io.ByteArrayOutputStream()
+                    out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, bos)
+                    data = "data:image/jpeg;base64," + android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP)
+                }
+            } catch (e: Throwable) {}
+        }
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("if(window.onPickedImage) window.onPickedImage(${org.json.JSONObject.quote(data)})", null)
+        }
+    }
+
     // Sync file from the other device (email / messenger / Drive attachment): its text goes to the page
     private val syncFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         var text = ""
@@ -561,6 +586,9 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun pickSoundFile() { activity.runOnUiThread { activity.soundFileLauncher.launch(arrayOf("audio/*")) } }
+
+        @JavascriptInterface
+        fun pickImage() { activity.runOnUiThread { activity.imageLauncher.launch(arrayOf("image/*")) } }
 
         @JavascriptInterface
         fun pickSyncFile() { activity.runOnUiThread { activity.syncFileLauncher.launch(arrayOf("*/*")) } }
