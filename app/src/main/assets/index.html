@@ -3,8 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <script>try{ if(window.AndroidBridge) document.documentElement.classList.add("droid"); if(localStorage.getItem("applock")) document.documentElement.classList.add("locked"); }catch(e){}
-try{ var bg = JSON.parse(localStorage.getItem("festivosBg") || "null"); if(bg && (bg.c || bg.img)){ var st = document.createElement("style"); st.id = "bgStyle";
-  st.textContent = "html body, html.aero body{background:" + (bg.img ? "url(\"" + bg.img + "\") center/cover no-repeat fixed, " : "") + (bg.c || "#000") + " !important;}"; document.head.appendChild(st); } }catch(e){}</script>
+/* background builder: colour + picture + lightness (-100 white .. 0 original .. +100 black) + white backing under the interface (0..100) */
+window.__bgCss = function(bg){
+  if(!bg || (!bg.c && !bg.img)) return '';
+  var L = +bg.l || 0, P = +bg.p || 0, lay = '';
+  if(bg.img && L){ var rgb = L < 0 ? '255,255,255' : '0,0,0', al = Math.min(1, Math.abs(L) / 100), g = 'rgba(' + rgb + ',' + al + ')'; lay = 'linear-gradient(' + g + ',' + g + ') center/cover no-repeat fixed, '; }
+  var css = 'html body, html.aero body{background:' + lay + (bg.img ? 'url("' + bg.img + '") center/cover no-repeat fixed, ' : '') + (bg.c || '#000') + ' !important;}';
+  if(bg.img && P > 0) css += 'html main{background:rgba(255,255,255,' + (P / 100) + ') !important; border-radius:18px;}';
+  return css;
+};
+try{ var bg = JSON.parse(localStorage.getItem("festivosBg") || "null"); var css = window.__bgCss(bg); if(css){ var st = document.createElement("style"); st.id = "bgStyle"; st.textContent = css; document.head.appendChild(st); } }catch(e){}</script>
 <style>html.locked body > *:not(#lockScreen){visibility:hidden !important;}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
 <title>Súper Calendario Español</title>
@@ -267,6 +275,20 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 /* week list: the month as rows of days with short reminder texts */
 #listView{max-width:760px; margin:0 auto;}
 #listView .cal-head{max-width:560px; margin-inline:auto;}
+#listCols{border:1px solid var(--border); border-radius:12px; background:var(--card); padding:10px;}
+/* Year: every month sits on its own backing (padding/negative margin keep the old layout) */
+.ym{box-sizing:content-box; padding:3px; margin:-3px; border:1px solid var(--border); border-radius:12px; background:var(--card);}
+/* readable headings: light backing + black letters (fixed light colour so it also works in dark theme) */
+.cal-head h2, .pl-bar h2, .sec-head h2, #ajustes h2, #ajustes h3, #ajustes h4{
+  background:rgba(255,255,255,.92) !important; color:#000 !important; border:1px solid var(--border); border-radius:10px; padding:4px 10px !important;
+  width:fit-content; max-width:100%; box-sizing:border-box;}
+.cal-head h2, .pl-bar h2{margin-inline:auto !important;}
+.pl-bar h2{flex:0 1 auto !important;}
+.pl-bar{justify-content:space-between;}
+.sec-head h2{flex:0 1 auto;}
+/* explanatory text on the busy background */
+#ajustes p, #ajustes .xhint, .empty-msg, #yearNote{background:rgba(255,255,255,.92); color:#222 !important; border:1px solid var(--border); border-radius:10px; padding:6px 10px; width:fit-content; max-width:100%; box-sizing:border-box;}
+#ajustes p:empty, #ajustes .xhint:empty, #yearNote:empty{display:none;}
 .lcols{display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;}
 .lmt{font-weight:700; font-size:.9rem; text-align:center; margin:2px 0 4px;}
 .lr{display:flex; align-items:center; gap:6px; min-height:30px; padding:2px 8px; border-bottom:1px solid var(--border); cursor:pointer; font-size:.8rem;}
@@ -1271,6 +1293,12 @@ html .cal-head{margin:1.5px 0 2.5px !important;}
       <button type="button" id="bgResetBtn" style="flex:1 1 120px;padding:8px 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer"></button>
     </div>
     <input type="file" id="bgFile" accept="image/*" hidden>
+    <div id="bgSliders" style="display:none;margin-top:10px">
+      <div style="font-weight:700;font-size:.85rem" id="bgLightT"></div>
+      <div style="display:flex;align-items:center;gap:8px"><span>⬜</span><input type="range" id="bgLight" min="-100" max="100" step="1" value="0" style="flex:1"><span>⬛</span><b id="bgLightV" style="min-width:3.4em;text-align:end">0</b></div>
+      <div style="font-weight:700;font-size:.85rem;margin-top:8px" id="bgPadT"></div>
+      <div style="display:flex;align-items:center;gap:8px"><span>⬜</span><input type="range" id="bgPad" min="0" max="100" step="1" value="0" style="flex:1"><b id="bgPadV" style="min-width:3.4em;text-align:end">0%</b></div>
+    </div>
     <p id="bgHint" style="font-size:.82rem;color:var(--muted);margin:6px 2px 0"></p>
     </div>
       <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;">ℹ️ <span data-i18n="ab_title"></span></h4>
@@ -14048,7 +14076,7 @@ function bdayVcard(name, mm, dd){
 }
 async function addBirthdayToContacts(rem){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rem.date||''); if(!m) return;
-  const name = (rem.title||'').trim(), mm = m[2], dd = m[3]; if(!name) return;
+  let name = (rem.title||'').trim(); const bp = bdPrefix().trim(); if(name.startsWith(bp)) name = name.slice(bp.length).trim(); const mm = m[2], dd = m[3]; if(!name) return;
   if((friendBirthdays||[]).some(b=> b.month===+mm && b.day===+dd && (b.name||'').trim().toLowerCase()===name.toLowerCase())){ showToast(t('bd_contact_exists')); return; }
   try{
     if(window.AndroidBridge && AndroidBridge.insertContactBirthday){ AndroidBridge.insertContactBirthday(name, +mm, +dd); showToast(t('bd_contact_done')); return; }
@@ -14139,22 +14167,35 @@ for(const l in LK_TR){ if(I18N[l]) Object.assign(I18N[l], LK_TR[l]); }
 // ---------------- background (screen saver): own colour or own picture ----------------
 const BG_TR = {"ar": {"bg_h": "خلفية الشاشة", "bg_color": "اللون", "bg_img": "صورتي", "bg_reset": "الافتراضي", "bg_hint": "يغيّر الخلفية خلف الأزرار. يمكنك اختيار لون أو تحميل أي صورة.", "bg_fail": "تعذّر تحميل الصورة"}, "az": {"bg_h": "Ekran fonu", "bg_color": "Rəng", "bg_img": "Mənim şəklim", "bg_reset": "Susmaya görə", "bg_hint": "Düymələrin arxasındakı fonu dəyişir. Rəng seçə və ya istənilən şəkli yükləyə bilərsiniz.", "bg_fail": "Şəkli yükləmək mümkün olmadı"}, "bg": {"bg_h": "Фон на екрана", "bg_color": "Цвят", "bg_img": "Моя картина", "bg_reset": "По подразбиране", "bg_hint": "Променя фона зад бутоните. Можете да изберете цвят или да заредите произволна снимка.", "bg_fail": "Снимката не можа да бъде заредена"}, "bn": {"bg_h": "স্ক্রিনের ব্যাকগ্রাউন্ড", "bg_color": "রং", "bg_img": "আমার ছবি", "bg_reset": "ডিফল্ট", "bg_hint": "বোতামগুলোর পেছনের ব্যাকগ্রাউন্ড বদলায়। আপনি একটি রং বেছে নিতে বা যেকোনো ছবি লোড করতে পারেন।", "bg_fail": "ছবিটি লোড করা যায়নি"}, "ca": {"bg_h": "Fons de pantalla", "bg_color": "Color", "bg_img": "La meva imatge", "bg_reset": "Per defecte", "bg_hint": "Canvia el fons darrere dels botons. Pots triar un color o carregar qualsevol imatge.", "bg_fail": "No s'ha pogut carregar la imatge"}, "cs": {"bg_h": "Pozadí obrazovky", "bg_color": "Barva", "bg_img": "Můj obrázek", "bg_reset": "Výchozí", "bg_hint": "Změní pozadí za tlačítky. Můžete zvolit barvu nebo nahrát libovolný obrázek.", "bg_fail": "Obrázek se nepodařilo načíst"}, "da": {"bg_h": "Skærmbaggrund", "bg_color": "Farve", "bg_img": "Mit billede", "bg_reset": "Standard", "bg_hint": "Ændrer baggrunden bag knapperne. Du kan vælge en farve eller indlæse et vilkårligt billede.", "bg_fail": "Billedet kunne ikke indlæses"}, "de": {"bg_h": "Bildschirmhintergrund", "bg_color": "Farbe", "bg_img": "Mein Bild", "bg_reset": "Standard", "bg_hint": "Ändert den Hintergrund hinter den Schaltflächen. Du kannst eine Farbe wählen oder ein beliebiges Bild laden.", "bg_fail": "Das Bild konnte nicht geladen werden"}, "el": {"bg_h": "Φόντο οθόνης", "bg_color": "Χρώμα", "bg_img": "Η εικόνα μου", "bg_reset": "Προεπιλογή", "bg_hint": "Αλλάζει το φόντο πίσω από τα κουμπιά. Μπορείτε να επιλέξετε χρώμα ή να φορτώσετε οποιαδήποτε εικόνα.", "bg_fail": "Δεν ήταν δυνατή η φόρτωση της εικόνας"}, "et": {"bg_h": "Ekraani taust", "bg_color": "Värv", "bg_img": "Minu pilt", "bg_reset": "Vaikimisi", "bg_hint": "Muudab nuppude tausta. Saad valida värvi või laadida mis tahes pildi.", "bg_fail": "Pildi laadimine ebaõnnestus"}, "eu": {"bg_h": "Pantailaren atzeko planoa", "bg_color": "Kolorea", "bg_img": "Nire irudia", "bg_reset": "Lehenetsia", "bg_hint": "Botoien atzeko planoa aldatzen du. Kolore bat aukeratu dezakezu edo edozein irudi kargatu.", "bg_fail": "Ezin izan da irudia kargatu"}, "fa": {"bg_h": "پس‌زمینه صفحه", "bg_color": "رنگ", "bg_img": "تصویر من", "bg_reset": "پیش‌فرض", "bg_hint": "پس‌زمینه پشت دکمه‌ها را تغییر می‌دهد. می‌توانید یک رنگ انتخاب کنید یا هر تصویری را بارگذاری کنید.", "bg_fail": "بارگذاری تصویر ممکن نشد"}, "fi": {"bg_h": "Näytön tausta", "bg_color": "Väri", "bg_img": "Oma kuva", "bg_reset": "Oletus", "bg_hint": "Vaihtaa painikkeiden takana olevan taustan. Voit valita värin tai ladata minkä tahansa kuvan.", "bg_fail": "Kuvan lataaminen epäonnistui"}, "fr": {"bg_h": "Arrière-plan de l'écran", "bg_color": "Couleur", "bg_img": "Mon image", "bg_reset": "Par défaut", "bg_hint": "Change l'arrière-plan derrière les boutons. Vous pouvez choisir une couleur ou charger n'importe quelle image.", "bg_fail": "Impossible de charger l'image"}, "gl": {"bg_h": "Fondo da pantalla", "bg_color": "Cor", "bg_img": "A miña imaxe", "bg_reset": "Por defecto", "bg_hint": "Cambia o fondo detrás dos botóns. Podes escoller unha cor ou cargar calquera imaxe.", "bg_fail": "Non se puido cargar a imaxe"}, "he": {"bg_h": "רקע המסך", "bg_color": "צבע", "bg_img": "התמונה שלי", "bg_reset": "ברירת מחדל", "bg_hint": "משנה את הרקע שמאחורי הכפתורים. אפשר לבחור צבע או לטעון כל תמונה.", "bg_fail": "לא ניתן לטעון את התמונה"}, "hi": {"bg_h": "स्क्रीन की पृष्ठभूमि", "bg_color": "रंग", "bg_img": "मेरी तस्वीर", "bg_reset": "डिफ़ॉल्ट", "bg_hint": "बटनों के पीछे की पृष्ठभूमि बदलता है। आप कोई रंग चुन सकते हैं या कोई भी तस्वीर लोड कर सकते हैं।", "bg_fail": "तस्वीर लोड नहीं हो सकी"}, "hr": {"bg_h": "Pozadina zaslona", "bg_color": "Boja", "bg_img": "Moja slika", "bg_reset": "Zadano", "bg_hint": "Mijenja pozadinu iza gumba. Možete odabrati boju ili učitati bilo koju sliku.", "bg_fail": "Slika se nije mogla učitati"}, "hu": {"bg_h": "Képernyő háttere", "bg_color": "Szín", "bg_img": "Saját képem", "bg_reset": "Alapértelmezett", "bg_hint": "Megváltoztatja a gombok mögötti hátteret. Választhatsz színt, vagy betölthetsz bármilyen képet.", "bg_fail": "A képet nem sikerült betölteni"}, "hy": {"bg_h": "Էկրանի ֆոն", "bg_color": "Գույն", "bg_img": "Իմ նկարը", "bg_reset": "Լռելյայն", "bg_hint": "Փոխում է կոճակների հետևի ֆոնը։ Կարող եք ընտրել գույն կամ բեռնել ցանկացած նկար։", "bg_fail": "Նկարը չհաջողվեց բեռնել"}, "id": {"bg_h": "Latar belakang layar", "bg_color": "Warna", "bg_img": "Gambar saya", "bg_reset": "Default", "bg_hint": "Mengubah latar belakang di balik tombol. Anda dapat memilih warna atau memuat gambar apa pun.", "bg_fail": "Tidak dapat memuat gambar"}, "it": {"bg_h": "Sfondo dello schermo", "bg_color": "Colore", "bg_img": "La mia immagine", "bg_reset": "Predefinito", "bg_hint": "Cambia lo sfondo dietro i pulsanti. Puoi scegliere un colore o caricare qualsiasi immagine.", "bg_fail": "Impossibile caricare l'immagine"}, "ja": {"bg_h": "画面の背景", "bg_color": "色", "bg_img": "自分の画像", "bg_reset": "デフォルト", "bg_hint": "ボタンの後ろの背景を変更します。色を選ぶか、好きな画像を読み込めます。", "bg_fail": "画像を読み込めませんでした"}, "ka": {"bg_h": "ეკრანის ფონი", "bg_color": "ფერი", "bg_img": "ჩემი სურათი", "bg_reset": "ნაგულისხმევი", "bg_hint": "ცვლის ღილაკების უკან არსებულ ფონს. შეგიძლიათ აირჩიოთ ფერი ან ატვირთოთ ნებისმიერი სურათი.", "bg_fail": "სურათის ჩატვირთვა ვერ მოხერხდა"}, "ko": {"bg_h": "화면 배경", "bg_color": "색상", "bg_img": "내 사진", "bg_reset": "기본값", "bg_hint": "버튼 뒤의 배경을 변경합니다. 색상을 선택하거나 원하는 사진을 불러올 수 있습니다.", "bg_fail": "사진을 불러올 수 없습니다"}, "lt": {"bg_h": "Ekrano fonas", "bg_color": "Spalva", "bg_img": "Mano paveikslėlis", "bg_reset": "Numatytasis", "bg_hint": "Pakeičia foną už mygtukų. Galite pasirinkti spalvą arba įkelti bet kokį paveikslėlį.", "bg_fail": "Nepavyko įkelti paveikslėlio"}, "lv": {"bg_h": "Ekrāna fons", "bg_color": "Krāsa", "bg_img": "Mans attēls", "bg_reset": "Noklusējums", "bg_hint": "Maina fonu aiz pogām. Varat izvēlēties krāsu vai ielādēt jebkuru attēlu.", "bg_fail": "Neizdevās ielādēt attēlu"}, "ms": {"bg_h": "Latar belakang skrin", "bg_color": "Warna", "bg_img": "Gambar saya", "bg_reset": "Lalai", "bg_hint": "Menukar latar belakang di sebalik butang. Anda boleh memilih warna atau memuatkan sebarang gambar.", "bg_fail": "Tidak dapat memuatkan gambar"}, "nb": {"bg_h": "Skjermbakgrunn", "bg_color": "Farge", "bg_img": "Mitt bilde", "bg_reset": "Standard", "bg_hint": "Endrer bakgrunnen bak knappene. Du kan velge en farge eller laste inn et hvilket som helst bilde.", "bg_fail": "Kunne ikke laste inn bildet"}, "nl": {"bg_h": "Schermachtergrond", "bg_color": "Kleur", "bg_img": "Mijn afbeelding", "bg_reset": "Standaard", "bg_hint": "Wijzigt de achtergrond achter de knoppen. Je kunt een kleur kiezen of een willekeurige afbeelding laden.", "bg_fail": "Kan de afbeelding niet laden"}, "pa": {"bg_h": "ਸਕ੍ਰੀਨ ਦਾ ਪਿਛੋਕੜ", "bg_color": "ਰੰਗ", "bg_img": "ਮੇਰੀ ਤਸਵੀਰ", "bg_reset": "ਡਿਫ਼ਾਲਟ", "bg_hint": "ਬਟਨਾਂ ਦੇ ਪਿੱਛੇ ਦਾ ਪਿਛੋਕੜ ਬਦਲਦਾ ਹੈ। ਤੁਸੀਂ ਕੋਈ ਰੰਗ ਚੁਣ ਸਕਦੇ ਹੋ ਜਾਂ ਕੋਈ ਵੀ ਤਸਵੀਰ ਲੋਡ ਕਰ ਸਕਦੇ ਹੋ।", "bg_fail": "ਤਸਵੀਰ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ"}, "pl": {"bg_h": "Tło ekranu", "bg_color": "Kolor", "bg_img": "Mój obraz", "bg_reset": "Domyślne", "bg_hint": "Zmienia tło za przyciskami. Możesz wybrać kolor lub wczytać dowolny obraz.", "bg_fail": "Nie udało się wczytać obrazu"}, "pt": {"bg_h": "Fundo do ecrã", "bg_color": "Cor", "bg_img": "A minha imagem", "bg_reset": "Predefinição", "bg_hint": "Altera o fundo por trás dos botões. Pode escolher uma cor ou carregar qualquer imagem.", "bg_fail": "Não foi possível carregar a imagem"}, "ro": {"bg_h": "Fundalul ecranului", "bg_color": "Culoare", "bg_img": "Imaginea mea", "bg_reset": "Implicit", "bg_hint": "Schimbă fundalul din spatele butoanelor. Poți alege o culoare sau încărca orice imagine.", "bg_fail": "Imaginea nu a putut fi încărcată"}, "sk": {"bg_h": "Pozadie obrazovky", "bg_color": "Farba", "bg_img": "Môj obrázok", "bg_reset": "Predvolené", "bg_hint": "Zmení pozadie za tlačidlami. Môžete vybrať farbu alebo nahrať ľubovoľný obrázok.", "bg_fail": "Obrázok sa nepodarilo načítať"}, "sl": {"bg_h": "Ozadje zaslona", "bg_color": "Barva", "bg_img": "Moja slika", "bg_reset": "Privzeto", "bg_hint": "Spremeni ozadje za gumbi. Izberete lahko barvo ali naložite poljubno sliko.", "bg_fail": "Slike ni bilo mogoče naložiti"}, "sq": {"bg_h": "Sfondi i ekranit", "bg_color": "Ngjyra", "bg_img": "Fotoja ime", "bg_reset": "Parazgjedhja", "bg_hint": "Ndryshon sfondin pas butonave. Mund të zgjedhësh një ngjyrë ose të ngarkosh çdo foto.", "bg_fail": "Fotoja nuk u ngarkua"}, "sr": {"bg_h": "Pozadina ekrana", "bg_color": "Boja", "bg_img": "Moja slika", "bg_reset": "Podrazumevano", "bg_hint": "Menja pozadinu iza dugmadi. Možete izabrati boju ili učitati bilo koju sliku.", "bg_fail": "Slika nije mogla da se učita"}, "sv": {"bg_h": "Skärmbakgrund", "bg_color": "Färg", "bg_img": "Min bild", "bg_reset": "Standard", "bg_hint": "Ändrar bakgrunden bakom knapparna. Du kan välja en färg eller ladda upp valfri bild.", "bg_fail": "Det gick inte att ladda bilden"}, "sw": {"bg_h": "Mandhari ya skrini", "bg_color": "Rangi", "bg_img": "Picha yangu", "bg_reset": "Chaguo-msingi", "bg_hint": "Hubadilisha mandhari nyuma ya vitufe. Unaweza kuchagua rangi au kupakia picha yoyote.", "bg_fail": "Imeshindwa kupakia picha"}, "th": {"bg_h": "พื้นหลังหน้าจอ", "bg_color": "สี", "bg_img": "รูปภาพของฉัน", "bg_reset": "ค่าเริ่มต้น", "bg_hint": "เปลี่ยนพื้นหลังด้านหลังปุ่ม คุณสามารถเลือกสีหรืออัปโหลดรูปภาพใดก็ได้", "bg_fail": "ไม่สามารถโหลดรูปภาพได้"}, "tl": {"bg_h": "Background ng screen", "bg_color": "Kulay", "bg_img": "Aking larawan", "bg_reset": "Default", "bg_hint": "Binabago ang background sa likod ng mga button. Maaari kang pumili ng kulay o mag-load ng anumang larawan.", "bg_fail": "Hindi ma-load ang larawan"}, "tr": {"bg_h": "Ekran arka planı", "bg_color": "Renk", "bg_img": "Kendi resmim", "bg_reset": "Varsayılan", "bg_hint": "Düğmelerin arkasındaki arka planı değiştirir. Bir renk seçebilir veya istediğiniz bir resmi yükleyebilirsiniz.", "bg_fail": "Resim yüklenemedi"}, "uk": {"bg_h": "Фон екрана", "bg_color": "Колір", "bg_img": "Моє зображення", "bg_reset": "За замовчуванням", "bg_hint": "Змінює фон за кнопками. Можна вибрати колір або завантажити будь-яке зображення.", "bg_fail": "Не вдалося завантажити зображення"}, "ur": {"bg_h": "اسکرین کا پس منظر", "bg_color": "رنگ", "bg_img": "میری تصویر", "bg_reset": "ڈیفالٹ", "bg_hint": "بٹنوں کے پیچھے پس منظر تبدیل کرتا ہے۔ آپ کوئی رنگ منتخب کر سکتے ہیں یا کوئی بھی تصویر لوڈ کر سکتے ہیں۔", "bg_fail": "تصویر لوڈ نہیں ہو سکی"}, "vi": {"bg_h": "Hình nền màn hình", "bg_color": "Màu sắc", "bg_img": "Ảnh của tôi", "bg_reset": "Mặc định", "bg_hint": "Thay đổi nền phía sau các nút. Bạn có thể chọn một màu hoặc tải lên bất kỳ ảnh nào.", "bg_fail": "Không thể tải ảnh lên"}, "zh": {"bg_h": "屏幕背景", "bg_color": "颜色", "bg_img": "我的图片", "bg_reset": "默认", "bg_hint": "更改按钮后面的背景。您可以选择一种颜色或加载任意图片。", "bg_fail": "无法加载图片"}, "ru": {"bg_h": "Заставка", "bg_color": "Цвет", "bg_img": "Своя картинка", "bg_reset": "По умолчанию", "bg_hint": "Меняет фон за кнопками. Можно выбрать цвет или загрузить любую картинку.", "bg_fail": "Не удалось загрузить картинку"}, "en": {"bg_h": "Screen background", "bg_color": "Colour", "bg_img": "My picture", "bg_reset": "Default", "bg_hint": "Changes the background behind the buttons. You can choose a colour or load any picture.", "bg_fail": "Could not load the picture"}, "es": {"bg_h": "Fondo de pantalla", "bg_color": "Color", "bg_img": "Mi imagen", "bg_reset": "Por defecto", "bg_hint": "Cambia el fondo detrás de los botones. Puedes elegir un color o cargar cualquier imagen.", "bg_fail": "No se pudo cargar la imagen"}};
 for(const l in BG_TR){ if(I18N[l]) Object.assign(I18N[l], BG_TR[l]); }
+const BG_SL = {"ar": {"bg_light": "سطوع الصورة", "bg_pad": "طبقة بيضاء"}, "az": {"bg_light": "Şəklin parlaqlığı", "bg_pad": "Ağ altlıq"}, "bg": {"bg_light": "Яркост на картинката", "bg_pad": "Бяла подложка"}, "bn": {"bg_light": "ছবির উজ্জ্বলতা", "bg_pad": "সাদা আস্তরণ"}, "ca": {"bg_light": "Brillantor de la imatge", "bg_pad": "Capa blanca"}, "cs": {"bg_light": "Jas obrázku", "bg_pad": "Bílý podklad"}, "da": {"bg_light": "Billedets lysstyrke", "bg_pad": "Hvid bagplade"}, "de": {"bg_light": "Bildhelligkeit", "bg_pad": "Weiße Unterlage"}, "el": {"bg_light": "Φωτεινότητα εικόνας", "bg_pad": "Λευκή επένδυση"}, "en": {"bg_light": "Picture brightness", "bg_pad": "White backing"}, "es": {"bg_light": "Brillo de la imagen", "bg_pad": "Capa blanca"}, "et": {"bg_light": "Pildi heledus", "bg_pad": "Valge taust"}, "eu": {"bg_light": "Irudiaren distira", "bg_pad": "Atzealde zuria"}, "fa": {"bg_light": "روشنایی تصویر", "bg_pad": "زیرلایه سفید"}, "fi": {"bg_light": "Kuvan kirkkaus", "bg_pad": "Valkoinen tausta"}, "fr": {"bg_light": "Luminosité de l'image", "bg_pad": "Fond blanc"}, "gl": {"bg_light": "Brillo da imaxe", "bg_pad": "Capa branca"}, "he": {"bg_light": "בהירות התמונה", "bg_pad": "רקע לבן"}, "hi": {"bg_light": "चित्र की चमक", "bg_pad": "सफ़ेद परत"}, "hr": {"bg_light": "Svjetlina slike", "bg_pad": "Bijela podloga"}, "hu": {"bg_light": "Kép fényessége", "bg_pad": "Fehér alap"}, "hy": {"bg_light": "Նկարի պայծառություն", "bg_pad": "Սպիտակ հիմք"}, "id": {"bg_light": "Kecerahan gambar", "bg_pad": "Alas putih"}, "it": {"bg_light": "Luminosità immagine", "bg_pad": "Sfondo bianco"}, "ja": {"bg_light": "画像の明るさ", "bg_pad": "白い下地"}, "ka": {"bg_light": "სურათის სიკაშკაშე", "bg_pad": "თეთრი ფენა"}, "ko": {"bg_light": "사진 밝기", "bg_pad": "흰색 받침"}, "lt": {"bg_light": "Paveikslėlio ryškumas", "bg_pad": "Baltas pagrindas"}, "lv": {"bg_light": "Attēla spilgtums", "bg_pad": "Balts pamats"}, "ms": {"bg_light": "Kecerahan gambar", "bg_pad": "Alas putih"}, "nb": {"bg_light": "Bildets lysstyrke", "bg_pad": "Hvit bakgrunn"}, "nl": {"bg_light": "Helderheid afbeelding", "bg_pad": "Witte onderlaag"}, "pa": {"bg_light": "ਤਸਵੀਰ ਦੀ ਚਮਕ", "bg_pad": "ਚਿੱਟੀ ਪਰਤ"}, "pl": {"bg_light": "Jasność obrazu", "bg_pad": "Biała podkładka"}, "pt": {"bg_light": "Brilho da imagem", "bg_pad": "Camada branca"}, "ro": {"bg_light": "Luminozitatea imaginii", "bg_pad": "Fundal alb"}, "ru": {"bg_light": "Светлость картинки", "bg_pad": "Белая подложка"}, "sk": {"bg_light": "Jas obrázka", "bg_pad": "Biely podklad"}, "sl": {"bg_light": "Svetlost slike", "bg_pad": "Bela podlaga"}, "sq": {"bg_light": "Ndriçimi i figurës", "bg_pad": "Nënshtresa e bardhë"}, "sr": {"bg_light": "Osvetljenost slike", "bg_pad": "Bela podloga"}, "sv": {"bg_light": "Bildens ljusstyrka", "bg_pad": "Vit bakgrund"}, "sw": {"bg_light": "Mwangaza wa picha", "bg_pad": "Msingi mweupe"}, "th": {"bg_light": "ความสว่างของภาพ", "bg_pad": "พื้นหลังสีขาว"}, "tl": {"bg_light": "Liwanag ng larawan", "bg_pad": "Puting patong"}, "tr": {"bg_light": "Resim parlaklığı", "bg_pad": "Beyaz altlık"}, "uk": {"bg_light": "Світлість картинки", "bg_pad": "Біла підкладка"}, "ur": {"bg_light": "تصویر کی چمک", "bg_pad": "سفید پرت"}, "vi": {"bg_light": "Độ sáng ảnh", "bg_pad": "Lớp nền trắng"}, "zh": {"bg_light": "图片亮度", "bg_pad": "白色衬底"}};
+for(const l in BG_SL){ if(I18N[l]) Object.assign(I18N[l], BG_SL[l]); }
 (function bgInit(){
   const $ = id=> document.getElementById(id); if(!$('bgColor')) return;
   $('bgH').textContent = t('bg_h'); $('bgColorT').textContent = t('bg_color');
   $('bgImgBtn').textContent = '🖼️ ' + t('bg_img'); $('bgResetBtn').textContent = '↺ ' + t('bg_reset'); $('bgHint').textContent = t('bg_hint');
+  $('bgLightT').textContent = '☀️ ' + t('bg_light'); $('bgPadT').textContent = '▭ ' + t('bg_pad');
   const get = ()=>{ try{ return JSON.parse(localStorage.getItem('festivosBg') || 'null') || {}; }catch(e){ return {}; } };
   const apply = bg=>{
-    let st = document.getElementById('bgStyle');
-    if(!bg || (!bg.c && !bg.img)){ if(st) st.remove(); return; }
+    let st = document.getElementById('bgStyle'); const css = window.__bgCss(bg);
+    if(!css){ if(st) st.remove(); return; }
     if(!st){ st = document.createElement('style'); st.id = 'bgStyle'; document.head.appendChild(st); }
-    st.textContent = 'html body, html.aero body{background:' + (bg.img ? 'url("' + bg.img + '") center/cover no-repeat fixed, ' : '') + (bg.c || '#000') + ' !important;}';
+    st.textContent = css;
   };
-  const save = bg=>{ try{ if(bg) localStorage.setItem('festivosBg', JSON.stringify(bg)); else localStorage.removeItem('festivosBg'); }catch(e){ showToast('⚠️ ' + t('bg_fail')); } apply(bg); };
-  const cur = get(); if(cur.c) $('bgColor').value = cur.c;
+  const sync = bg=>{                                              // sliders exist only for a picture
+    const has = !!(bg && bg.img); $('bgSliders').style.display = has ? '' : 'none';
+    const L = +(bg && bg.l) || 0, P = +(bg && bg.p) || 0;
+    $('bgLight').value = L; $('bgLightV').textContent = L === 0 ? '0' : (L < 0 ? '⬜' : '⬛') + Math.abs(L) + '%'; $('bgPad').value = P; $('bgPadV').textContent = P + '%';
+  };
+  const save = bg=>{ try{ if(bg) localStorage.setItem('festivosBg', JSON.stringify(bg)); else localStorage.removeItem('festivosBg'); }catch(e){ showToast('⚠️ ' + t('bg_fail')); } apply(bg); sync(bg); };
+  const cur = get(); if(cur.c) $('bgColor').value = cur.c; sync(cur);
   $('bgColor').oninput = e=> save({c: e.target.value, img: ''});        // a colour replaces the picture
-  $('bgImgBtn').onclick = ()=> $('bgFile').click();
+  const setImg = data=> save({c: $('bgColor').value, img: data, l: get().l || 0, p: get().p || 0});
+  $('bgLight').oninput = e=>{ const b = get(); b.l = +e.target.value; save(b); };
+  $('bgPad').oninput = e=>{ const b = get(); b.p = +e.target.value; save(b); };
   $('bgResetBtn').onclick = ()=>{ save(null); $('bgColor').value = '#78c2f6'; };
+  // Android WebView cannot open <input type=file>: the picture is chosen and shrunk natively, then arrives here
+  window.onPickedImage = data=>{ if(data) setImg(data); };
+  $('bgImgBtn').onclick = ()=>{ if(window.AndroidBridge && AndroidBridge.pickImage) AndroidBridge.pickImage(); else $('bgFile').click(); };
   $('bgFile').onchange = ()=>{
     const f = $('bgFile').files && $('bgFile').files[0]; $('bgFile').value = ''; if(!f) return;
     const url = URL.createObjectURL(f), im = new Image();
@@ -14163,7 +14204,7 @@ for(const l in BG_TR){ if(I18N[l]) Object.assign(I18N[l], BG_TR[l]); }
         const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
         const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
-        save({c: $('bgColor').value, img: c.toDataURL('image/jpeg', 0.82)});
+        setImg(c.toDataURL('image/jpeg', 0.82));
       }catch(e){ showToast('⚠️ ' + t('bg_fail')); }
       URL.revokeObjectURL(url);
     };
@@ -14573,6 +14614,11 @@ function cancelAllAdvances(r){
   });
 }
 
+
+// birthday title: fixed start "Birthday: " + a grey hint (full name) that is only a prompt and vanishes when the user types
+const BD_HINT = {"ar": "الاسم الكامل (اللقب، الاسم الأول)", "az": "soyad ad", "bg": "фамилия, име", "bn": "পূর্ণ নাম (পদবি, নাম)", "ca": "cognoms i nom", "cs": "příjmení jméno", "da": "efternavn fornavn", "de": "Nachname Vorname", "el": "επώνυμο όνομα", "et": "perekonnanimi eesnimi", "eu": "abizenak eta izena", "fa": "نام و نام خانوادگی", "fi": "sukunimi etunimi", "fr": "nom prénom", "gl": "apelidos e nome", "he": "שם מלא (שם משפחה, שם פרטי)", "hi": "पूरा नाम (उपनाम, नाम)", "hr": "prezime ime", "hu": "vezetéknév keresztnév", "hy": "ազգանուն անուն", "id": "nama lengkap", "it": "cognome nome", "ja": "氏名", "ka": "გვარი სახელი", "ko": "성명", "lt": "pavardė vardas", "lv": "uzvārds vārds", "ms": "nama penuh", "nb": "etternavn fornavn", "nl": "achternaam voornaam", "pa": "ਪੂਰਾ ਨਾਮ (ਉਪਨਾਮ, ਨਾਮ)", "pl": "nazwisko imię", "pt": "apelido e nome", "ro": "nume prenume", "sk": "priezvisko meno", "sl": "priimek ime", "sq": "mbiemri emri", "sr": "prezime ime", "sv": "efternamn förnamn", "sw": "jina kamili", "th": "ชื่อ-นามสกุล", "tl": "buong pangalan", "tr": "soyadı adı", "uk": "прізвище ім'я", "ur": "پورا نام (خاندانی نام، نام)", "vi": "họ và tên", "zh": "姓名", "ru": "фамилия имя отчество", "en": "full name", "es": "apellidos y nombre"};
+function bdPrefix(){ return String(t('t_bday')).replace(/^[^\p{L}\p{N}]+/u, '').trim() + ': '; }
+function bdHintText(){ const l = LANG_EFF; return BD_HINT[l] || BD_HINT[String(l).slice(0, 2)] || BD_HINT.en; }
 let remFormBack = null;
 function openReminderForm(existing, prefill, back){
   remFormBack = back || null;
@@ -14596,7 +14642,7 @@ function openReminderForm(existing, prefill, back){
       </div>
     </div>
     <label class="silent-row" id="fContactRow" style="display:none"><input type="checkbox" id="fContact"> <span>👤 ${esc(t('bd_contact'))}</span></label>
-    <div class="field"><label for="fTitle">${t('f_title')}</label><div class="vin"><input type="text" id="fTitle" placeholder="${t('f_title_ph')}"><button type="button" class="vmic" data-for="fTitle" aria-label="🎤 ${esc(t('f_title'))}" title="🎤">${MIC}</button></div></div>
+    <div class="field"><label for="fTitle">${t('f_title')}</label><div class="vin"><input type="text" id="fTitle" placeholder="${t('f_title_ph')}"><span id="fTitleHint" style="display:none;position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;color:#9a9a9a;white-space:nowrap;overflow:hidden;max-width:60%"></span><button type="button" class="vmic" data-for="fTitle" aria-label="🎤 ${esc(t('f_title'))}" title="🎤">${MIC}</button></div></div>
     <div class="field"><label for="fNote">${t('f_note')}</label><div class="vin"><textarea id="fNote" placeholder="${t('f_note_ph')}"></textarea><button type="button" class="vmic" data-for="fNote" aria-label="🎤 ${esc(t('f_note'))}" title="🎤">${MIC}</button></div></div>
     <div class="field"><label>${t('f_date')}</label><input type="date" id="fDate"></div>
     <div class="field"><label>${t('f_time')}</label>
@@ -14724,10 +14770,30 @@ function openReminderForm(existing, prefill, back){
   const cRow = sheet.querySelector('#fContactRow'), cBox = sheet.querySelector('#fContact');
   cBox.checked = !existing;                       // on by default for a new birthday, off when only editing
   cRow.style.display = selType==='cumpleanos' ? '' : 'none';
+  const fTitle = document.getElementById('fTitle'), fHint = document.getElementById('fTitleHint');
+  let bdOn = false;
+  const bdMeasure = txt=>{ const c = bdMeasure.c || (bdMeasure.c = document.createElement('canvas').getContext('2d')); const cs = getComputedStyle(fTitle); c.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return c.measureText(txt).width; };
+  const bdHintUpd = ()=>{                                        // grey hint right after the fixed text, only while nothing else is typed
+    const p = bdPrefix(), show = bdOn && fTitle.value.replace(/\s+$/, '') === p.replace(/\s+$/, '');
+    fHint.style.display = show ? '' : 'none'; if(!show) return;
+    fHint.textContent = bdHintText();
+    const cs = getComputedStyle(fTitle), pad = parseFloat(cs.paddingLeft) || 0, rtl = cs.direction === 'rtl';
+    fHint.style[rtl ? 'right' : 'left'] = (pad + bdMeasure(fTitle.value) + 2) + 'px'; fHint.style[rtl ? 'left' : 'right'] = 'auto';
+  };
+  const bdApply = on=>{
+    const p = bdPrefix(); bdOn = on;
+    if(on){ if(!fTitle.value.startsWith(p)) fTitle.value = p + fTitle.value.replace(/^\s+/, ''); }
+    else if(fTitle.value.startsWith(p)) fTitle.value = fTitle.value.slice(p.length);
+    bdHintUpd();
+  };
+  fTitle.addEventListener('input', ()=>{ if(bdOn && !fTitle.value.startsWith(bdPrefix().trimEnd())){ /* the fixed start was erased: restore it */ const rest = fTitle.value.replace(/^[^\p{L}\p{N}]*/u, ''); fTitle.value = bdPrefix() + (rest.startsWith(bdPrefix().trim().slice(0, 3)) ? '' : rest); } bdHintUpd(); });
+  fTitle.addEventListener('focus', ()=>{ if(bdOn && fTitle.value === bdPrefix()) setTimeout(()=>{ try{ fTitle.setSelectionRange(fTitle.value.length, fTitle.value.length); }catch(e){} }, 0); });
+  if(selType==='cumpleanos' && !existing) bdApply(true);        // a new birthday starts with the fixed text
   Array.from(typeRow.children).forEach(b=>{
     if(b.dataset.t===selType) b.classList.add('sel');
     b.onclick = ()=>{
       selType=b.dataset.t; Array.from(typeRow.children).forEach(x=>x.classList.remove('sel')); b.classList.add('sel');
+      bdApply(selType==='cumpleanos');
       cRow.style.display = selType==='cumpleanos' ? '' : 'none';
       const recSel = document.getElementById('fRecurrence');
       if((selType==='festivo-local' || selType==='cumpleanos') && recSel.value==='none') recSel.value='yearly';
@@ -14736,7 +14802,7 @@ function openReminderForm(existing, prefill, back){
 
   document.getElementById('saveReminderBtn').onclick = ()=>{
     const title = document.getElementById('fTitle').value.trim();
-    if(!title){ showToast(t('toast_need_title')); return; }
+    if(!title || (bdOn && title === bdPrefix().trim())){ showToast(t('toast_need_title')); return; }
     const advances = Array.from(sheet.querySelectorAll('#advanceGroup input:checked')).map(c=>c.value);
     const saved = {
       id: r.id, title, note: document.getElementById('fNote').value.trim(),
