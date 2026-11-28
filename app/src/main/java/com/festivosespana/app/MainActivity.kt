@@ -112,6 +112,38 @@ class MainActivity : AppCompatActivity() {
         sendItemSound("system", uri.toString(), name ?: "♪")
     }
 
+    // In-app update: downloads the latest APK (from the GitHub release) into the cache and opens the system installer.
+    // Android always asks the user to confirm an installation; a silent update is not possible for a normal app.
+    private fun updState(code: String) {
+        if (::webView.isInitialized) webView.post { webView.evaluateJavascript("if(window.onUpdateState) window.onUpdateState(${org.json.JSONObject.quote(code)})", null) }
+    }
+    fun downloadAndInstall(url: String) {
+        if (!url.startsWith("https://github.com/")) { updState("fail"); return }
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (e: Exception) {}
+            updState("perm"); return
+        }
+        Thread {
+            try {
+                val dir = java.io.File(cacheDir, "updates"); dir.mkdirs()
+                val f = java.io.File(dir, "update.apk"); if (f.exists()) f.delete()
+                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.instanceFollowRedirects = true; c.connectTimeout = 15000; c.readTimeout = 60000
+                if (c.responseCode !in 200..299) throw java.io.IOException("http " + c.responseCode)
+                c.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+                if (f.length() < 100_000) throw java.io.IOException("too small")
+                runOnUiThread {
+                    try {
+                        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
+                        val inst = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(inst); updState("installing")
+                    } catch (e: Exception) { updState("fail") }
+                }
+            } catch (e: Throwable) { updState("fail") }
+        }.start()
+    }
+
     // Custom background picture: chosen natively (WebView cannot open <input type=file>), shrunk to 1600 px JPEG, sent to the page
     private val imageLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         var data = ""
@@ -586,6 +618,12 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun pickSoundFile() { activity.runOnUiThread { activity.soundFileLauncher.launch(arrayOf("audio/*")) } }
+
+        @JavascriptInterface
+        fun appVersion(): String = try { activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+
+        @JavascriptInterface
+        fun installUpdate(url: String) { activity.downloadAndInstall(url) }
 
         @JavascriptInterface
         fun pickImage() { activity.runOnUiThread { activity.imageLauncher.launch(arrayOf("image/*")) } }
