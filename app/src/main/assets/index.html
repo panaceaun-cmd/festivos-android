@@ -12148,7 +12148,7 @@ function wxStripPaint(){
 }
 document.getElementById('dayView').addEventListener('click', e=>{
   if(!wxOn() || !wxDay(plDate) || planDraw) return;
-  if(!e.target.closest('#plGrid, #plWx, #plAllday, #plLabel, .pl-scroll')) return;
+  if(!e.target.closest('#plWx, #plAllday, #plLabel')) return;   // the hour grid is NOT here: a tap on it must open the new-reminder form
   e.stopPropagation(); e.preventDefault(); wxOpenDay(plDate);
 }, true);
 document.getElementById('sheet').addEventListener('click', e=>{ const b = e.target.closest('[data-wxiso]'); if(b) wxOpenDay(b.dataset.wxiso); });
