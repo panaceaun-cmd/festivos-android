@@ -8,23 +8,79 @@ import androidx.core.app.NotificationManagerCompat
 /** Buttons of a reminder notification: "Snooze 10 min" re-arms the same reminder, "Done" just closes it and stops the sound. */
 class NotifActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val app = context.applicationContext
-        NotificationManagerCompat.from(app).cancel(intent.getIntExtra("nid", 0))
-        ReminderRepeat.cancelAll(app)                    // no more "remind again" repeats
-        try { SoundService.stop(app) } catch (e: Exception) {}
-        if (intent.action != ACTION_SNOOZE) return
-        val raw = intent.getStringExtra("customId") ?: ""
-        val title = intent.getStringExtra("title") ?: ""
-        val note = intent.getStringExtra("note") ?: ""
-        val nid = intent.getIntExtra("nid", 0)
-        // the id keeps its "~q" (silent) ending, so a snoozed silent reminder stays silent
-        val silent = raw.endsWith("~q")
-        val base = raw.removeSuffix("~q").ifEmpty { "snooze_$nid" }
-        val id = (if (base.contains("~snz")) base else base + "~snz") + (if (silent) "~q" else "")
-        NotificationScheduler.scheduleAt(app, id, title, note, System.currentTimeMillis() + 10 * 60_000L)
+        handle(context, intent.action == ACTION_SNOOZE, intent.getIntExtra("nid", 0), intent.getStringExtra("customId") ?: "",
+            intent.getStringExtra("title") ?: "", intent.getStringExtra("note") ?: "", intent.getIntExtra("mins", 10))
     }
 
     companion object {
+        /** Closes the notification and the sound; with snooze = true re-arms the same reminder in `mins` minutes. Also used by the alarm pop-up. */
+        fun handle(context: Context, snooze: Boolean, nid: Int, raw: String, title: String, note: String, mins: Int) {
+            val app = context.applicationContext
+            NotificationManagerCompat.from(app).cancel(nid)
+            ReminderRepeat.cancelAll(app)                    // no more "remind again" repeats
+            try { SoundService.stop(app) } catch (e: Exception) {}
+            if (!snooze) return
+            // the id keeps its "~q" (silent) ending, so a snoozed silent reminder stays silent
+            val silent = raw.endsWith("~q")
+            val base = raw.removeSuffix("~q").ifEmpty { "snooze_$nid" }
+            val id = (if (base.contains("~snz")) base else base + "~snz") + (if (silent) "~q" else "")
+            NotificationScheduler.scheduleAt(app, id, title, note, System.currentTimeMillis() + mins * 60_000L)
+        }
+
+        /** "Snooze N min" in the language of the phone. */
+        fun snoozeLabel(n: Int): String = (when (java.util.Locale.getDefault().language) {
+            "ar" -> "تأجيل {n} دقيقة"
+            "az" -> "{n} dəq təxirə sal"
+            "bg" -> "Отложи с {n} мин"
+            "bn" -> "{n} মিনিট স্নুজ করুন"
+            "ca" -> "Posposa {n} min"
+            "cs" -> "Odložit o {n} min"
+            "da" -> "Udsæt {n} min"
+            "de" -> "{n} Min. schlummern"
+            "el" -> "Αναβολή {n} λεπτά"
+            "es" -> "Posponer {n} min"
+            "et" -> "Lükka {n} min edasi"
+            "eu" -> "Atzeratu {n} min"
+            "fa" -> "به تعویق {n} دقیقه"
+            "fi" -> "Torkku {n} min"
+            "fr" -> "Reporter de {n} min"
+            "gl" -> "Aprazar {n} min"
+            "he" -> "דחה ב-{n} דקות"
+            "hi" -> "{n} मिनट के लिए टालें"
+            "hr" -> "Odgodi {n} min"
+            "hu" -> "Szundi {n} perc"
+            "hy" -> "Հետաձգել {n} րոպեով"
+            "id" -> "Tunda {n} menit"
+            "it" -> "Posticipa di {n} min"
+            "ja" -> "{n}分後に再通知"
+            "ka" -> "გადადება {n} წთ-ით"
+            "ko" -> "{n}분 후 다시 알림"
+            "lt" -> "Atidėti {n} min."
+            "lv" -> "Atlikt par {n} min"
+            "ms" -> "Tunda {n} min"
+            "nb" -> "Utsett {n} min"
+            "nl" -> "Snooze {n} min"
+            "pa" -> "{n} ਮਿੰਟ ਲਈ ਟਾਲੋ"
+            "pl" -> "Drzemka {n} min"
+            "pt" -> "Adiar {n} min"
+            "ro" -> "Amână {n} min"
+            "ru" -> "Отложить на {n} мин"
+            "sk" -> "Odložiť o {n} min"
+            "sl" -> "Odloži za {n} min"
+            "sq" -> "Shtyje {n} min"
+            "sr" -> "Одложи за {n} мин"
+            "sv" -> "Slumra {n} min"
+            "sw" -> "Ahirisha dakika {n}"
+            "th" -> "เลื่อนปลุก {n} นาที"
+            "tl" -> "I-snooze ng {n} min"
+            "tr" -> "{n} dk ertele"
+            "uk" -> "Відкласти на {n} хв"
+            "ur" -> "{n} منٹ کے لیے مؤخر کریں"
+            "vi" -> "Báo lại sau {n} phút"
+            "zh" -> "推迟 {n} 分钟"
+            else -> "Snooze {n} min"
+        }).replace("{n}", n.toString())
+
         const val ACTION_SNOOZE = "com.festivosespana.app.SNOOZE"
         const val ACTION_DONE = "com.festivosespana.app.DONE"
 

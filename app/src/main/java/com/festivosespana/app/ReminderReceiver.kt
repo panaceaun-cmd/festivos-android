@@ -59,13 +59,32 @@ class ReminderReceiver : BroadcastReceiver() {
             context, notifId, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        // action buttons: snooze 10 minutes / done
+        val (snoozeText, doneText) = NotifActionReceiver.labels()
+        fun actionPi(act: String, code: Int): PendingIntent = PendingIntent.getBroadcast(
+            context, notifId xor code, Intent(context, NotifActionReceiver::class.java).setAction(act)
+                .putExtra("nid", notifId).putExtra("customId", alarmId).putExtra("title", name).putExtra("note", note),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        // alarm clock: a full pop-up (switch off / snooze 5, 10, 15, 30 min), also over the lock screen; a tap on the notification opens it too
+        val isAlarm = alarmId.startsWith("alm_")
+        val ringPi = if (isAlarm) PendingIntent.getActivity(
+            context, notifId xor 0x53,
+            Intent(context, AlarmRingActivity::class.java).putExtra("nid", notifId).putExtra("customId", alarmId).putExtra("title", name).putExtra("note", note)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) else null
+
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(name)
             .setContentText(body)
             // expanded notification shows the whole text instead of one cut line
             .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(name).bigText(body))
-            .setContentIntent(contentPi)
+            .setContentIntent(ringPi ?: contentPi)
+            .apply { if (ringPi != null) setFullScreenIntent(ringPi, true) }
+            .addAction(0, snoozeText, actionPi(NotifActionReceiver.ACTION_SNOOZE, 0x51))
+            .addAction(0, doneText, actionPi(NotifActionReceiver.ACTION_DONE, 0x52))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
