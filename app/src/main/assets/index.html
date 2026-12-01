@@ -14238,21 +14238,31 @@ for(const l in SNZ_TR){ if(I18N[l]) Object.assign(I18N[l], SNZ_TR[l]); }
   b.textContent = '🔄 ' + t('upd_btn'); document.getElementById('updHint').textContent = t('upd_hint');
   // the builds are published where the app can read them without a login: the public "updates" repository, or this repository if it is public
   const SRC = ['panaceaun-cmd/festivos-updates', 'panaceaun-cmd/festivos-android'], PAGE = 'https://github.com/' + SRC[0] + '/releases';
-  const latestRel = async tag=>{
-    for(const s of SRC){ try{ const r = await fetch('https://api.github.com/repos/' + s + '/releases/tags/' + tag, {headers:{Accept:'application/vnd.github+json'}}); if(r.ok) return await r.json(); }catch(e){} }
+  const DBG = [];                                              // what went wrong, shown after the failure message
+  const get = async u=>{ try{ const r = await fetch(u, {headers:{Accept:'application/vnd.github+json'}, cache:'no-store'}); if(r.ok) return await r.json(); DBG.push(r.status); }catch(e){ DBG.push('net:' + (e && e.message || e)); } return null; };
+  // the release with the tag; if the tag lookup fails, the newest release that carries a file of the wanted kind
+  const latestRel = async (tag, ext)=>{
+    DBG.length = 0;
+    for(const s of SRC){
+      const j = await get('https://api.github.com/repos/' + s + '/releases/tags/' + tag); if(j) return j;
+      const l = await get('https://api.github.com/repos/' + s + '/releases?per_page=30');
+      const f = Array.isArray(l) && (l.find(r=> r.tag_name === tag) || l.find(r=> (r.assets || []).some(a=> ext.test(a.name)))); if(f) return f;
+    }
     return null;
   };
+  // build number: from the release title ("build 12", "#12"), its text, the tag or the file name
+  const buildNo = j=>{ for(const s of [j.name, j.body, j.tag_name, ...(j.assets || []).map(a=> a.name)]){ const m = /(?:build\s*|#)(\d+)/i.exec(String(s || '')); if(m) return +m[1]; } const d = /(\d+)/.exec(String(j.name || '')); return d ? +d[1] : 0; };
   window.onUpdateState = c=>{                                  // answers of the Android installer part
     if(c === 'perm') showToast(t('upd_perm'), 5000);
-    else if(c === 'fail') showToast(t('upd_fail'), 4000);   // no redirect: a private repository would show a 404 page
+    else if(c === 'fail') showToast(t('upd_fail') + (DBG.length ? '  [' + DBG.slice(0, 4).join(', ') + ']' : ''), 6000);   // no redirect: a private repository would show a 404 page
   };
   const droid = ()=> !!(window.AndroidBridge && AndroidBridge.installUpdate);
   // Android: newest build vs installed build; "Update available" -> download -> installer (on Android 12+ later updates run without a question)
   async function checkAndroid(auto){
     if(!auto) showToast(t('upd_checking'));
-    const j = await latestRel('android-latest');
-    const m = j && /build\s+(\d+)/i.exec(j.name || ''), latest = m ? +m[1] : 0, apk = j && (j.assets || []).find(x=> /\.apk$/i.test(x.name));
-    if(!latest || !apk){ if(!auto) window.onUpdateState('fail'); return; }
+    const j = await latestRel('android-latest', /\.apk$/i);
+    const latest = j ? buildNo(j) : 0, apk = j && (j.assets || []).find(x=> /\.apk$/i.test(x.name));
+    if(!latest || !apk){ if(j) DBG.push(!apk ? 'no apk' : 'no build number in "' + String(j.name || j.tag_name) + '"'); if(!auto) window.onUpdateState('fail'); return; }
     const curS = String(AndroidBridge.appVersion() || ''), cur = +(curS.split('.')[1] || 0);
     if(cur >= latest){ if(!auto) showToast('✅ ' + t('upd_latest', {v: curS}), 4000); return; }
     if(auto && prefs.__updSkip === latest) return;               // the user already said "No" to this build
@@ -14263,7 +14273,7 @@ for(const l in SNZ_TR){ if(I18N[l]) Object.assign(I18N[l], SNZ_TR[l]); }
   // Windows: the program carries the page inside the installation; the newest Setup.exe is downloaded when it is newer than the last one downloaded
   async function checkWindows(){
     showToast(t('upd_checking'));
-    const j = await latestRel('windows-latest'), exe = j && (j.assets || []).find(x=> /\.exe$/i.test(x.name));
+    const j = await latestRel('windows-latest', /\.exe$/i), exe = j && (j.assets || []).find(x=> /\.exe$/i.test(x.name));
     if(!exe){ window.onUpdateState('fail'); return; }
     const stamp = String(j.published_at || j.name || '');
     if(prefs.__winRel === stamp){ showToast('✅ ' + t('upd_latest', {v: String(j.name || '').replace(/^.*build\s*/i, '#')}), 4000); return; }
