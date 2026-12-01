@@ -564,7 +564,8 @@ html.aero .clockbar button:nth-child(2){background:linear-gradient(180deg,#5aa9f
 html.aero .clockbar button:nth-child(3){background:linear-gradient(180deg,#6fdc72 0%,#2aa53a 55%,#12792a 100%) !important;border:2px solid #0d5f20 !important;box-shadow:0 4px 10px rgba(10,100,40,.4), inset 0 1px 0 #c1f5c4;}
 /* section cards: round colour check */
 html.aero .secbtn{border-left-width:2px !important;border-radius:20px;}
-html.aero .secbtn .sq{border-radius:50%;border:2px solid #fff !important;box-shadow:0 2px 5px rgba(0,0,0,.35), inset 0 6px 8px rgba(255,255,255,.45);position:relative;z-index:1;}
+html.aero .secbtn .sq{border-radius:7px;border:2px solid #fff !important;box-shadow:0 2px 5px rgba(0,0,0,.35), inset 0 6px 8px rgba(255,255,255,.45);position:relative;z-index:1;}
+html.aero .secbtn[data-sec="super"] .sq{border-radius:50%;border:3px solid #000 !important;box-shadow:none;}   /* closed-shops risk stays a black circle */
 html.aero .secbtn > *{position:relative;z-index:1;}
 /* month header and weekday pills */
 html.aero .cal-head button{color:#1565c0;border-radius:30px;}
