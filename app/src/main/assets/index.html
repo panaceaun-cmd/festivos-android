@@ -16481,9 +16481,11 @@ function clkBeepStart(){
 function clkRing(icon, title, text, sound, snooze){
   const sn = snooze ? '<div class="brow" style="flex-wrap:wrap">' + [5, 10, 15, 30].map(n=> '<button type="button" data-snz="' + n + '" style="flex:1 1 45%">' + esc(t('clk_snz', {n})) + '</button>').join('') + '</div>' : '';
   const o = calDlg('<h3>' + esc(icon + ' ' + title) + '</h3><p>' + esc(text) + '</p>' + sn + '<div class="brow"><button type="button" class="pri" id="rgStop">' + esc(t('clk_stop')) + '</button></div>');
-  o.querySelector('#rgStop').onclick = ()=>{ clkBeepStop(); calDlgClose(); };
+  // an alarm that is not switched off rings again every 10 minutes (the beep itself lasts 1 minute)
+  const again = snooze ? setInterval(()=>{ if(document.getElementById('rgStop')) clkBeepStart(); else clearInterval(again); }, 600000) : 0;
+  o.querySelector('#rgStop').onclick = ()=>{ clearInterval(again); clkBeepStop(); calDlgClose(); };
   o.querySelectorAll('[data-snz]').forEach(b=> b.onclick = ()=>{
-    clkBeepStop(); calDlgClose();
+    clearInterval(again); clkBeepStop(); calDlgClose();
     setTimeout(()=> clkRing(icon, title, text, sound, true), +b.dataset.snz * 60000);     // the page must stay open (PC / browser)
   });
   if(sound) clkBeepStart();
