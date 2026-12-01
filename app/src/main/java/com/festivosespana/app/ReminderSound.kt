@@ -112,6 +112,8 @@ object ReminderSound {
         for ((k, v) in itemPrefs(ctx).all) {
             if (v is String && id.startsWith(k) && k.length > bestKey.length) { bestKey = k; bestJson = v }
         }
+        // alarm clock without its own melody setup: rings 1 minute, then again every 10 minutes until it is switched off (up to 100 times)
+        if (bestKey.isEmpty() && id.startsWith("alm_")) return global.copy(durSec = 60, rep = 100, gapMin = 10)
         return if (bestKey.isEmpty()) global else (parseCfg(bestJson, global) ?: global)
     }
 
