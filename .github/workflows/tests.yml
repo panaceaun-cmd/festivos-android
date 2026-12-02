@@ -1,0 +1,27 @@
+name: "🧪 Tests"
+run-name: "🧪 Tests · ${{ github.event.head_commit.message || 'manual run' }}"
+
+# Opens the app page in a real browser and checks the main scenarios (reminders, repeats, translations, dark theme...).
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/src/main/assets/index.html'
+      - 'tests/**'
+      - '.github/workflows/tests.yml'
+
+jobs:
+  page:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the browser
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Run the checks
+        run: python3 tests/run_tests.py
