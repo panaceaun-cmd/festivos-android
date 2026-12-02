@@ -42,7 +42,7 @@ class AlarmRingActivity : Activity() {
             setOnClickListener { onClick() }
         }.also { root.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(h)).apply { topMargin = dp(10) }) }
         for (n in intArrayOf(5, 10, 15, 30)) btn(NotifActionReceiver.snoozeLabel(n), "#34344a", Color.WHITE, 18f, 56) { finishWith(true, n) }
-        btn(NotifActionReceiver.labels().second, "#e53935", Color.WHITE, 22f, 72) { finishWith(false, 0) }
+        btn(NotifActionReceiver.offLabel(), "#e53935", Color.WHITE, 22f, 72) { finishWith(false, 0) }
         setContentView(root)
     }
 }

@@ -84,7 +84,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentIntent(ringPi ?: contentPi)
             .apply { if (ringPi != null) setFullScreenIntent(ringPi, true) }
             .addAction(0, snoozeText, actionPi(NotifActionReceiver.ACTION_SNOOZE, 0x51))
-            .addAction(0, doneText, actionPi(NotifActionReceiver.ACTION_DONE, 0x52))
+            .addAction(0, if (isAlarm) NotifActionReceiver.offLabel() else doneText, actionPi(NotifActionReceiver.ACTION_DONE, 0x52))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
