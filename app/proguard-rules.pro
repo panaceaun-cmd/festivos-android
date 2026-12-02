@@ -1,4 +1,4 @@
-# R8 rules for Calendario Español
+# R8 rules for Súper Calendario Español
 
 # index.html calls AndroidBridge methods by name through the WebView JavaScript interface:
 # keep them and the @JavascriptInterface annotation that WebView checks at runtime.

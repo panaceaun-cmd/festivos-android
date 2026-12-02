@@ -1,4 +1,4 @@
-# Festivos España — app nativa de Android
+# Súper Calendario Español — app nativa de Android
 
 Aplicación 100% nativa: todo el contenido vive dentro del propio .aab
 (assets/index.html + datos de festivos). No usa internet, no depende de
@@ -72,3 +72,8 @@ todo vive en `localStorage`/SharedPreferences del propio teléfono).
 ## Textos para la ficha de la tienda
 Ya redactados y listos para copiar/pegar en `STORE_LISTING.md`: nombre,
 descripción breve y descripción completa.
+
+## Sync phone <-> computer (no services)
+Settings -> "Sync": "Create sync file" makes a small JSON file (reminders, plans, birthdays) and opens the share sheet
+(Android: FileProvider, see `MainActivity.shareSyncFile`; iPhone: Web Share; Windows/browser: download). "Load sync file" merges
+a file from the other device (Android: `MainActivity.syncFileLauncher`). The same data can be copied as a text code.

@@ -4,34 +4,35 @@
 Súper Calendario Español
 
 ## Descripción breve (máx. 80 caracteres)
-Festivos de tu ciudad, tiempo, agenda y recordatorios. Calendario España 2027
+Festivos de tu ciudad, puentes, recordatorios y widget. Sin cuenta ni anuncios
 
 ## Descripción completa (máx. 4000 caracteres)
 
+🔒 Sin cuenta, sin anuncios, sin rastreadores
+Todo lo que añades (recordatorios, cumpleaños, planes) se queda en tu teléfono. No hay servidor propio, no se vende ni comparte ningún dato. Solo la previsión del tiempo consulta internet.
+
 📅 Todos los festivos de España, con historia y significado
+Los festivos nacionales, los de tu comunidad autónoma y los de tu ciudad, con su historia, origen y cómo se celebra cada uno.
 
-Calendario Español reúne en un solo sitio los festivos nacionales, los de tu comunidad autónoma y los de tu ciudad — con su historia, origen y cómo se celebra cada uno, explicado de forma clara.
+🔴 Nacionales · 🟠 Autonómicos (las 17 comunidades) · 🟡 Locales (52 capitales de provincia y los de tu municipio en dos toques)
+Los festivos de cualquier año se calculan por reglas; los de 2026 y 2027 siguen los calendarios oficiales.
 
-🔴 Festivos nacionales — con su historia y tradiciones
-🟠 Festivos autonómicos — las 17 comunidades autónomas
-🟡 Festivos locales — las 52 capitales de provincia ya incluidas, y puedes añadir los de tu propio municipio en dos toques
+🌉 Puentes y días laborables
+Descubre qué día pedir para enlazar un festivo con el fin de semana y cuenta los días laborables entre dos fechas, con los festivos de tu región y ciudad.
 
-⏰ Tus propios recordatorios, con todas las opciones
-Crea recordatorios, notas y cumpleaños con:
-• Fecha y hora exactas
-• Repetición semanal, mensual o anual
-• Aviso con la antelación que quieras: el mismo día, uno o varios días antes, una semana antes o un mes antes
+⏰ Recordatorios completos
+• Fecha y hora exactas, repetición semanal, mensual, anual o «cada N días»
+• Aviso con la antelación que quieras
+• Botones «Posponer 10 min» y «Hecho» en la notificación
+• Plantillas (pastillas, pagos, contadores, llamadas) y las tuyas
+• Diagnóstico que te dice si el móvil bloquea los avisos y cómo arreglarlo
 
-🎙️ Recordatorio en un clic — dilo y ya está
-Pulsa el botón, di la fecha, la hora y de qué quieres que te avise — la app rellena automáticamente una tarjeta de recordatorio que puedes revisar, corregir y guardar.
+🎙️ Recordatorio en un clic
+Dilo o escríbelo: «llamar a mamá mañana a las 18:00». La app rellena la tarjeta para que la revises y guardes. Funciona en 50 idiomas.
 
-🎂 Cumpleaños de tus contactos en el calendario
-Actívalo si quieres: se muestran directamente desde tu agenda, sin salir nunca de tu teléfono.
+🎂 Cumpleaños de tus contactos
+Opcional: se muestran desde tu agenda, sin salir de tu teléfono, con la edad que cumplen.
 
-✕ Aviso de posible supermercado cerrado
-Un indicador te avisa en domingos y festivos, para que no te lleves una sorpresa al ir a comprar.
+🧩 Widget con el próximo festivo, tema oscuro automático, fondo personalizable y copia de seguridad diaria en la carpeta Descargas.
 
-🔒 Privacidad real, no solo de palabra
-Esta app no tiene servidor. No se conecta a internet para funcionar. No hay anuncios, no hay rastreadores, no se vende ni comparte ningún dato. Todo lo que añades se queda en tu teléfono.
-
-Ideal para no perderte ningún puente, planear tus vacaciones o simplemente entender el porqué de cada fiesta española.
+✕ Aviso de posible supermercado cerrado en domingos y festivos.

@@ -134,7 +134,7 @@ object NotificationScheduler {
     /**
      * anchorDateISO = fecha del propio evento (no la fecha del aviso).
      * La hora del aviso se calcula restando advanceDays a esa fecha.
-     * recurrence: "none" | "weekly" | "monthly" | "yearly"
+     * recurrence: "none" | "weekly" | "monthly" | "yearly" | "days:N"
      */
     fun scheduleCustom(
         ctx: Context, id: String, title: String, note: String,
@@ -155,11 +155,7 @@ object NotificationScheduler {
 
         // Si la próxima ocurrencia ya quedó en el pasado y es recurrente, avanza a la siguiente.
         while (cal.timeInMillis < System.currentTimeMillis() && recurrence != "none") {
-            when (recurrence) {
-                "weekly" -> anchorCal.add(Calendar.DAY_OF_YEAR, 7)
-                "monthly" -> anchorCal.add(Calendar.MONTH, 1)
-                "yearly" -> anchorCal.add(Calendar.YEAR, 1)
-            }
+            bumpAnchor(anchorCal, recurrence)
             cal.time = anchorCal.time
             cal.add(Calendar.DAY_OF_YEAR, -advanceDays)
             cal.set(Calendar.HOUR_OF_DAY, hh)
@@ -204,17 +200,24 @@ object NotificationScheduler {
         timerPrefs(ctx).edit().remove(id).apply()
     }
 
+    /** One step to the next occurrence: weekly / monthly / yearly, or "days:N" = every N days. */
+    private fun bumpAnchor(cal: Calendar, recurrence: String) {
+        when {
+            recurrence == "weekly" -> cal.add(Calendar.DAY_OF_YEAR, 7)
+            recurrence == "monthly" -> cal.add(Calendar.MONTH, 1)
+            recurrence == "yearly" -> cal.add(Calendar.YEAR, 1)
+            recurrence.startsWith("days:") -> cal.add(Calendar.DAY_OF_YEAR, (recurrence.substring(5).toIntOrNull() ?: 1).coerceIn(1, 365))
+            else -> cal.add(Calendar.YEAR, 100)   // unknown value: never loops
+        }
+    }
+
     /** Tras disparar una alarma recurrente, programa automáticamente la siguiente ocurrencia. */
     fun advanceCustomAfterFiring(ctx: Context, id: String, title: String, note: String, anchorDateISO: String, time: String, recurrence: String, advanceDays: Int) {
         if (recurrence == "none") { customPrefs(ctx).edit().remove(id).apply(); timerPrefs(ctx).edit().remove(id).apply(); return }
         val anchorDate = dateFmt.parse(anchorDateISO) ?: return
         val cal = Calendar.getInstance()
         cal.time = anchorDate
-        when (recurrence) {
-            "weekly" -> cal.add(Calendar.DAY_OF_YEAR, 7)
-            "monthly" -> cal.add(Calendar.MONTH, 1)
-            "yearly" -> cal.add(Calendar.YEAR, 1)
-        }
+        bumpAnchor(cal, recurrence)
         scheduleCustom(ctx, id, title, note, dateFmt.format(cal.time), time, recurrence, advanceDays)
     }
 

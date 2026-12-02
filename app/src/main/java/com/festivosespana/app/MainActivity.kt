@@ -1,5 +1,6 @@
 package com.festivosespana.app
 
+import android.app.PendingIntent
 import android.Manifest
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -112,6 +113,60 @@ class MainActivity : AppCompatActivity() {
         sendItemSound("system", uri.toString(), name ?: "♪")
     }
 
+    // Backup: a copy of the data in the public Downloads folder (it survives uninstalling the app)
+    fun saveBackup(name: String, content: String): Boolean {
+        if (Build.VERSION.SDK_INT < 29) return false
+        return try {
+            val coll = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            var uri: Uri? = null
+            contentResolver.query(coll, arrayOf(android.provider.MediaStore.Downloads._ID),
+                "${android.provider.MediaStore.Downloads.DISPLAY_NAME}=? AND ${android.provider.MediaStore.Downloads.RELATIVE_PATH} LIKE ?",
+                arrayOf(name, "Download%"), null)?.use { c ->
+                if (c.moveToFirst()) uri = android.content.ContentUris.withAppendedId(coll, c.getLong(0))
+            }
+            if (uri == null) {
+                val v = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json")
+                    put(android.provider.MediaStore.Downloads.RELATIVE_PATH, "Download")
+                }
+                uri = contentResolver.insert(coll, v)
+            }
+            val u = uri ?: return false
+            try {
+                contentResolver.openOutputStream(u, "wt")?.use { it.write(content.toByteArray(Charsets.UTF_8)) } ?: return false
+            } catch (e: Exception) {
+                // a file of an earlier installation cannot be rewritten: the new copy gets its own name
+                return false
+            }
+            true
+        } catch (e: Throwable) { false }
+    }
+
+    // Diagnostics of the reminders: what the phone may block
+    fun diagnosticsJson(): String {
+        val notif = androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()
+        val am = getSystemService(ALARM_SERVICE) as android.app.AlarmManager
+        val exact = if (Build.VERSION.SDK_INT >= 31) am.canScheduleExactAlarms() else true
+        val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+        val battery = pm.isIgnoringBatteryOptimizations(packageName)
+        return org.json.JSONObject().put("notif", notif).put("exact", exact).put("battery", battery)
+            .put("maker", Build.MANUFACTURER ?: "").toString()
+    }
+    fun openSettingsScreen(kind: String) {
+        try {
+            val i = when (kind) {
+                "notif" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                "exact" -> if (Build.VERSION.SDK_INT >= 31) Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")) else null
+                "battery" -> Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                else -> Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            }
+            if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e2: Exception) {}
+        }
+    }
+
     // In-app update: downloads the latest APK (from the GitHub release) into the cache and opens the system installer.
     // Android always asks the user to confirm an installation; a silent update is not possible for a normal app.
     private fun updState(code: String) {
@@ -132,16 +187,24 @@ class MainActivity : AppCompatActivity() {
                 if (c.responseCode !in 200..299) throw java.io.IOException("http " + c.responseCode)
                 c.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
                 if (f.length() < 100_000) throw java.io.IOException("too small")
-                runOnUiThread {
-                    try {
-                        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
-                        val inst = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(inst); updState("installing")
-                    } catch (e: Exception) { updState("fail") }
-                }
+                runOnUiThread { try { installApk(f) } catch (e: Throwable) { updState("fail") } }
             } catch (e: Throwable) { updState("fail") }
         }.start()
+    }
+
+    // Installs the downloaded APK through PackageInstaller; on Android 12+ a later update of an app installed by this app needs no confirmation
+    private fun installApk(f: java.io.File) {
+        val pi = packageManager.packageInstaller
+        val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        val id = pi.createSession(params)
+        pi.openSession(id).use { ses ->
+            f.inputStream().use { i -> ses.openWrite("update.apk", 0, f.length()).use { o -> i.copyTo(o); ses.fsync(o) } }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+            val pend = PendingIntent.getBroadcast(this, id, Intent(this, InstallResultReceiver::class.java).setPackage(packageName), flags)
+            ses.commit(pend.intentSender)
+        }
+        updState("installing")
     }
 
     // Custom background picture: chosen natively (WebView cannot open <input type=file>), shrunk to 1600 px JPEG, sent to the page
@@ -624,6 +687,25 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun installUpdate(url: String) { activity.downloadAndInstall(url) }
+
+        @JavascriptInterface
+        fun saveBackup(name: String, content: String): Boolean = activity.saveBackup(name, content)
+
+        @JavascriptInterface
+        fun diagnostics(): String = activity.diagnosticsJson()
+
+        @JavascriptInterface
+        fun openSettingsScreen(kind: String) { activity.runOnUiThread { activity.openSettingsScreen(kind) } }
+
+        @JavascriptInterface
+        fun setWidgetData(json: String) { HolidayWidget.save(activity, json) }
+
+        // false in the Google Play build (Play updates the app itself; the permission to install packages is only in the test APK)
+        @JavascriptInterface
+        fun canSelfUpdate(): Boolean = try {
+            (activity.packageManager.getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions ?: emptyArray())
+                .contains(Manifest.permission.REQUEST_INSTALL_PACKAGES)
+        } catch (e: Exception) { false }
 
         @JavascriptInterface
         fun pickImage() { activity.runOnUiThread { activity.imageLauncher.launch(arrayOf("image/*")) } }
