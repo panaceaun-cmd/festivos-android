@@ -27,8 +27,11 @@ class NotifActionReceiver : BroadcastReceiver() {
             NotificationScheduler.scheduleAt(app, id, title, note, System.currentTimeMillis() + mins * 60_000L)
         }
 
+        /** Language code of the phone; old Java codes are mapped to the ones used in the tables (Hebrew, Indonesian, Norwegian, Filipino). */
+        fun phoneLang(): String = when (val l = java.util.Locale.getDefault().language) { "iw" -> "he"; "in" -> "id"; "no" -> "nb"; "fil" -> "tl"; else -> l }
+
         /** "Turn off" (alarm clock) in the language of the phone. */
-        fun offLabel(): String = when (java.util.Locale.getDefault().language) {
+        fun offLabel(): String = when (phoneLang()) {
             "ar" -> "إيقاف"
             "az" -> "Söndür"
             "bg" -> "Изключи"
@@ -82,7 +85,7 @@ class NotifActionReceiver : BroadcastReceiver() {
         }
 
         /** "Snooze N min" in the language of the phone. */
-        fun snoozeLabel(n: Int): String = (when (java.util.Locale.getDefault().language) {
+        fun snoozeLabel(n: Int): String = (when (phoneLang()) {
             "ar" -> "تأجيل {n} دقيقة"
             "az" -> "{n} dəq təxirə sal"
             "bg" -> "Отложи с {n} мин"
