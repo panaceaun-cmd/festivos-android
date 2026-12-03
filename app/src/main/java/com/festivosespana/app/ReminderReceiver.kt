@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -69,11 +70,12 @@ class ReminderReceiver : BroadcastReceiver() {
 
         // alarm clock: a full pop-up (switch off / snooze 5, 10, 15, 30 min), also over the lock screen; a tap on the notification opens it too
         val isAlarm = alarmId.startsWith("alm_")
-        val ringPi = if (isAlarm) PendingIntent.getActivity(
-            context, notifId xor 0x53,
+        val ringIntent = if (isAlarm)
             Intent(context, AlarmRingActivity::class.java).putExtra("nid", notifId).putExtra("customId", alarmId).putExtra("title", name).putExtra("note", note)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) else null
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP) else null
+        val ringPi = ringIntent?.let {
+            PendingIntent.getActivity(context, notifId xor 0x53, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -86,19 +88,29 @@ class ReminderReceiver : BroadcastReceiver() {
             .addAction(0, snoozeText, actionPi(NotifActionReceiver.ACTION_SNOOZE, 0x51))
             .addAction(0, if (isAlarm) NotifActionReceiver.offLabel() else doneText, actionPi(NotifActionReceiver.ACTION_DONE, 0x52))
             .setAutoCancel(true)
+            .setOnlyAlertOnce(true)      // the sound service re-posts this very notification; that must not pop up again
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             // no setSilent(): it would also stop the pop-up; the silent channel already has no sound and no vibration
             .build()
 
+        // a repeat is a fresh pop-up, not an update of the one that is still in the shade
+        if (attempt > 0) NotificationManagerCompat.from(context).cancel(notifId)
         NotificationManagerCompat.from(context).notify(notifId, notification)
+
+        // Alarm clock: open the full-screen menu (switch off / snooze) at once. Before Android 10 an app may start it from here;
+        // from Android 10 only with the "display over other apps" permission - without it the full-screen notification above is
+        // shown over the lock screen, and a tap on the notification opens the menu while the phone is in use.
+        if (ringIntent != null && (Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(context))) {
+            try { context.startActivity(ringIntent) } catch (e: Exception) { /* the notification still shows it */ }
+        }
 
         // Play the reminder sound. Up to 8 s: goAsync keeps the receiver alive until playback ends.
         // Longer melodies (up to 300 s) are played by a foreground service; if the system refuses to start it, the first 8 s play here.
         if (!silent) {
             var inService = false
             if (cfg.durSec > 8 && cfg.vol > 0) {
-                inService = try { SoundService.start(context.applicationContext, cfg, name); true } catch (e: Exception) { false }
+                inService = try { SoundService.start(context.applicationContext, cfg, name, notifId, notification); true } catch (e: Exception) { false }
             }
             if (!inService) {
                 val pending = goAsync()

@@ -26,10 +26,15 @@ class SoundService : Service() {
         private const val CHANNEL = "festivos_playing"
         private const val NOTIF_ID = 777002
 
-        fun start(ctx: Context, cfg: SoundCfg, title: String) {
+        /**
+         * [notif] / [notifId]: the notification of the reminder itself; the service then shows it as its own (same id),
+         * so there is one notification instead of two. Without it the service shows its own small notification.
+         */
+        fun start(ctx: Context, cfg: SoundCfg, title: String, notifId: Int = 0, notif: Notification? = null) {
             val i = Intent(ctx, SoundService::class.java)
                 .putExtra("kind", cfg.kind).putExtra("uri", cfg.uri).putExtra("vol", cfg.vol)
                 .putExtra("dur", cfg.durSec).putExtra("fade", cfg.fadeSec).putExtra("title", title)
+            if (notif != null && notifId != 0) i.putExtra("nid", notifId).putExtra("notif", notif)
             androidx.core.content.ContextCompat.startForegroundService(ctx, i)
         }
 
@@ -40,14 +45,17 @@ class SoundService : Service() {
 
     private var player: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
-    private val stopper = Runnable { stopSelf() }
+    private var shownId = 0              // id of the reminder's own notification shown as the foreground one (0 = own small one)
+    private var timedOut = false
+    private val stopper = Runnable { timedOut = true; stopSelf() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
         val title = intent.getStringExtra("title") ?: ""
-        goForeground(title)
+        @Suppress("DEPRECATION") val own = intent.getParcelableExtra<Notification>("notif")
+        goForeground(title, own, intent.getIntExtra("nid", 0))
         val cfg = SoundCfg(
             intent.getStringExtra("kind") ?: "default", intent.getStringExtra("uri") ?: "",
             intent.getIntExtra("vol", 80), intent.getIntExtra("dur", 30).coerceIn(1, 300), 1, 1,
@@ -61,7 +69,13 @@ class SoundService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun goForeground(title: String) {
+    private fun goForeground(title: String, own: Notification?, ownId: Int) {
+        if (own != null && ownId != 0) {
+            shownId = ownId
+            val t = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+            ServiceCompat.startForeground(this, ownId, own, t)
+            return
+        }
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
@@ -92,6 +106,8 @@ class SoundService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(stopper)
         releasePlayer()
+        // the melody ended by itself: the reminder stays in the shade; stopped by a button / the app: it goes away with the sound
+        if (shownId != 0) ServiceCompat.stopForeground(this, if (timedOut) ServiceCompat.STOP_FOREGROUND_DETACH else ServiceCompat.STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 }

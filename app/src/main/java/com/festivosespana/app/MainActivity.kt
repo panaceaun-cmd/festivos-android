@@ -683,6 +683,21 @@ class MainActivity : AppCompatActivity() {
             activity.runOnUiThread { activity.notifySoundChanged() }
         }
 
+        /** Alarm pop-up at once on the screen: needs "display over other apps" (before Android 10 it is not needed). */
+        @JavascriptInterface
+        fun canDrawOverApps(): Boolean = Build.VERSION.SDK_INT < 29 || android.provider.Settings.canDrawOverlays(activity)
+
+        @JavascriptInterface
+        fun openOverlaySettings() {
+            activity.runOnUiThread {
+                try {
+                    activity.startActivity(
+                        Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + activity.packageName))
+                    )
+                } catch (e: Exception) { /* the settings screen is not available */ }
+            }
+        }
+
         /** Seconds (0..100) over which the volume rises to the chosen level, for the melody from the settings. */
         @JavascriptInterface
         fun setSoundFade(sec: Int) { ReminderSound.setFade(activity, sec) }

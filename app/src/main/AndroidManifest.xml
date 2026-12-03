@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
         <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- lets the alarm pop-up open at once on the screen while the phone is in use (otherwise Android shows only a notification) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:allowBackup="true"

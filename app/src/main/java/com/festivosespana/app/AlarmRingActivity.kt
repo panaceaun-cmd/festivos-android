@@ -43,6 +43,12 @@ class AlarmRingActivity : Activity() {
         }.also { root.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(h)).apply { topMargin = dp(10) }) }
         for (n in intArrayOf(5, 10, 15, 30)) btn(NotifActionReceiver.snoozeLabel(n), "#34344a", Color.WHITE, 18f, 56) { finishWith(true, n) }
         btn(NotifActionReceiver.offLabel(), "#e53935", Color.WHITE, 22f, 72) { finishWith(false, 0) }
+        // draw above the system bars (the buttons must not hide under the navigation bar)
+        root.setOnApplyWindowInsetsListener { v, ins ->
+            @Suppress("DEPRECATION")
+            v.setPadding(dp(24) + ins.systemWindowInsetLeft, dp(48) + ins.systemWindowInsetTop, dp(24) + ins.systemWindowInsetRight, dp(24) + ins.systemWindowInsetBottom)
+            ins
+        }
         setContentView(root)
     }
 }
