@@ -15480,7 +15480,9 @@ function secAdvOf(st){
   const d = +st.days; if(d > 0) out.push(SEC_ADV_DAYS.slice(1).reduce((a, b)=> Math.abs(b - d) < Math.abs(a - d) ? b : a));
   return out;
 }
-function getSec(id){ const st = {...SEC_DEFAULT, ...(((prefs.__sec)||{})[id]||{})}; st.adv = secAdvOf(st); return st; }
+// own defaults of a section (what it is until the person changes it): the closed-shops risk reminds at 10:00, on the day itself and 1 day before
+const SEC_OWN_DEFAULT = {super:{time:'10:00', days:1, same:true}};
+function getSec(id){ const st = {...SEC_DEFAULT, ...(SEC_OWN_DEFAULT[id]||{}), ...(((prefs.__sec)||{})[id]||{})}; st.adv = secAdvOf(st); return st; }
 function setSec(id, patch){ prefs.__sec = prefs.__sec || {}; prefs.__sec[id] = {...getSec(id), ...patch}; savePrefs(); }
 function secDef(id){ return SECTIONS.find(s=>s.id===id); }
 function secSummary(st){
