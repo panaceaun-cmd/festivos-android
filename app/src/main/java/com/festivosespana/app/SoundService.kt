@@ -29,7 +29,7 @@ class SoundService : Service() {
         fun start(ctx: Context, cfg: SoundCfg, title: String) {
             val i = Intent(ctx, SoundService::class.java)
                 .putExtra("kind", cfg.kind).putExtra("uri", cfg.uri).putExtra("vol", cfg.vol)
-                .putExtra("dur", cfg.durSec).putExtra("title", title)
+                .putExtra("dur", cfg.durSec).putExtra("fade", cfg.fadeSec).putExtra("title", title)
             androidx.core.content.ContextCompat.startForegroundService(ctx, i)
         }
 
@@ -50,7 +50,8 @@ class SoundService : Service() {
         goForeground(title)
         val cfg = SoundCfg(
             intent.getStringExtra("kind") ?: "default", intent.getStringExtra("uri") ?: "",
-            intent.getIntExtra("vol", 80), intent.getIntExtra("dur", 30).coerceIn(1, 300), 1, 1
+            intent.getIntExtra("vol", 80), intent.getIntExtra("dur", 30).coerceIn(1, 300), 1, 1,
+            intent.getIntExtra("fade", 0).coerceIn(0, 100)
         )
         releasePlayer()
         handler.removeCallbacks(stopper)

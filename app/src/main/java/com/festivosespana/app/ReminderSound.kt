@@ -6,16 +6,18 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import org.json.JSONObject
 
 /** One melody setup: what to play, how loud, for how long, and how often to repeat it. */
 data class SoundCfg(
-    val kind: String,      // "default" | "system" | "file"
+    val kind: String,      // "default" | "builtin" | "system" | "file"
     val uri: String,
     val vol: Int,          // 0..100
     val durSec: Int,       // 0 = play once (as before, at most MAX_MS); 1..300 = keep playing (looping) for that many seconds
     val rep: Int,          // 1..100 notifications in total (1 = no repeat)
-    val gapMin: Int        // 1..100 minutes between the repeats
+    val gapMin: Int,       // 1..100 minutes between the repeats
+    val fadeSec: Int = 0   // 0 = full volume at once; 1..100 = the volume rises from 0 to [vol] over that many seconds
 )
 
 /**
@@ -23,7 +25,7 @@ data class SoundCfg(
  * so the volume slider works and a chosen melody is used for every reminder. A reminder, a plan or a section
  * can have its own melody (see [setItem] / [cfgFor]); then its alarms use that setup instead of the settings one.
  *
- * kind: "default" (built-in beep res/raw/reminder_beep.wav) | "system" (phone ringtone picker) | "file" (audio file,
+ * kind: "default" (built-in beep res/raw/reminder_beep.wav) | "builtin" (one of the melodies of the app, [BUILTIN]; uri = its name) | "system" (phone ringtone picker) | "file" (audio file,
  * copied into the app's own storage by [SoundFiles], so a file from the phone or Google Drive keeps working)
  * volume: 0..100, relative to the phone's alarm volume (alarm stream, so it also sounds in silent mode).
  */
@@ -32,6 +34,15 @@ object ReminderSound {
     private const val ITEM_PREFS = "sound_items"
     /** Longest playback inside the broadcast receiver; longer melodies are played by [SoundService]. */
     const val MAX_MS = 8_000L
+
+    /** Melodies shipped inside the app (res/raw): name used by the page -> resource. */
+    private val BUILTIN: Map<String, Int> = mapOf(
+        "spanish_vibe" to R.raw.spanish_vibe,
+        "sporty_vibe" to R.raw.sporty_vibe,
+        "winning_vibe" to R.raw.winning_vibe,
+        "successful_vibe" to R.raw.successful_vibe,
+        "promising_vibe" to R.raw.promising_vibe
+    )
 
     private var previewPlayer: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -59,6 +70,11 @@ object ReminderSound {
             .apply()
     }
 
+    /** Seconds (0..100) over which the volume rises from 0 to the chosen level; 0 = no fade. */
+    fun setFade(ctx: Context, sec: Int) {
+        prefs(ctx).edit().putInt("fade", sec.coerceIn(0, 100)).apply()
+    }
+
     fun settingsJson(ctx: Context): String {
         val p = prefs(ctx)
         return JSONObject()
@@ -68,6 +84,8 @@ object ReminderSound {
             .put("dur", p.getInt("dur", 0))
             .put("rep", p.getInt("rep", 1))
             .put("gap", p.getInt("gap", 5))
+            .put("fade", p.getInt("fade", 0))
+            .put("builtin", if (p.getString("kind", "default") == "builtin") p.getString("uri", "") else "")
             .toString()
     }
 
@@ -78,9 +96,12 @@ object ReminderSound {
         val p = prefs(ctx)
         return SoundCfg(
             p.getString("kind", "default") ?: "default", p.getString("uri", "") ?: "", volume(ctx),
-            p.getInt("dur", 0), p.getInt("rep", 1), p.getInt("gap", 5)
-        )
+            p.getInt("dur", 0), p.getInt("rep", 1), p.getInt("gap", 5), p.getInt("fade", 0)
+        ).fitFade()
     }
+
+    /** A fade longer than the playing time would never reach full volume, so the melody then plays at least that long. */
+    private fun SoundCfg.fitFade(): SoundCfg = if (fadeSec > 0 && durSec < fadeSec) copy(durSec = fadeSec) else this
 
     // ---- own melody of a reminder / plan / section: stored by alarm-id prefix, e.g. "<reminderId>_", "plan_<id>_", "sec_nacional_" ----
 
@@ -98,8 +119,9 @@ object ReminderSound {
         SoundCfg(
             o.optString("kind", "default"), o.optString("uri", ""), o.optInt("vol", base.vol).coerceIn(0, 100),
             o.optInt("dur", 0).let { if (it <= 0) 0 else it.coerceIn(1, 300) },
-            o.optInt("rep", 1).coerceIn(1, 100), o.optInt("gap", 5).coerceIn(1, 100)
-        )
+            o.optInt("rep", 1).coerceIn(1, 100), o.optInt("gap", 5).coerceIn(1, 100),
+            o.optInt("fade", 0).coerceIn(0, 100)
+        ).fitFade()
     } catch (e: Exception) { null }
 
     /** The melody setup for an alarm: its own one (longest matching id prefix) or the one from the settings. */
@@ -112,8 +134,9 @@ object ReminderSound {
         for ((k, v) in itemPrefs(ctx).all) {
             if (v is String && id.startsWith(k) && k.length > bestKey.length) { bestKey = k; bestJson = v }
         }
-        // alarm clock without its own melody setup: rings 1 minute, then again every 10 minutes until it is switched off (up to 100 times)
-        if (bestKey.isEmpty() && id.startsWith("alm_")) return global.copy(durSec = 60, rep = 100, gapMin = 10)
+        // alarm clock without its own melody setup: the "Spanish vibe" melody, rings 1 minute, then again every 10 minutes
+        // until it is switched off (up to 100 times)
+        if (bestKey.isEmpty() && id.startsWith("alm_")) return SoundCfg("builtin", "spanish_vibe", global.vol, 60, 100, 10, 0)
         return if (bestKey.isEmpty()) global else (parseCfg(bestJson, global) ?: global)
     }
 
@@ -127,10 +150,29 @@ object ReminderSound {
         return out
     }
 
-    private fun uriOf(ctx: Context, cfg: SoundCfg): Uri =
-        if (cfg.kind == "default" || cfg.uri.isBlank()) defaultUri(ctx) else Uri.parse(cfg.uri)
+    private fun uriOf(ctx: Context, cfg: SoundCfg): Uri {
+        if (cfg.kind == "builtin") {
+            val res = BUILTIN[cfg.uri]
+            return if (res != null) Uri.parse("android.resource://${ctx.packageName}/$res") else defaultUri(ctx)
+        }
+        return if (cfg.kind == "default" || cfg.uri.isBlank()) defaultUri(ctx) else Uri.parse(cfg.uri)
+    }
 
-    private fun start(ctx: Context, uri: Uri, vol: Float, loop: Boolean): MediaPlayer? = try {
+    /** Raises the volume of [mp] from 0 to [target] over [sec] seconds (stops by itself once the player is released). */
+    private fun fadeIn(mp: MediaPlayer, target: Float, sec: Int) {
+        val t0 = SystemClock.uptimeMillis()
+        val total = sec * 1000f
+        val step = object : Runnable {
+            override fun run() {
+                val f = ((SystemClock.uptimeMillis() - t0) / total).coerceIn(0f, 1f)
+                try { mp.setVolume(target * f, target * f) } catch (e: Exception) { return }
+                if (f < 1f) handler.postDelayed(this, 100)
+            }
+        }
+        step.run()
+    }
+
+    private fun start(ctx: Context, uri: Uri, vol: Float, loop: Boolean, fadeSec: Int): MediaPlayer? = try {
         MediaPlayer().apply {
             setAudioAttributes(
                 AudioAttributes.Builder()
@@ -139,10 +181,11 @@ object ReminderSound {
                     .build()
             )
             setDataSource(ctx, uri)
-            setVolume(vol, vol)
+            setVolume(if (fadeSec > 0) 0f else vol, if (fadeSec > 0) 0f else vol)
             isLooping = loop
             prepare()
             start()
+            if (fadeSec > 0) fadeIn(this, vol, fadeSec)
         }
     } catch (e: Exception) {
         null
@@ -153,7 +196,7 @@ object ReminderSound {
         val vol = cfg.vol / 100f
         if (vol <= 0f) return null
         val loop = cfg.durSec > 0
-        return start(ctx, uriOf(ctx, cfg), vol, loop) ?: start(ctx, defaultUri(ctx), vol, loop)
+        return start(ctx, uriOf(ctx, cfg), vol, loop, cfg.fadeSec) ?: start(ctx, defaultUri(ctx), vol, loop, cfg.fadeSec)
     }
 
     /**
@@ -185,7 +228,9 @@ object ReminderSound {
     /** "Test sound" button: stops a running preview and plays the settings melody (or [cfg]) again, at most 10 s. */
     fun preview(ctx: Context, cfg: SoundCfg? = null) {
         stopPreview()
+        // the test plays 10 s at most, so a long fade is shortened to fit and can be heard
         val c = (cfg ?: globalCfg(ctx)).let { if (it.durSec > 10) it.copy(durSec = 10) else it }
+            .let { if (it.fadeSec > 8) it.copy(fadeSec = 8) else it }
         previewPlayer = play(ctx.applicationContext, c) { handler.post { previewPlayer = null } }
     }
 

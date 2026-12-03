@@ -676,6 +676,17 @@ class MainActivity : AppCompatActivity() {
             activity.runOnUiThread { activity.notifySoundChanged() }
         }
 
+        /** One of the melodies shipped inside the app (name = res/raw file, e.g. "spanish_vibe") as the settings melody. */
+        @JavascriptInterface
+        fun useBuiltinSound(name: String, label: String) {
+            ReminderSound.setSound(activity, "builtin", name, label)
+            activity.runOnUiThread { activity.notifySoundChanged() }
+        }
+
+        /** Seconds (0..100) over which the volume rises to the chosen level, for the melody from the settings. */
+        @JavascriptInterface
+        fun setSoundFade(sec: Int) { ReminderSound.setFade(activity, sec) }
+
         @JavascriptInterface
         fun pickSystemSound(title: String) { activity.runOnUiThread { activity.launchRingtonePicker(title) } }
 
