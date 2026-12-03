@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -90,9 +91,21 @@ class ReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)      // the sound service re-posts this very notification; that must not pop up again
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            // an alarm clock is an "alarm" for Android: that is what lets its full-screen menu open over the lock screen
+            .setCategory(if (isAlarm) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             // no setSilent(): it would also stop the pop-up; the silent channel already has no sound and no vibration
             .build()
+
+        // alarm clock: wake the screen up (for a few seconds) so the full-screen menu appears over the lock screen
+        if (isAlarm) {
+            try {
+                val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                @Suppress("DEPRECATION")
+                pm.newWakeLock(PowerManager.FULL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE, "festivos:alarm")
+                    .acquire(10_000L)
+            } catch (e: Exception) { /* no wake lock: the notification still wakes the screen */ }
+        }
 
         // a repeat is a fresh pop-up, not an update of the one that is still in the shade
         if (attempt > 0) NotificationManagerCompat.from(context).cancel(notifId)

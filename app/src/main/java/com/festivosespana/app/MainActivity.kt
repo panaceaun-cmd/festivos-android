@@ -687,6 +687,23 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun canDrawOverApps(): Boolean = Build.VERSION.SDK_INT < 29 || android.provider.Settings.canDrawOverlays(activity)
 
+        /** Android 14+: "full-screen notifications" can be switched off per app; then an alarm cannot open over the lock screen. */
+        @JavascriptInterface
+        fun canFullScreenIntent(): Boolean =
+            Build.VERSION.SDK_INT < 34 ||
+                (activity.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).canUseFullScreenIntent()
+
+        @JavascriptInterface
+        fun openFullScreenSettings() {
+            activity.runOnUiThread {
+                try {
+                    if (Build.VERSION.SDK_INT >= 34) activity.startActivity(
+                        Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:" + activity.packageName))
+                    )
+                } catch (e: Exception) { /* the settings screen is not available */ }
+            }
+        }
+
         @JavascriptInterface
         fun openOverlaySettings() {
             activity.runOnUiThread {
