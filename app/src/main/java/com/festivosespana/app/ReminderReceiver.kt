@@ -97,13 +97,13 @@ class ReminderReceiver : BroadcastReceiver() {
             // no setSilent(): it would also stop the pop-up; the silent channel already has no sound and no vibration
             .build()
 
-        // alarm clock: wake the screen up (for a few seconds) so the full-screen menu appears over the lock screen
+        // alarm clock: wake the screen up (for 60 seconds) so the full-screen menu appears over the lock screen
         if (isAlarm) {
             try {
                 val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
                 @Suppress("DEPRECATION")
                 pm.newWakeLock(PowerManager.FULL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE, "festivos:alarm")
-                    .acquire(10_000L)
+                    .acquire(60_000L)
             } catch (e: Exception) { /* no wake lock: the notification still wakes the screen */ }
         }
 
