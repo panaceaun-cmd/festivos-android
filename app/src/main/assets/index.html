@@ -12475,10 +12475,20 @@ function stepsStatus(){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'addcal'; b.textContent = t('tab_settings'); b.onclick = stepsSettingsDlg; el.appendChild(b);
   }
 }
+var STEPS_MAX = 60000;                                          // more steps than this in one day (~40 km on foot) is an error
+function stepsFix(){                                            // removes days with an impossible number of steps (old counting error)
+  const c = stepsCal(); if(!c) return; const now = calNow(); let ch = false;
+  Object.keys(c.st).forEach(iso=>{
+    if(c.man[iso] || !(c.st[iso] > STEPS_MAX)) return;
+    delete c.st[iso]; delete c.nums[iso]; c.t[iso] = now; ch = true;
+  });
+  if(ch){ c.upd = now; calSave(); if(calCur() === c) calRefresh(); }
+}
 function stepsApply(days){
+  stepsFix();
   const c = stepsCal(); if(!c) return; const now = calNow(); let ch = false;
   Object.keys(days).forEach(iso=>{
-    const n = Math.round(+days[iso]); if(!SY_D.test(iso) || !(n >= 0) || c.man[iso]) return;
+    const n = Math.round(+days[iso]); if(!SY_D.test(iso) || !(n >= 0) || n > STEPS_MAX || c.man[iso]) return;
     if(n === 0 && c.st[iso] == null && iso !== todayISO) return; if(c.st[iso] === n && c.nums[iso] != null) return;
     c.st[iso] = n; c.nums[iso] = stepsKm(n, c.height); c.t[iso] = now; ch = true;
   });
@@ -12505,7 +12515,7 @@ window.onStepsPermission = ok=>{ if(ok){ stepsPull(); stepsStatus(); } else step
 (function(){
   const prev = window.onAppResume; window.onAppResume = function(){ try{ if(prev) prev.apply(this, arguments); }catch(e){} stepsPull(); };
   setInterval(()=>{ if(!document.hidden) stepsPull(false); }, 5000);
-  setTimeout(()=>{ const c = stepsCal(); if(stepsOn(c) && window.AndroidBridge && AndroidBridge.stepsStart) stepsStart(); }, 1500);
+  setTimeout(()=>{ stepsFix(); const c = stepsCal(); if(stepsOn(c) && window.AndroidBridge && AndroidBridge.stepsStart) stepsStart(); }, 1500);
 })();
 // ---- sync: calendars are merged day by day, the newer change of a day wins; deleted calendars travel as tombstones
 function cleanCal(c){

@@ -32,6 +32,8 @@ import java.util.Calendar
  */
 object StepCounter {
     private const val PREFS = "steps"
+    /** No day can have more steps than this (about 40 km on foot); bigger numbers are errors. */
+    private const val MAX_DAY = 60000L
 
     fun available(ctx: Context): Boolean {
         val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -170,9 +172,24 @@ object StepCounter {
         if (lastMs > now) lastMs = now
         var delta = 0L
         val elapsed = SystemClock.elapsedRealtime()
-        val rebooted = sp.contains("last_elapsed") && elapsed < sp.getLong("last_elapsed", 0L)
-        // after a restart the counter starts from zero again: what it shows now was counted since the boot and is added
-        if (hasLast) delta = if (!rebooted && total >= lastTotal) (total - lastTotal).toLong() else total.toLong()
+        val lastElapsed = sp.getLong("last_elapsed", 0L)
+        val rebooted = sp.contains("last_elapsed") && elapsed < lastElapsed
+        if (hasLast) {
+            if (rebooted) {
+                // a restart: the counter started from zero again, what it shows now was counted since the boot and is added
+                delta = total.toLong()
+            } else if (total >= lastTotal) {
+                delta = (total - lastTotal).toLong()
+            } else {
+                // the counter went back without a restart (sensor glitch): it is only a new starting point, NOTHING is added
+                // (adding the whole counter - weeks of steps - was the cause of absurd distances)
+                delta = 0L
+            }
+            // a person makes 4 steps per second at the very most: more than that cannot be real
+            val secs = if (rebooted) elapsed / 1000L else maxOf(0L, (elapsed - lastElapsed) / 1000L)
+            val maxDelta = secs * 4L + 50L
+            if (delta > maxDelta) delta = maxDelta
+        }
         val days = try { JSONObject(sp.getString("days", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
         if (delta > 0) {
             val keys = ArrayList<String>()
@@ -189,7 +206,7 @@ object StepCounter {
             val rest = delta - each * use.size
             for ((i, k) in use.withIndex()) {
                 val add = each + (if (i == use.size - 1) rest else 0L)
-                days.put(k, days.optLong(k, 0L) + add)
+                days.put(k, minOf(MAX_DAY, days.optLong(k, 0L) + add))
             }
         }
         if (!atMidnight) {                                   // today always has an entry (0 at first), so the calendar shows a number from the start
@@ -199,10 +216,25 @@ object StepCounter {
         sp.edit().putFloat("last_total", total).putLong("last_ms", stamp).putLong("last_elapsed", elapsed).putString("days", days.toString()).apply()
     }
 
+    /** Removes days with an impossible number of steps (left by the old counting error), so they are measured anew / stay empty. */
+    @Synchronized
+    private fun repairDays(sp: android.content.SharedPreferences) {
+        try {
+            val days = JSONObject(sp.getString("days", "{}") ?: "{}")
+            val bad = ArrayList<String>()
+            val it = days.keys()
+            while (it.hasNext()) { val k = it.next(); if (days.optLong(k, 0L) > MAX_DAY) bad.add(k) }
+            if (bad.isEmpty()) return
+            for (k in bad) days.remove(k)
+            sp.edit().putString("days", days.toString()).apply()
+        } catch (e: Exception) { }
+    }
+
     /** {"avail":bool,"perm":bool,"on":bool,"days":{"2026-11-01":1234,...}} */
     fun stateJson(ctx: Context): String {
         if (liveListener != null && live >= 0f && enabled(ctx)) record(ctx.applicationContext, live, 0L)   // fresh value at any moment
         val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        repairDays(sp)
         val o = JSONObject()
         o.put("avail", available(ctx))
         o.put("perm", hasPermission(ctx))
