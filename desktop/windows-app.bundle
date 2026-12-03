@@ -261,21 +261,29 @@ fn main() {
   // ================= sound =================
   const SOUND_MS = 8000;
   const clampN = (v, lo, hi, d) => { v = parseInt(v, 10); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-  const soundSettings = () => Object.assign({ kind: 'default', name: '', volume: 80, dur: 0, rep: 1, gap: 5 }, LS.get('__win_sound', {}));
+  const soundSettings = () => Object.assign({ kind: 'default', name: '', volume: 80, dur: 0, rep: 1, gap: 5, fade: 0, builtin: '' }, LS.get('__win_sound', {}));
+  // melodies shipped with the app (files app/melodies/<name>.ogg); an alarm without its own melody plays "spanish_vibe"
+  const BUILTIN = ['spanish_vibe', 'sporty_vibe', 'winning_vibe', 'successful_vibe', 'promising_vibe'];
+  // a fade longer than the playing time would never reach full volume, so the melody then plays at least that long
+  const fitFade = c => (c.fade > 0 && c.dur < c.fade) ? Object.assign(c, { dur: c.fade }) : c;
   // own melody of a reminder / plan / section: alarms whose id starts with the prefix use it (the page sends it with setItemSound)
   const itemSounds = () => LS.get('__win_items', {});
   // the melody setup of an alarm: its own one (longest matching prefix) or the one from the settings
   function cfgFor(alarmId) {
     const g = soundSettings();
-    const base = { kind: g.kind, uri: g.kind === 'file' ? 'idb:sound' : '', vol: g.volume, dur: g.dur || 0, rep: g.rep || 1, gap: g.gap || 5 };
+    const base = fitFade({ kind: g.kind, uri: g.kind === 'file' ? 'idb:sound' : g.kind === 'builtin' ? g.builtin : '', vol: g.volume, dur: g.dur || 0, rep: g.rep || 1, gap: g.gap || 5, fade: g.fade || 0 });
     const id = String(alarmId || '').replace(/~q$/, '');
     const all = itemSounds();
     let best = '';
     for (const k of Object.keys(all)) if (id.startsWith(k) && k.length > best.length) best = k;
-    if (!best) return base;
-    const o = all[best] || {};
-    return { kind: o.kind === 'file' ? 'file' : 'default', uri: String(o.uri || ''), vol: clampN(o.vol, 0, 100, base.vol),
-      dur: +o.dur ? clampN(o.dur, 1, 300, 0) : 0, rep: clampN(o.rep, 1, 100, 1), gap: clampN(o.gap, 1, 100, 5) };
+    if (!best) return /^alm_/.test(id) ? { kind: 'builtin', uri: 'spanish_vibe', vol: g.volume, dur: 60, rep: 100, gap: 10, fade: 0 } : base;
+    return itemCfg(all[best] || {}, base.vol);
+  }
+  // melody setup sent by the page (own melody of a reminder / plan / section / alarm) -> what the player needs
+  function itemCfg(o, defVol) {
+    const kind = o.kind === 'file' ? 'file' : (o.kind === 'builtin' && BUILTIN.includes(o.uri)) ? 'builtin' : 'default';
+    return fitFade({ kind, uri: kind === 'default' ? '' : String(o.uri || ''), vol: clampN(o.vol, 0, 100, defVol),
+      dur: +o.dur ? clampN(o.dur, 1, 300, 0) : 0, rep: clampN(o.rep, 1, 100, 1), gap: clampN(o.gap, 1, 100, 5), fade: clampN(o.fade, 0, 100, 0) });
   }
   const idb = () => new Promise((resolve, reject) => {
     const r = indexedDB.open('festivos-win', 1);
@@ -291,26 +299,36 @@ fn main() {
     const tx = db.transaction('files', 'readonly'); const q = tx.objectStore('files').get(key);
     q.onsuccess = () => { db.close(); res(q.result || null); }; q.onerror = () => { db.close(); rej(q.error); };
   }));
-  let player = null, stopTimer = null, playerUrl = null;
-  const stopSound = () => { clearTimeout(stopTimer); if (player) { try { player.pause(); } catch (e) {} player = null; } };
+  let player = null, stopTimer = null, playerUrl = null, fadeTimer = null;
+  const stopSound = () => { clearTimeout(stopTimer); clearInterval(fadeTimer); if (player) { try { player.pause(); } catch (e) {} player = null; } };
   // dur 0: the melody plays once (at most 8 s, as before); dur 1..300: it loops for that many seconds
   async function playCfg(cfg) {
     if (!cfg || cfg.vol <= 0) return;
     let url = 'reminder_beep.wav';
+    if (cfg.kind === 'builtin' && BUILTIN.includes(cfg.uri)) url = 'melodies/' + cfg.uri + '.ogg';
     if (cfg.kind === 'file' && /^idb:/.test(cfg.uri)) {
       try { const blob = await idbGet(cfg.uri.slice(4)); if (blob) { if (playerUrl) URL.revokeObjectURL(playerUrl); playerUrl = url = URL.createObjectURL(blob); } } catch (e) {}
     }
     try {
       stopSound();
       player = new Audio(url);
-      player.volume = Math.max(0, Math.min(1, cfg.vol / 100));
+      const target = Math.max(0, Math.min(1, cfg.vol / 100)), me = player;
+      player.volume = cfg.fade > 0 ? 0 : target;
       player.loop = cfg.dur > 0;
       player.play().catch(() => {});
+      if (cfg.fade > 0) {                                    // the volume rises from 0 to the chosen level over cfg.fade seconds
+        const t0 = Date.now();
+        fadeTimer = setInterval(() => {
+          const f = Math.min(1, (Date.now() - t0) / (cfg.fade * 1000));
+          try { me.volume = target * f; } catch (e) {}
+          if (f >= 1) clearInterval(fadeTimer);
+        }, 100);
+      }
       stopTimer = setTimeout(stopSound, cfg.dur > 0 ? cfg.dur * 1000 : SOUND_MS);
     } catch (e) { /* no audio device */ }
   }
   const playSound = () => playCfg(cfgFor(''));
-  const soundChanged = () => { const s = soundSettings(); try { if (window.onSoundChanged) window.onSoundChanged({ kind: s.kind, name: s.name, volume: s.volume, dur: s.dur, rep: s.rep, gap: s.gap }); } catch (e) {} };
+  const soundChanged = () => { const s = soundSettings(); try { if (window.onSoundChanged) window.onSoundChanged({ kind: s.kind, name: s.name, volume: s.volume, dur: s.dur, rep: s.rep, gap: s.gap, fade: s.fade || 0, builtin: s.kind === 'builtin' ? s.builtin : '' }); } catch (e) {} };
   // copies of melody files nobody uses any more are deleted (a day of grace: a form may still be open)
   function idbCleanup() {
     const used = new Set(Object.values(itemSounds()).map(o => String(o && o.uri || '').replace(/^idb:/, '')));
@@ -610,7 +628,14 @@ fn main() {
     startVoiceInput: () => startVoice('es', ''),
     startVoiceInputLang: (tag, prompt) => { startVoice(tag, prompt); },
 
-    getSoundSettings: () => { const s = soundSettings(); return JSON.stringify({ kind: s.kind, name: s.name, volume: s.volume, dur: s.dur, rep: s.rep, gap: s.gap }); },
+    getSoundSettings: () => { const s = soundSettings(); return JSON.stringify({ kind: s.kind, name: s.name, volume: s.volume, dur: s.dur, rep: s.rep, gap: s.gap, fade: s.fade || 0, builtin: s.kind === 'builtin' ? s.builtin : '' }); },
+    // one of the melodies of the app as the settings melody
+    useBuiltinSound: (name, label) => {
+      if (!BUILTIN.includes(name)) return;
+      const s = soundSettings(); s.kind = 'builtin'; s.builtin = name; s.name = String(label || name); LS.set('__win_sound', s); soundChanged();
+    },
+    // seconds (0..100) over which the volume rises to the chosen level
+    setSoundFade: sec => { const s = soundSettings(); s.fade = clampN(sec, 0, 100, 0); LS.set('__win_sound', s); },
     setSoundTiming: (dur, rep, gap) => {
       const s = soundSettings();
       s.dur = +dur > 0 ? clampN(dur, 1, 300, 0) : 0; s.rep = clampN(rep, 1, 100, 1); s.gap = clampN(gap, 1, 100, 5);
@@ -631,7 +656,8 @@ fn main() {
       const key = 'item_' + Date.now();
       idbPut(key, file).then(() => answer({ kind: 'file', uri: 'idb:' + key, name: file.name })).catch(() => answer(null));
     }),
-    previewItemSound: json => { try { const o = JSON.parse(json); playCfg({ kind: o.kind === 'file' ? 'file' : 'default', uri: String(o.uri || ''), vol: clampN(o.vol, 0, 100, 80), dur: Math.min(10, +o.dur > 0 ? clampN(o.dur, 1, 300, 0) : 0), rep: 1, gap: 1 }); } catch (e) {} },
+    // the test plays 10 s at most, so a long fade is shortened to fit and can be heard
+    previewItemSound: json => { try { const c = itemCfg(JSON.parse(json), 80); playCfg(Object.assign(c, { dur: Math.min(10, c.dur), fade: Math.min(8, c.fade), rep: 1, gap: 1 })); } catch (e) {} },
     useDefaultSound: () => { const s = soundSettings(); s.kind = 'default'; s.name = ''; LS.set('__win_sound', s); soundChanged(); },
     pickSoundFile: () => pickFile('audio/*,.mp3,.wav,.ogg,.m4a', file => {
       if (!file) { soundChanged(); return; }
@@ -640,7 +666,7 @@ fn main() {
         const s = soundSettings(); s.kind = 'file'; s.name = file.name; LS.set('__win_sound', s); soundChanged();
       }).catch(() => soundChanged());
     }),
-    previewSound: () => { const c = cfgFor(''); playCfg(Object.assign(c, { dur: Math.min(10, c.dur) })); },
+    previewSound: () => { const c = cfgFor(''); playCfg(Object.assign(c, { dur: Math.min(10, c.dur), fade: Math.min(8, c.fade || 0) })); },
     setSoundVolume: v => { const s = soundSettings(); s.volume = Math.max(0, Math.min(100, parseInt(v, 10) || 0)); LS.set('__win_sound', s); }
   };
 })();

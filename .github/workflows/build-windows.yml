@@ -54,6 +54,9 @@ jobs:
           copies = {'build/icon.ico': ['src-tauri/icons/icon.ico'],
                     'assets/icon.png': ['src-tauri/icons/icon.png', 'app/icon.png'],
                     'assets/reminder_beep.wav': ['app/reminder_beep.wav']}
+          # the melodies of the app (the same files as in the Android app) -> desktop/app/melodies/
+          for n in ('spanish_vibe', 'sporty_vibe', 'winning_vibe', 'successful_vibe', 'promising_vibe'):
+              copies['assets/melodies/' + n + '.ogg'] = ['app/melodies/' + n + '.ogg']
           for src, dests in copies.items():
               s = os.path.join(base, src)
               if not os.path.isfile(s):
